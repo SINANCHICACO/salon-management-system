@@ -1,0 +1,574 @@
+
+/* ==========================================
+   SALON MANAGEMENT SYSTEM
+   DEEP MAROON SIDEBAR
+========================================== */
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 260px;
+  height: 100vh;
+  height: 100dvh;
+
+  padding: 22px 15px 14px;
+
+  background: #35101C;
+  border-right: 1px solid #290B15;
+
+  overflow: hidden;
+
+  transition: transform 0.3s ease;
+}
+
+/* ==========================================
+   BRAND SECTION
+========================================== */
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  flex-shrink: 0;
+
+  padding: 0 7px 23px;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 43px;
+  height: 43px;
+
+  flex-shrink: 0;
+
+  background: #FFF8EC;
+  color: #35101C;
+
+  border-radius: 11px;
+}
+
+.brand-name {
+  min-width: 0;
+}
+
+.brand-name h2 {
+  margin: 0;
+
+  color: #FFFFFF;
+
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.brand-name span {
+  display: block;
+
+  margin-top: 3px;
+
+  color: #E8D5DA;
+
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.55px;
+}
+
+/* ==========================================
+   MOBILE CLOSE BUTTON
+========================================== */
+
+.mobile-close {
+  display: none;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  margin-left: auto;
+
+  color: #FFFFFF;
+
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.mobile-close:hover {
+  background: #581B2D;
+  color: #FFFFFF;
+}
+
+/* ==========================================
+   BRANCH SELECTOR
+========================================== */
+
+.branch-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+
+  flex-shrink: 0;
+
+  margin: 18px 0;
+  padding: 11px 10px;
+
+  background: #481525;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 9px;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.branch-selector:hover {
+  background: #581B2D;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.branch-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  flex-shrink: 0;
+
+  background: #FFF8EC;
+  color: #641B2B;
+
+  border-radius: 8px;
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.branch-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.branch-info strong {
+  overflow: hidden;
+
+  color: #FFFFFF;
+
+  font-size: 11px;
+  font-weight: 650;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.branch-info span {
+  color: #D9C0C7;
+  font-size: 10px;
+}
+
+.branch-selector > svg {
+  flex-shrink: 0;
+  color: #FFFFFF;
+}
+
+/* ==========================================
+   SIDEBAR NAVIGATION
+========================================== */
+
+.sidebar-navigation {
+  flex: 1;
+  min-height: 0;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  padding: 0 2px 12px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #8D5264 transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-navigation::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-navigation::-webkit-scrollbar-thumb {
+  background: #8D5264;
+  border-radius: 10px;
+}
+
+/* ==========================================
+   MENU GROUP
+========================================== */
+
+.menu-group {
+  margin-bottom: 20px;
+}
+
+/* MENU HEADING */
+
+.menu-heading {
+  margin: 0 0 8px;
+  padding: 0 10px;
+
+  color: #D9B7C0;
+
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+}
+
+/* ==========================================
+   MENU ITEMS
+========================================== */
+
+.menu-item {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 40px;
+
+  margin-bottom: 3px;
+  padding: 9px 11px;
+
+  color: #F8EEF0;
+
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+
+  font-size: 12px;
+  font-weight: 500;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.menu-item svg {
+  flex-shrink: 0;
+
+  color: #E8D5DA;
+
+  transition: color 0.2s ease;
+}
+
+.menu-item span {
+  overflow: hidden;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* HOVER */
+
+.menu-item:hover {
+  background: #581B2D;
+  color: #FFFFFF;
+}
+
+.menu-item:hover svg {
+  color: #FFFFFF;
+}
+
+/* ACTIVE */
+
+.menu-item.active {
+  background: #76283F;
+  color: #FFFFFF;
+
+  font-weight: 700;
+}
+
+.menu-item.active svg {
+  color: #FFFFFF;
+}
+
+/* ACTIVE INDICATOR */
+
+.menu-item.active::before {
+  content: "";
+
+  position: absolute;
+
+  top: 8px;
+  bottom: 8px;
+  left: -2px;
+
+  width: 3px;
+
+  background: #F3D9A5;
+
+  border-radius: 0 4px 4px 0;
+}
+
+/* ==========================================
+   SIDEBAR BOTTOM
+========================================== */
+
+.sidebar-bottom {
+  flex-shrink: 0;
+
+  padding-top: 12px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* SUBSCRIPTION CARD */
+
+.plan-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  padding: 12px;
+
+  color: #F3D9A5;
+
+  background: #481525;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 9px;
+}
+
+.plan-card > svg {
+  flex-shrink: 0;
+}
+
+.plan-card div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-card strong {
+  color: #FFFFFF;
+
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.plan-card span {
+  color: #D9C0C7;
+  font-size: 10px;
+}
+
+/* VERSION */
+
+.sidebar-version {
+  margin-top: 13px;
+
+  color: #D9B7C0;
+
+  font-size: 9px;
+  text-align: center;
+}
+
+/* ==========================================
+   MOBILE OVERLAY
+========================================== */
+
+.sidebar-overlay {
+  display: none;
+}
+
+/* ==========================================
+   TABLET RESPONSIVENESS
+========================================== */
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .sidebar {
+    width: 235px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* ==========================================
+   MOBILE RESPONSIVENESS
+========================================== */
+
+@media (max-width: 768px) {
+  .sidebar {
+    z-index: 200;
+
+    width: 275px;
+    max-width: 85vw;
+
+    padding: 18px 13px 12px;
+
+    transform: translateX(-100%);
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  /* OVERLAY */
+
+  .sidebar-overlay {
+    display: block;
+
+    position: fixed;
+    inset: 0;
+
+    z-index: 150;
+
+    background: rgba(20, 5, 12, 0.65);
+
+    border: none;
+
+    backdrop-filter: blur(2px);
+  }
+
+  /* CLOSE BUTTON */
+
+  .mobile-close {
+    display: flex;
+  }
+
+  .sidebar-brand {
+    padding-bottom: 19px;
+  }
+
+  .branch-selector {
+    margin: 15px 0;
+  }
+
+  .menu-group {
+    margin-bottom: 18px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 380px) {
+  .sidebar {
+    width: 260px;
+    max-width: 88vw;
+  }
+
+  .brand-name h2 {
+    font-size: 19px;
+  }
+
+  .menu-item {
+    font-size: 11px;
+  }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.menu-item:focus-visible,
+.branch-selector:focus-visible,
+.mobile-close:focus-visible {
+  outline: 2px solid #F3D9A5;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .menu-item,
+  .branch-selector {
+    transition: none;
+  }
+}
+
+
+/* FORCE DEEP MAROON SIDEBAR THEME */
+
+aside.sidebar {
+  background-color: #35101C !important;
+  border-right: 1px solid #290B15 !important;
+}
+
+.sidebar .sidebar-brand,
+.sidebar .sidebar-bottom {
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.sidebar .brand-name h2,
+.sidebar .branch-info strong,
+.sidebar .menu-item,
+.sidebar .plan-card strong {
+  color: #FFFFFF !important;
+}
+
+.sidebar .brand-name span,
+.sidebar .menu-heading,
+.sidebar .branch-info span,
+.sidebar .plan-card span,
+.sidebar .sidebar-version {
+  color: #E8D5DA !important;
+}
+
+.sidebar .branch-selector,
+.sidebar .plan-card {
+  background-color: #481525 !important;
+}
+
+.sidebar .branch-selector {
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.sidebar .menu-item svg {
+  color: #E8D5DA !important;
+}
+
+.sidebar .menu-item:hover {
+  background-color: #581B2D !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar .menu-item.active {
+  background-color: #76283F !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar .menu-item.active svg {
+  color: #FFFFFF !important;
+}
+
+.sidebar .mobile-close {
+  color: #FFFFFF !important;
+}

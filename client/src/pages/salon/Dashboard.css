@@ -1,0 +1,893 @@
+
+/* ==========================================
+   SALON MANAGEMENT SYSTEM
+   DASHBOARD - MAROON & CREAM THEME
+========================================== */
+
+:root {
+  --primary: #641b2b;
+  --primary-dark: #48121f;
+  --text-dark: #35121d;
+  --text-secondary: #806d73;
+  --text-muted: #a18e95;
+
+  --background: #f5ebdd;
+  --surface: #fff8ec;
+  --surface-soft: #f0dfd4;
+
+  --border: #e9dccb;
+
+  --success: #23845a;
+  --danger: #d04b4b;
+  --info: #4777bd;
+  --warning: #d9a441;
+}
+
+/* ==========================================
+   DASHBOARD CONTAINER
+========================================== */
+
+.dashboard {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+
+  padding: 28px;
+
+  color: var(--text-primary);
+  background: var(--background);
+}
+
+/* ==========================================
+   PAGE HEADING
+========================================== */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.breadcrumb {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+
+.page-heading h1 {
+  color: var(--text-dark);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  margin: 0;
+}
+
+.page-description {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+/* ==========================================
+   PRIMARY BUTTON
+========================================== */
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 11px 17px;
+
+  background: var(--primary);
+  color: var(--surface);
+
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition: all 0.2s ease;
+}
+
+.primary-button:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+/* ==========================================
+   STATISTICS GRID
+========================================== */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  min-width: 0;
+  padding: 20px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  border-color: #d9bdc5;
+  box-shadow: 0 5px 18px rgba(53, 18, 29, 0.06);
+  transform: translateY(-2px);
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 19px;
+}
+
+.stat-icon {
+  width: 43px;
+  height: 43px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--surface-soft);
+  color: var(--primary);
+
+  border-radius: 10px;
+}
+
+.more-button {
+  width: 30px;
+  height: 30px;
+
+  display: grid;
+  place-items: center;
+
+  border: none;
+  border-radius: 6px;
+
+  background: transparent;
+  color: var(--text-muted);
+
+  cursor: pointer;
+}
+
+.more-button:hover {
+  background: var(--surface-soft);
+  color: var(--primary);
+}
+
+.stat-title {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0 0 9px;
+}
+
+.stat-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stat-bottom h2 {
+  color: var(--text-dark);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+/* ==========================================
+   POSITIVE AND NEGATIVE INDICATORS
+========================================== */
+
+.positive,
+.negative {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.positive {
+  color: var(--success);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+/* ==========================================
+   CHARTS GRID
+========================================== */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+  align-items: stretch;
+}
+
+/* ==========================================
+   COMMON DASHBOARD PANELS
+========================================== */
+
+.dashboard-panel,
+.quick-actions-panel {
+  min-width: 0;
+  padding: 21px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.revenue-panel,
+.activity-panel {
+  min-width: 0;
+}
+
+/* ==========================================
+   PANEL HEADING
+========================================== */
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.panel-heading h3 {
+  color: var(--text-dark);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.panel-heading p {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.text-button {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.text-button:hover {
+  color: var(--primary-dark);
+  text-decoration: underline;
+}
+
+/* ==========================================
+   REVENUE CHART
+========================================== */
+
+.chart-filter {
+  padding: 8px 11px;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  border: 1px solid var(--border);
+  border-radius: 7px;
+
+  outline: none;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chart-filter:focus {
+  border-color: var(--primary);
+}
+
+.revenue-summary {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 12px;
+}
+
+.revenue-summary span:first-child {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.revenue-summary h2 {
+  color: var(--text-dark);
+  font-size: 23px;
+  font-weight: 700;
+  margin: 5px 0 0;
+}
+
+.revenue-chart {
+  width: 100%;
+  height: 230px;
+  margin-top: 12px;
+}
+
+/* CHART LEGEND */
+
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 10px;
+}
+
+.chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.revenue-dot {
+  background: var(--primary);
+}
+
+.expense-dot {
+  background: var(--warning);
+}
+
+/* ==========================================
+   APPOINTMENT ACTIVITY CHART
+========================================== */
+
+.appointment-chart-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.appointment-chart {
+  position: relative;
+  width: 190px;
+  height: 190px;
+}
+
+.chart-center {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  pointer-events: none;
+}
+
+.chart-center strong {
+  color: var(--text-dark);
+  font-size: 26px;
+}
+
+.chart-center span {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+/* ACTIVITY LEGEND */
+
+.activity-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.activity-legend-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.activity-legend-item span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+}
+
+.activity-legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.activity-legend-item strong {
+  color: var(--text-dark);
+}
+
+/* ==========================================
+   MAIN DASHBOARD GRID
+========================================== */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ==========================================
+   TODAY'S APPOINTMENTS
+========================================== */
+
+.appointment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.appointment-row {
+  display: grid;
+  grid-template-columns: 39px minmax(130px, 1fr) 95px 65px auto;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 0;
+  padding: 15px 0;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.appointment-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+/* CUSTOMER AVATAR */
+
+.customer-avatar {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--surface-soft);
+  color: var(--primary);
+
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+
+  flex-shrink: 0;
+}
+
+/* CUSTOMER DETAILS */
+
+.appointment-customer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.appointment-customer strong {
+  color: var(--text-dark);
+  font-size: 12px;
+  font-weight: 600;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointment-customer span {
+  color: var(--text-muted);
+  font-size: 11px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* TIME AND STAFF */
+
+.appointment-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.appointment-staff {
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ==========================================
+   APPOINTMENT STATUS BADGES
+========================================== */
+
+.status-badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+
+  width: fit-content;
+  padding: 6px 9px;
+
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-badge.completed {
+  background: #e4efe3;
+  color: #286c49;
+}
+
+.status-badge.in-service {
+  background: #eee2ef;
+  color: #8051a8;
+}
+
+.status-badge.confirmed {
+  background: #e6e8f0;
+  color: #4777bd;
+}
+
+/* ==========================================
+   BUSINESS OVERVIEW
+========================================== */
+
+.business-overview {
+  display: flex;
+  flex-direction: column;
+}
+
+.overview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  padding: 16px 0;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.overview-item:first-child {
+  padding-top: 2px;
+}
+
+.overview-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.overview-item span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.overview-item strong {
+  color: var(--text-dark);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.overview-item small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.overview-item small.positive {
+  color: var(--success);
+}
+
+/* ==========================================
+   QUICK ACTIONS
+========================================== */
+
+.quick-actions-panel {
+  margin-top: 20px;
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quick-actions-grid button {
+  min-height: 85px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+
+  background: var(--surface);
+  color: var(--primary);
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.quick-actions-grid button span {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-actions-grid button:hover {
+  background: var(--surface-soft);
+  border-color: #d9bdc5;
+  transform: translateY(-2px);
+}
+
+.quick-actions-grid button:focus-visible,
+.primary-button:focus-visible,
+.text-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   RESPONSIVE: LARGE TABLETS
+========================================== */
+
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .activity-panel .panel-heading {
+    grid-column: 1 / -1;
+  }
+
+  .activity-legend {
+    align-content: center;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE: TABLETS
+========================================== */
+
+@media (max-width: 900px) {
+  .dashboard {
+    padding: 22px;
+  }
+
+  .appointment-row {
+    grid-template-columns: 39px minmax(120px, 1fr) 90px auto;
+  }
+
+  .appointment-staff {
+    display: none;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE: MOBILE
+========================================== */
+
+@media (max-width: 700px) {
+  .dashboard {
+    padding: 16px;
+  }
+
+  /* PAGE HEADING */
+
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 21px;
+  }
+
+  .page-heading h1 {
+    font-size: 23px;
+  }
+
+  .page-description {
+    font-size: 12px;
+  }
+
+  .primary-button {
+    width: 100%;
+  }
+
+  /* STATISTICS */
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .stat-bottom h2 {
+    font-size: 20px;
+  }
+
+  .stat-title {
+    font-size: 11px;
+  }
+
+  .positive,
+  .negative {
+    font-size: 10px;
+  }
+
+  /* CHARTS */
+
+  .charts-grid {
+    gap: 15px;
+  }
+
+  .revenue-chart {
+    height: 200px;
+  }
+
+  .activity-panel {
+    display: block;
+  }
+
+  .activity-legend {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* PANELS */
+
+  .dashboard-grid {
+    gap: 15px;
+  }
+
+  .dashboard-panel,
+  .quick-actions-panel {
+    padding: 15px;
+  }
+
+  .panel-heading h3 {
+    font-size: 14px;
+  }
+
+  /* APPOINTMENTS */
+
+  .appointment-row {
+    grid-template-columns: 35px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 13px 0;
+  }
+
+  .customer-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 10px;
+  }
+
+  .appointment-customer strong {
+    font-size: 11px;
+  }
+
+  .appointment-customer span {
+    font-size: 10px;
+  }
+
+  .appointment-time {
+    font-size: 10px;
+  }
+
+  .status-badge {
+    display: none;
+  }
+
+  /* BUSINESS OVERVIEW */
+
+  .overview-item strong {
+    font-size: 21px;
+  }
+
+  /* QUICK ACTIONS */
+
+  .quick-actions-panel {
+    margin-top: 15px;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE: SMALL MOBILE
+========================================== */
+
+@media (max-width: 380px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-legend {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-filter {
+    max-width: 115px;
+  }
+
+  .revenue-summary h2 {
+    font-size: 20px;
+  }
+}

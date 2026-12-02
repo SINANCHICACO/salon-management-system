@@ -1,0 +1,91 @@
+
+@import "tailwindcss";
+
+/* ==========================================
+   SALON MANAGEMENT SYSTEM
+   GLOBAL THEME
+========================================== */
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  /* BRAND COLORS */
+  --primary: #35101C;
+  --primary-dark: #260B15;
+  --primary-light: #641B2B;
+
+  /* BACKGROUNDS */
+  --background: #F5EBDD;
+  --surface: #FFF8EC;
+  --surface-secondary: #F0DFD4;
+
+  /* TEXT */
+  --text-primary: #35121D;
+  --text-secondary: #806D73;
+  --text-muted: #A18E95;
+
+  /* BORDERS */
+  --border: #E9DCCB;
+
+  /* STATUS COLORS */
+  --success: #23845A;
+  --danger: #D04B4B;
+  --warning: #D9A441;
+  --info: #4777BD;
+
+  color: var(--text-primary);
+  background: var(--background);
+}
+
+/* ==========================================
+   GLOBAL RESET
+========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* ==========================================
+   COMMON ELEMENTS
+========================================== */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}

@@ -1,0 +1,500 @@
+
+.plans-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #35121d;
+}
+
+.plans-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.plans-eyebrow {
+  color: #956b76;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.plans-page-heading h2 {
+  margin: 7px 0 5px;
+  color: #35101c;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.plans-page-heading p {
+  margin: 0;
+  color: #806d73;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.plans-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  color: #fff8ec;
+  background: #641b2b;
+  border: 1px solid #641b2b;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+.plans-primary-btn:hover {
+  background: #35101c;
+  transform: translateY(-1px);
+}
+
+.plans-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.plans-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 13px;
+}
+
+.plans-summary-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  place-items: center;
+  color: #641b2b;
+  background: #f0dfd4;
+  border-radius: 11px;
+}
+
+.plans-summary-icon.success {
+  color: #23754f;
+  background: #e1f2e8;
+}
+
+.plans-summary-icon.warning {
+  color: #946b1d;
+  background: #fbf0d6;
+}
+
+.plans-summary-icon.danger {
+  color: #b13f42;
+  background: #fbe5e3;
+}
+
+.plans-summary-card > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.plans-summary-card span {
+  color: #806d73;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.plans-summary-card strong {
+  color: #35101c;
+  font-size: 23px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.plans-panel {
+  min-width: 0;
+  padding: 21px;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 15px;
+}
+
+.plans-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.plans-panel-heading h3 {
+  margin: 0;
+  color: #35101c;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.plans-panel-heading p {
+  margin: 5px 0 0;
+  color: #a18e95;
+  font-size: 12px;
+}
+
+.plans-record-count {
+  padding: 6px 10px;
+  color: #641b2b;
+  background: #f0dfd4;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.plans-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 480px);
+  margin-bottom: 21px;
+  padding: 0 12px;
+  color: #a18e95;
+  background: #fffdf8;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+}
+
+.plans-search:focus-within {
+  border-color: #956b76;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.07);
+}
+
+.plans-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 0;
+  color: #35121d;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 12px;
+}
+
+.plans-search input::placeholder {
+  color: #a18e95;
+}
+
+.plans-search button {
+  padding: 5px;
+  color: #641b2b;
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.plans-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 21px;
+  background: #fffdf8;
+  border: 1px solid #e9dccb;
+  border-radius: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plans-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(53, 16, 28, 0.07);
+}
+
+.plans-card-featured {
+  border: 1px solid #956b76;
+  box-shadow: 0 4px 18px rgba(100, 27, 43, 0.06);
+}
+
+.plans-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plans-card-icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  color: #641b2b;
+  background: #f0dfd4;
+  border-radius: 12px;
+}
+
+.plans-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.plans-status.active {
+  color: #23754f;
+  background: #e1f2e8;
+}
+
+.plans-status.inactive {
+  color: #b13f42;
+  background: #fbe5e3;
+}
+
+.plans-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 17px;
+}
+
+.plans-card-title h3 {
+  margin: 0;
+  color: #35101c;
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.plans-card-title span {
+  color: #a18e95;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.plans-price {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.plans-price strong {
+  color: #641b2b;
+  font-size: 29px;
+  font-weight: 850;
+}
+
+.plans-price span {
+  color: #a18e95;
+  font-size: 11px;
+}
+
+.plans-divider {
+  height: 1px;
+  margin: 19px 0;
+  background: #eee3d8;
+}
+
+.plans-features {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  flex: 1;
+}
+
+.plans-features > div {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  color: #956b76;
+}
+
+.plans-features span {
+  color: #806d73;
+  font-size: 12px;
+}
+
+.plans-features strong {
+  color: #35101c;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.plans-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 23px;
+}
+
+.plans-edit-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px;
+  color: #641b2b;
+  background: #f0dfd4;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plans-edit-btn:hover {
+  background: #ead3c7;
+}
+
+.plans-status-btn {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  background: transparent;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.plans-status-btn.deactivate {
+  color: #b13f42;
+}
+
+.plans-status-btn.deactivate:hover {
+  background: #fbe5e3;
+}
+
+.plans-status-btn.activate {
+  color: #23754f;
+}
+
+.plans-status-btn.activate:hover {
+  background: #e1f2e8;
+}
+
+.plans-empty {
+  display: flex;
+  min-height: 230px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 9px;
+  color: #a18e95;
+  text-align: center;
+}
+
+.plans-empty strong {
+  color: #35101c;
+  font-size: 14px;
+}
+
+.plans-empty span {
+  font-size: 12px;
+}
+
+.plans-empty .plans-primary-btn {
+  margin-top: 8px;
+}
+
+.plans-info-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 15px 17px;
+  color: #806d73;
+  background: #f0dfd4;
+  border: 1px solid #e9dccb;
+  border-radius: 11px;
+}
+
+.plans-info-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #641b2b;
+}
+
+.plans-info-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.plans-info-note strong {
+  color: #35101c;
+}
+
+@media (max-width: 1100px) {
+  .plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plans-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .plans-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .plans-page-heading h2 {
+    font-size: 21px;
+  }
+
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plans-panel {
+    padding: 15px;
+  }
+
+  .plans-card {
+    padding: 18px;
+  }
+
+  .plans-summary-card {
+    padding: 13px;
+  }
+
+  .plans-summary-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .plans-summary-card strong {
+    font-size: 20px;
+  }
+
+  .plans-info-note {
+    padding: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .plans-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
