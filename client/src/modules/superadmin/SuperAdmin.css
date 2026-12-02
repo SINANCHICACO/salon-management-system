@@ -1369,3 +1369,84 @@
 .sa-navigation button svg {
   flex-shrink: 0;
 }
+
+
+/* SUPER ADMIN HEADER USER AND LOGOUT */
+
+.sa-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+}
+
+.sa-header-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 18px;
+  border-left: 1px solid #e9dccb;
+}
+
+.sa-header-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: right;
+}
+
+.sa-header-user-info strong {
+  color: #35101c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sa-header-user-info span {
+  color: #806d73;
+  font-size: 11px;
+}
+
+.sa-logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  background: #fff8ec;
+  color: #641b2b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.sa-logout-button:hover {
+  background: #641b2b;
+  border-color: #641b2b;
+  color: #ffffff;
+}
+
+@media (max-width: 650px) {
+  .sa-header-actions {
+    gap: 10px;
+  }
+
+  .sa-header-user {
+    padding-left: 10px;
+    gap: 8px;
+  }
+
+  .sa-header-user-info {
+    display: none;
+  }
+
+  .sa-logout-button {
+    padding: 9px;
+  }
+
+  .sa-logout-button span {
+    display: none;
+  }
+}

@@ -6,7 +6,9 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 
 import healthRoutes from "./routes/healthRoutes.js";
-
+import adminRoutes from "./routes/adminRoutes.js";
+import businessRoutes from "./routes/businessRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 const app = express();
 
 // Security
@@ -41,7 +43,10 @@ app.use("/api", limiter);
 
 // Health check
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 
+app.use("/api/businesses", businessRoutes);
 // Default route
 app.get("/", (req, res) => {
   res.json({

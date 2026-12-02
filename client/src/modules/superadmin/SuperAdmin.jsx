@@ -14,7 +14,11 @@ import {
   Crown,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
+
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 import "./SuperAdmin.css";
 import SuperAdminSidebar from "./components/SuperAdminSidebar";
@@ -271,6 +275,18 @@ function loadData() {
 ================================== */
 
 export default function SuperAdmin() {
+    const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  };
   const [data, setData] = useState(loadData);
 
   const [active, setActive] = useState("Overview");
@@ -1181,10 +1197,30 @@ export default function SuperAdmin() {
             <h1>{active}</h1>
           </div>
 
-          <span className="sa-online">
-            <span className="sa-online-dot" />
-            System active
-          </span>
+          <div className="sa-header-actions">
+  <span className="sa-online">
+    <span className="sa-online-dot" />
+    System active
+  </span>
+
+  <div className="sa-header-user">
+    <div className="sa-header-user-info">
+      <strong>{user?.name || "Super Admin"}</strong>
+      <span>Super Administrator</span>
+    </div>
+
+    <button
+      type="button"
+      className="sa-logout-button"
+      onClick={handleLogout}
+      title="Logout"
+      aria-label="Logout"
+    >
+      <LogOut size={17} />
+      <span>Logout</span>
+    </button>
+  </div>
+</div>
         </header>
 
         <div className="sa-content">

@@ -4,11 +4,41 @@ import {
   Search,
   Bell,
   ChevronDown,
+  LogOut,
 } from "lucide-react";
+
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 import "./Topbar.css";
 
 export default function Topbar({ onMenuClick }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  };
+
+  const userName = user?.name || "Salon Owner";
+
+  const userRole =
+    user?.role === "salon_owner" ? "Salon Owner" : "User";
+
+  const initials = userName
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <header className="topbar">
       {/* LEFT SECTION */}
@@ -52,21 +82,28 @@ export default function Topbar({ onMenuClick }) {
         <div className="profile-divider" />
 
         {/* PROFILE */}
-        <button
-          type="button"
-          className="profile-button"
-          aria-label="User profile"
-        >
+        <div className="profile-button">
           <div className="profile-avatar">
-            AS
+            {initials || "SO"}
           </div>
 
           <div className="profile-details">
-            <strong>Admin User</strong>
-            <span>Salon Owner</span>
+            <strong>{userName}</strong>
+            <span>{userRole}</span>
           </div>
 
           <ChevronDown size={16} />
+        </div>
+
+        {/* LOGOUT */}
+        <button
+          type="button"
+          className="icon-button"
+          onClick={handleLogout}
+          aria-label="Logout"
+          title="Logout"
+        >
+          <LogOut size={19} />
         </button>
 
       </div>

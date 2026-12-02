@@ -6,15 +6,20 @@ import {
   Navigate,
 } from "react-router-dom";
 
-// Layout
-import SalonLayout from "./layouts/SalonLayout";
+import OwnerSetup from "./pages/OwnerSetup";
 
 // Authentication
 import Login from "./pages/auth/Login";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
+// Layouts
+import SalonLayout from "./layouts/SalonLayout";
+
+// Super Admin
 import SuperAdmin from "./modules/superadmin/SuperAdmin";
 
-// Dashboard
+// Salon Dashboard
 import Dashboard from "./pages/salon/Dashboard";
 
 // Daily Operations
@@ -47,37 +52,42 @@ import Branches from "./modules/branches/Branches";
 // Configuration
 import Settings from "./modules/settings/Settings";
 
-// Temporary page for modules not yet developed
-function ComingSoon() {
+function AppRoutes() {
   return (
-    <div className="coming-soon">
-      <div className="coming-soon-icon">
-        <span>✂</span>
-      </div>
+    <Routes>
+      {/* =====================================
+          PUBLIC ROUTES
+      ===================================== */}
 
-      <h2>Module Under Development</h2>
+      <Route path="/login" element={<Login />} />
 
-      <p>
-        We're building this section of Salon Management System.
-      </p>
-    </div>
-  );
-}
+      {/* =====================================
+          SUPER ADMIN ROUTES
+      ===================================== */}
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        {/* AUTHENTICATION */}
-        <Route path="/login" element={<Login />} />
-        {/* SUPER ADMIN - Separate layout */}
-  <Route
-    path="/super-admin"
-    element={<SuperAdmin />}
-  />
-        {/* SALON ADMIN */}
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["super_admin"]} />
+        }
+      >
+        <Route
+          path="/super-admin"
+          element={<SuperAdmin />}
+        />
+        <Route path="/create-owner" element={<OwnerSetup />} />
+      </Route>
+
+      {/* =====================================
+          SALON OWNER ROUTES
+      ===================================== */}
+
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["salon_owner"]} />
+        }
+      >
         <Route element={<SalonLayout />}>
-          {/* OVERVIEW */}
+          {/* Dashboard */}
           <Route
             path="/"
             element={<Dashboard />}
@@ -104,7 +114,7 @@ export default function App() {
             element={<Billing />}
           />
 
-          {/* BUSINESS MANAGEMENT */}
+          {/* EMPLOYEE MANAGEMENT */}
           <Route
             path="/employees"
             element={<Employees />}
@@ -125,6 +135,7 @@ export default function App() {
             element={<EmployeePayroll />}
           />
 
+          {/* BUSINESS MANAGEMENT */}
           <Route
             path="/inventory"
             element={<Inventory />}
@@ -177,17 +188,27 @@ export default function App() {
             path="/settings"
             element={<Settings />}
           />
-
-          {/* FUTURE MODULES */}
-          {/* Add new module routes here */}
         </Route>
+      </Route>
 
-        {/* UNKNOWN URLS */}
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
-      </Routes>
+      {/* =====================================
+          UNKNOWN ROUTES
+      ===================================== */}
+
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
