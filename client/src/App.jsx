@@ -6,20 +6,24 @@ import {
   Navigate,
 } from "react-router-dom";
 
+// Setup
 import OwnerSetup from "./pages/OwnerSetup";
+import BusinessRegistration from "./pages/BusinessRegistration";
 
 // Authentication
 import Login from "./pages/auth/Login";
+import ChangePassword from "./pages/auth/ChangePassword";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 // Layouts
 import SalonLayout from "./layouts/SalonLayout";
+import EmployeeLayout from "./layouts/EmployeeLayout";
 
 // Super Admin
 import SuperAdmin from "./modules/superadmin/SuperAdmin";
 
-// Salon Dashboard
+// Salon Owner Dashboard
 import Dashboard from "./pages/salon/Dashboard";
 
 // Daily Operations
@@ -28,11 +32,14 @@ import Customers from "./modules/customers/Customers";
 import Services from "./modules/services/Services";
 import Billing from "./modules/billing/Billing";
 
-// Employee Management
+// Employee Management - Owner Side
 import Employees from "./modules/employees/Employees";
 import EmployeeSchedule from "./modules/employees/EmployeeSchedule";
 import EmployeeAttendance from "./modules/employees/EmployeeAttendance";
 import EmployeePayroll from "./modules/employees/EmployeePayroll";
+
+// Employee Portal
+import EmployeeDashboard from "./modules/employee/EmployeeDashboard";
 
 // Business Management
 import Inventory from "./modules/inventory/Inventory";
@@ -49,17 +56,52 @@ import Feedback from "./modules/feedback/Feedback";
 import Reports from "./modules/reports/Reports";
 import Branches from "./modules/branches/Branches";
 
+// Support
+import Support from "./modules/support/Support";
+
 // Configuration
 import Settings from "./modules/settings/Settings";
 
 function AppRoutes() {
   return (
     <Routes>
+
       {/* =====================================
           PUBLIC ROUTES
       ===================================== */}
 
-      <Route path="/login" element={<Login />} />
+      <Route
+        path="/login"
+        element={<Login />}
+      />
+
+      <Route
+        path="/create-owner"
+        element={<OwnerSetup />}
+      />
+
+
+      {/* =====================================
+          FIRST LOGIN / CHANGE PASSWORD
+      ===================================== */}
+
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "super_admin",
+              "salon_owner",
+              "employee",
+            ]}
+          />
+        }
+      >
+        <Route
+          path="/change-password"
+          element={<ChangePassword />}
+        />
+      </Route>
+
 
       {/* =====================================
           SUPER ADMIN ROUTES
@@ -67,15 +109,17 @@ function AppRoutes() {
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={["super_admin"]} />
+          <ProtectedRoute
+            allowedRoles={["super_admin"]}
+          />
         }
       >
         <Route
           path="/super-admin"
           element={<SuperAdmin />}
         />
-        <Route path="/create-owner" element={<OwnerSetup />} />
       </Route>
+
 
       {/* =====================================
           SALON OWNER ROUTES
@@ -83,17 +127,23 @@ function AppRoutes() {
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={["salon_owner"]} />
+          <ProtectedRoute
+            allowedRoles={["salon_owner"]}
+          />
         }
       >
         <Route element={<SalonLayout />}>
-          {/* Dashboard */}
+
+          {/* DASHBOARD */}
+
           <Route
             path="/"
             element={<Dashboard />}
           />
 
+
           {/* DAILY OPERATIONS */}
+
           <Route
             path="/appointments"
             element={<Appointments />}
@@ -114,7 +164,9 @@ function AppRoutes() {
             element={<Billing />}
           />
 
+
           {/* EMPLOYEE MANAGEMENT */}
+
           <Route
             path="/employees"
             element={<Employees />}
@@ -135,10 +187,17 @@ function AppRoutes() {
             element={<EmployeePayroll />}
           />
 
+
           {/* BUSINESS MANAGEMENT */}
+
           <Route
             path="/inventory"
             element={<Inventory />}
+          />
+
+          <Route
+            path="/register-business"
+            element={<BusinessRegistration />}
           />
 
           <Route
@@ -156,7 +215,9 @@ function AppRoutes() {
             element={<FinanceDashboard />}
           />
 
+
           {/* CUSTOMER GROWTH */}
+
           <Route
             path="/memberships"
             element={<Memberships />}
@@ -172,7 +233,9 @@ function AppRoutes() {
             element={<Feedback />}
           />
 
+
           {/* ANALYTICS */}
+
           <Route
             path="/reports"
             element={<Reports />}
@@ -183,13 +246,49 @@ function AppRoutes() {
             element={<Branches />}
           />
 
+
+          {/* SUPPORT */}
+
+          <Route
+            path="/support"
+            element={<Support />}
+          />
+
+
           {/* CONFIGURATION */}
+
           <Route
             path="/settings"
             element={<Settings />}
           />
+
         </Route>
       </Route>
+
+
+      {/* =====================================
+          EMPLOYEE PORTAL ROUTES
+      ===================================== */}
+
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={["employee"]}
+          />
+        }
+      >
+        <Route element={<EmployeeLayout />}>
+
+          {/* EMPLOYEE DASHBOARD */}
+
+          <Route
+            path="/employee"
+            element={<EmployeeDashboard />}
+          />
+
+        </Route>
+      </Route>
+
 
       {/* =====================================
           UNKNOWN ROUTES
@@ -199,9 +298,11 @@ function AppRoutes() {
         path="*"
         element={<Navigate to="/" replace />}
       />
+
     </Routes>
   );
 }
+
 
 export default function App() {
   return (

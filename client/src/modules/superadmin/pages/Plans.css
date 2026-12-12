@@ -498,3 +498,210 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================
+   CREATE / EDIT PLAN MODAL
+===================================== */
+
+.plans-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(38, 11, 21, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.plans-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(38, 11, 21, 0.2);
+  animation: plansModalEnter 0.2s ease;
+}
+
+@keyframes plansModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.plans-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 24px;
+  border-bottom: 1px solid #e9dccb;
+}
+
+.plans-modal-header h3 {
+  margin: 6px 0 0;
+  color: #35101c;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.plans-modal-header > button {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  place-items: center;
+  color: #806d73;
+  background: #f0dfd4;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.plans-modal-header > button:hover {
+  color: #641b2b;
+  background: #ead3c7;
+}
+
+.plans-modal-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  padding: 23px 24px;
+}
+
+.plans-modal-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #35101c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.plans-modal-body input,
+.plans-modal-body select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  color: #35121d;
+  background: #fffdf8;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plans-modal-body input:focus,
+.plans-modal-body select:focus {
+  border-color: #956b76;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.07);
+}
+
+.plans-modal-body input::placeholder {
+  color: #a18e95;
+}
+
+.plans-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 17px 24px 22px;
+  border-top: 1px solid #e9dccb;
+}
+
+.plans-cancel-btn {
+  padding: 11px 17px;
+  color: #641b2b;
+  background: #f0dfd4;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plans-cancel-btn:hover {
+  background: #ead3c7;
+}
+
+.plans-modal-actions .plans-primary-btn:disabled,
+.plans-modal-header button:disabled,
+.plans-card-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.plans-status-btn:disabled,
+.plans-edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   RESPONSIVE MODAL
+===================================== */
+
+@media (max-width: 550px) {
+  .plans-modal-overlay {
+    padding: 12px;
+  }
+
+  .plans-modal {
+    max-height: 94vh;
+  }
+
+  .plans-modal-header {
+    padding: 18px;
+  }
+
+  .plans-modal-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .plans-modal-actions {
+    padding: 15px 18px 18px;
+  }
+}
+
+
+.plans-delete-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+  background: transparent;
+  color: #b13f42;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.plans-delete-btn:hover {
+  background: #b13f42;
+  color: #ffffff;
+  border-color: #b13f42;
+}
+
+.plans-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1,62 +1,80 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus, Search, ShoppingCart, IndianRupee, Receipt, Trash2,
-  X, CheckCircle, Printer, UserRound, CreditCard, Save
+  X, CheckCircle, Printer, UserRound
 } from "lucide-react";
 import "../daily-operations.css";
+import "./Billing.css";
 
-const DEMO_CUSTOMERS = [
-  { id: 1, name: "Ananya Sharma", phone: "9876543210" },
-  { id: 2, name: "Meera Nair", phone: "9876543211" },
-  { id: 3, name: "Rahul Menon", phone: "9876543212" },
-  { id: 4, name: "Aisha Khan", phone: "9876543213" },
-];
-
-const DEMO_SERVICES = [
-  { id: 1, name: "Haircut", duration: 30, price: 500 },
-  { id: 2, name: "Hair Styling", duration: 45, price: 1000 },
-  { id: 3, name: "Hair Coloring", duration: 90, price: 2500 },
-  { id: 4, name: "Facial Treatment", duration: 60, price: 1800 },
-  { id: 5, name: "Hair Spa", duration: 60, price: 1500 },
-  { id: 6, name: "Manicure", duration: 40, price: 700 },
-  { id: 7, name: "Pedicure", duration: 45, price: 900 },
-  { id: 8, name: "Beard Grooming", duration: 25, price: 350 },
-];
+import { getCustomers } from "../../services/customerService";
+import { getServices } from "../../services/serviceService";
+import {
+  getInvoices,
+  createInvoice,
+} from "../../services/invoiceService";
 
 const money = (n) => new Intl.NumberFormat("en-IN", {
-  style: "currency", currency: "INR", maximumFractionDigits: 2
-}).format(n);
+  style: "currency", currency: "INR", maximumFractionDigits: 2,
+}).format(Number(n) || 0);
 
-function loadInvoices() {
-  try {
-    return JSON.parse(localStorage.getItem("salonInvoices") || "[]");
-  } catch {
-    return [];
-  }
-}
+const unwrapList = (response, key) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.[key])) return response[key];
+  if (Array.isArray(response?.data?.[key])) return response.data[key];
+  if (Array.isArray(response?.data)) return response.data;
+  return [];
+};
+
+const normalizeCustomer = (customer) => ({
+  ...customer,
+  id: customer._id || customer.id,
+  name: customer.name || "",
+  phone: customer.phone || "",
+});
+
+const normalizeService = (service) => ({
+  ...service,
+  id: service._id || service.id,
+  name: service.name || "",
+  price: Number(service.price) || 0,
+  duration: Number(service.duration) || 0,
+});
+
+const normalizeInvoice = (invoice) => {
+  const items = (invoice.items || []).map((item) => ({
+    serviceId: item.service?._id || item.service || item.serviceId || "",
+    name: item.serviceName || item.name || "Service",
+    price: Number(item.price) || 0,
+    duration: Number(item.duration) || 0,
+    quantity: Number(item.quantity) || 1,
+    lineTotal: Number(item.lineTotal) ||
+      (Number(item.price || 0) * Number(item.quantity || 1)),
+  }));
+
+  return {
+    ...invoice,
+    id: invoice._id || invoice.id,
+    number: invoice.invoiceNumber || invoice.number || "—",
+    date: invoice.invoiceDate || invoice.date || invoice.createdAt,
+    customerName: invoice.customerName || invoice.customer?.name || "Walk-in Customer",
+    customerPhone: invoice.customerPhone || invoice.customer?.phone || "",
+    items,
+    subtotal: Number(invoice.subtotal) || 0,
+    discount: Number(invoice.discount) || 0,
+    taxRate: Number(invoice.taxRate) || 0,
+    taxAmount: Number(invoice.taxAmount) || 0,
+    total: Number(invoice.total) || 0,
+    paidAmount: Number(invoice.paidAmount) || 0,
+    paymentMethod: invoice.paymentMethod || "Cash",
+    paymentStatus: invoice.paymentStatus || "Pending",
+  };
+};
 
 export default function Billing() {
-  const [customers] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("salonCustomers") || "[]");
-      return saved.length ? saved : DEMO_CUSTOMERS;
-    } catch {
-      return DEMO_CUSTOMERS;
-    }
-  });
+  const [customers, setCustomers] = useState([]);
+  const [services, setServices] = useState([]);
+  const [invoices, setInvoices] = useState([]);
 
-  const [services] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("salonServices") || "[]");
-      const active = saved.filter((s) => s.status === "Active");
-      return active.length ? active : DEMO_SERVICES;
-    } catch {
-      return DEMO_SERVICES;
-    }
-  });
-
-  const [invoices, setInvoices] = useState(loadInvoices);
   const [customerId, setCustomerId] = useState("");
   const [cart, setCart] = useState([]);
   const [serviceId, setServiceId] = useState("");
@@ -65,13 +83,19 @@ export default function Billing() {
   const [discountType, setDiscountType] = useState("amount");
   const [taxRate, setTaxRate] = useState("0");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [paymentStatus, setPaymentStatus] = useState("Paid");
   const [search, setSearch] = useState("");
   const [invoiceView, setInvoiceView] = useState(null);
   const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const customer = customers.find((c) => String(c.id) === String(customerId));
 
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity, 0
+  );
   const discountValue = discountType === "percent"
     ? subtotal * Math.min(100, Math.max(0, Number(discount) || 0)) / 100
     : Math.min(subtotal, Math.max(0, Number(discount) || 0));
@@ -79,11 +103,45 @@ export default function Billing() {
   const taxAmount = taxableAmount * Math.min(100, Math.max(0, Number(taxRate) || 0)) / 100;
   const total = taxableAmount + taxAmount;
 
+  const loadBillingData = useCallback(async () => {
+    setPageError("");
+    try {
+      const [customerResponse, serviceResponse, invoiceResponse] =
+        await Promise.all([getCustomers(), getServices(), getInvoices()]);
+
+      setCustomers(
+        unwrapList(customerResponse, "customers")
+          .map(normalizeCustomer)
+          .filter((item) => item.status !== "Inactive")
+      );
+      setServices(
+        unwrapList(serviceResponse, "services")
+          .map(normalizeService)
+          .filter((item) => item.status === "Active")
+      );
+      setInvoices(
+        unwrapList(invoiceResponse, "invoices").map(normalizeInvoice)
+      );
+    } catch (err) {
+      console.error("Load billing data error:", err);
+      setPageError(
+        err.response?.data?.message ||
+        "Unable to load billing data. Check your connection and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBillingData();
+  }, [loadBillingData]);
+
   const filteredInvoices = useMemo(() => {
     const term = search.toLowerCase().trim();
     return invoices.filter((inv) =>
       !term ||
-      inv.number.toLowerCase().includes(term) ||
+      String(inv.number).toLowerCase().includes(term) ||
       inv.customerName.toLowerCase().includes(term) ||
       inv.customerPhone.includes(term)
     );
@@ -98,10 +156,10 @@ export default function Billing() {
 
     setError("");
     setCart((current) => {
-      const existing = current.find((item) => item.serviceId === selected.id);
+      const existing = current.find((item) => String(item.serviceId) === String(selected.id));
       if (existing) {
         return current.map((item) =>
-          item.serviceId === selected.id
+          String(item.serviceId) === String(selected.id)
             ? { ...item, quantity: item.quantity + Number(quantity) }
             : item
         );
@@ -121,11 +179,16 @@ export default function Billing() {
   const updateQuantity = (id, value) => {
     const nextValue = Math.max(1, Math.min(99, Number(value) || 1));
     setCart((current) => current.map((item) =>
-      item.serviceId === id ? { ...item, quantity: nextValue } : item
+      String(item.serviceId) === String(id)
+        ? { ...item, quantity: nextValue }
+        : item
     ));
   };
 
-  const removeItem = (id) => setCart((current) => current.filter((item) => item.serviceId !== id));
+  const removeItem = (id) =>
+    setCart((current) => current.filter(
+      (item) => String(item.serviceId) !== String(id)
+    ));
 
   const resetBill = () => {
     setCustomerId("");
@@ -134,10 +197,11 @@ export default function Billing() {
     setDiscountType("amount");
     setTaxRate("0");
     setPaymentMethod("Cash");
+    setPaymentStatus("Paid");
     setError("");
   };
 
-  const saveBill = () => {
+  const saveBill = async () => {
     if (!customer) {
       setError("Please select a customer.");
       return;
@@ -151,43 +215,40 @@ export default function Billing() {
       return;
     }
 
-    const invoice = {
-      id: Date.now(),
-      number: `INV-${String(Date.now()).slice(-6)}`,
-      date: new Date().toISOString(),
-      customerName: customer.name,
-      customerPhone: customer.phone,
-      items: cart.map((item) => ({ ...item })),
-      subtotal,
-      discount: discountValue,
-      taxRate: Number(taxRate),
-      taxAmount,
-      total,
-      paymentMethod,
-      paymentStatus: "Paid",
-    };
+    setSaving(true);
+    setError("");
 
-    const next = [invoice, ...invoices];
-    setInvoices(next);
-    localStorage.setItem("salonInvoices", JSON.stringify(next));
-
-    // Update the local customer summary if the customer exists in salonCustomers.
     try {
-      const savedCustomers = JSON.parse(localStorage.getItem("salonCustomers") || "[]");
-      const updatedCustomers = savedCustomers.map((c) =>
-        String(c.id) === String(customer.id)
-          ? { ...c, visits: Number(c.visits || 0) + 1, spent: Number(c.spent || 0) + total }
-          : c
-      );
-      if (savedCustomers.length) {
-        localStorage.setItem("salonCustomers", JSON.stringify(updatedCustomers));
-      }
-    } catch {
-      // Invoice creation is still kept if customer summary cannot be updated.
-    }
+      const payload = {
+        customerId: customer.id,
+        items: cart.map((item) => ({
+          serviceId: item.serviceId,
+          quantity: item.quantity,
+        })),
+        discount: discountValue,
+        discountType: "amount",
+        taxRate: Number(taxRate) || 0,
+        paymentMethod,
+        paymentStatus,
+      };
 
-    resetBill();
-    setInvoiceView(invoice);
+      const response = await createInvoice(payload);
+      const created = response?.invoice || response?.data?.invoice || response?.data || response;
+      const invoice = normalizeInvoice(created);
+
+      // Reload from the server so history and customer totals stay authoritative.
+      await loadBillingData();
+      resetBill();
+      setInvoiceView(invoice);
+    } catch (err) {
+      console.error("Create invoice error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to create invoice. Please check the selected customer and services."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const printInvoice = (invoice) => {
@@ -227,7 +288,9 @@ export default function Billing() {
         Discount: -${money(invoice.discount)}<br/>
         Tax (${invoice.taxRate}%): ${money(invoice.taxAmount)}<br/>
         <strong>Grand Total: ${money(invoice.total)}</strong><br/>
-        Payment: ${invoice.paymentMethod}
+        Paid: ${money(invoice.paidAmount)}<br/>
+        Payment Status: ${invoice.paymentStatus}<br/>
+        Payment Method: ${invoice.paymentMethod}
       </div>
       <script>window.onload=()=>window.print();<\/script>
       </body></html>
@@ -235,16 +298,31 @@ export default function Billing() {
     printWindow.document.close();
   };
 
+  const todayInvoices = invoices.filter(
+    (invoice) => new Date(invoice.date).toDateString() === new Date().toDateString()
+  );
+
   return (
-    <div className="daily-page">
-      <div className="daily-header">
-        <div><h1>POS & Billing</h1><p>Create customer bills and manage invoices.</p></div>
+  <div className="daily-page billing-page">
+    <div className="page-breadcrumb">
+      <span>Overview</span>
+      <span className="breadcrumb-separator">/</span>
+      <span className="current">POS & Billing</span>
+    </div>
+
+    <div className="daily-header">
+      <div>
+        <h1>POS & Billing</h1>
+        <p>Create customer bills and manage invoices.</p>
       </div>
+    </div>
+
+      {pageError && <div className="daily-error">{pageError}</div>}
 
       <div className="daily-stats">
         <div className="daily-stat"><Receipt /><span>Total Invoices</span><strong>{invoices.length}</strong></div>
         <div className="daily-stat"><IndianRupee /><span>Total Sales</span><strong>{money(invoices.reduce((s, i) => s + i.total, 0))}</strong></div>
-        <div className="daily-stat"><ShoppingCart /><span>Today's Bills</span><strong>{invoices.filter((i) => new Date(i.date).toDateString() === new Date().toDateString()).length}</strong></div>
+        <div className="daily-stat"><ShoppingCart /><span>Today's Bills</span><strong>{todayInvoices.length}</strong></div>
         <div className="daily-stat"><CheckCircle /><span>Paid Invoices</span><strong>{invoices.filter((i) => i.paymentStatus === "Paid").length}</strong></div>
       </div>
 
@@ -302,6 +380,12 @@ export default function Billing() {
                 <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option>
               </select>
             </label>
+            <label>Payment Status
+              <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </label>
           </div>
 
           {error && <div className="daily-error">{error}</div>}
@@ -314,8 +398,10 @@ export default function Billing() {
           </div>
 
           <div className="billing-actions">
-            <button className="daily-btn secondary" onClick={resetBill}>Clear Bill</button>
-            <button className="daily-btn primary" onClick={saveBill}><CheckCircle size={16} /> Complete Payment</button>
+            <button className="daily-btn secondary" onClick={resetBill} disabled={saving}>Clear Bill</button>
+            <button className="daily-btn primary" onClick={saveBill} disabled={saving || loading}>
+              <CheckCircle size={16} /> {saving ? "Saving..." : paymentStatus === "Paid" ? "Complete Payment" : "Create Pending Invoice"}
+            </button>
           </div>
         </section>
 
@@ -323,13 +409,13 @@ export default function Billing() {
           <div className="daily-card-heading"><div><h3>Invoice History</h3><p>Previously generated bills.</p></div></div>
           <div className="daily-search billing-history-search"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoice or customer..." /></div>
           <div className="billing-invoice-list">
-            {filteredInvoices.map((invoice) => (
+            {loading ? <div className="daily-empty">Loading invoices...</div> : filteredInvoices.map((invoice) => (
               <div className="billing-invoice" key={invoice.id}>
                 <div><strong>{invoice.number}</strong><small>{invoice.customerName}</small><small>{new Date(invoice.date).toLocaleDateString("en-IN")}</small></div>
-                <div className="billing-invoice-right"><strong>{money(invoice.total)}</strong><span className="daily-status paid">{invoice.paymentStatus}</span><button onClick={() => setInvoiceView(invoice)}>View</button></div>
+                <div className="billing-invoice-right"><strong>{money(invoice.total)}</strong><span className={`daily-status ${invoice.paymentStatus.toLowerCase()}`}>{invoice.paymentStatus}</span><button onClick={() => setInvoiceView(invoice)}>View</button></div>
               </div>
             ))}
-            {!filteredInvoices.length && <div className="daily-empty">No invoices found.</div>}
+            {!loading && !filteredInvoices.length && <div className="daily-empty">No invoices found.</div>}
           </div>
         </section>
       </div>
@@ -357,6 +443,8 @@ export default function Billing() {
                 <div><span>Discount</span><strong>- {money(invoiceView.discount)}</strong></div>
                 <div><span>Tax</span><strong>{money(invoiceView.taxAmount)}</strong></div>
                 <div className="grand"><span>Grand Total</span><strong>{money(invoiceView.total)}</strong></div>
+                <div><span>Amount Paid</span><strong>{money(invoiceView.paidAmount)}</strong></div>
+                <div><span>Payment Status</span><strong>{invoiceView.paymentStatus}</strong></div>
                 <div><span>Payment Method</span><strong>{invoiceView.paymentMethod}</strong></div>
               </div>
             </div>

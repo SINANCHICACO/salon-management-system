@@ -1,8 +1,13 @@
 
 const STORAGE_KEY = "salonEmployeeSchedules";
 
-// Default salon working hours.
-// 0 = Sunday, 1 = Monday ... 6 = Saturday.
+// ==========================================
+// TEMPORARY DEFAULT SALON HOURS
+// These will eventually come from the owner's
+// saved Business Settings, not hardcoded values.
+// 0 = Sunday, 1 = Monday ... 6 = Saturday
+// ==========================================
+
 export const SALON_WORKING_HOURS = {
   0: null,
   1: { open: "09:00", close: "20:00" },
@@ -13,9 +18,20 @@ export const SALON_WORKING_HOURS = {
   6: { open: "09:00", close: "20:00" },
 };
 
-// Default employee schedules.
-// These are used when no schedules have been saved in localStorage.
+// ==========================================
+// DEFAULT EMPLOYEE SCHEDULES
+// ==========================================
+
 export const EMPLOYEE_SCHEDULES = {
+  xyz: {
+    workingDays: [1, 2, 3, 4, 5, 6],
+    start: "09:00",
+    end: "17:00",
+    breakStart: "13:00",
+    breakEnd: "14:00",
+    unavailableDates: [],
+  },
+
   "Priya Nair": {
     workingDays: [1, 2, 3, 4, 5, 6],
     start: "09:00",
@@ -44,7 +60,99 @@ export const EMPLOYEE_SCHEDULES = {
   },
 };
 
-// Convert HH:MM into minutes.
+// ==========================================
+// DATE HELPERS
+// ==========================================
+
+// Supports:
+// YYYY-MM-DD (HTML date input)
+// DD-MM-YYYY
+// DD/MM/YYYY
+
+export function parseAppointmentDate(value) {
+  if (!value) return null;
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+
+    return new Date(
+      value.getFullYear(),
+      value.getMonth(),
+      value.getDate()
+    );
+  }
+
+  const dateString = String(value).trim();
+
+  let year;
+  let month;
+  let day;
+
+  // HTML date input: YYYY-MM-DD
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+
+  if (match) {
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  } else {
+    // Display format: DD-MM-YYYY or DD/MM/YYYY
+    match = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(
+      dateString
+    );
+
+    if (!match) return null;
+
+    day = Number(match[1]);
+    month = Number(match[2]);
+    year = Number(match[3]);
+  }
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1900 ||
+    year > 9999 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return null;
+  }
+
+  const parsed = new Date(year, month - 1, day);
+
+  // Validate the actual calendar date.
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsed;
+}
+
+// Convert any supported date format to YYYY-MM-DD.
+export function normalizeAppointmentDate(value) {
+  const date = parseAppointmentDate(value);
+
+  if (!date) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+// ==========================================
+// TIME HELPER
+// ==========================================
+
 function toMinutes(time) {
   if (!time || !/^\d{2}:\d{2}$/.test(time)) {
     return NaN;
@@ -52,14 +160,22 @@ function toMinutes(time) {
 
   const [hours, minutes] = time.split(":").map(Number);
 
-  if (hours > 23 || minutes > 59) {
+  if (
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
     return NaN;
   }
 
   return hours * 60 + minutes;
 }
 
-// Read the latest schedules saved by Employee Schedule page.
+// ==========================================
+// EMPLOYEE SCHEDULE STORAGE
+// ==========================================
+
 export function getEmployeeSchedules() {
   if (typeof window === "undefined") {
     return EMPLOYEE_SCHEDULES;
@@ -92,21 +208,31 @@ export function getEmployeeSchedules() {
   }
 }
 
-// Get a particular employee's schedule.
+// ==========================================
+// GET EMPLOYEE SCHEDULE
+// ==========================================
+
 export function getEmployeeSchedule(employee) {
-  if (!employee) {
-    return null;
-  }
+  if (!employee) return null;
 
   const schedules = getEmployeeSchedules();
 
   return schedules[employee] || null;
 }
 
-// Get employee availability information for the selected date.
+// ==========================================
+// EMPLOYEE AVAILABILITY MESSAGE
+// ==========================================
+
 export function getEmployeeScheduleMessage(employee, date) {
   if (!employee || !date) {
     return "Select an employee and date to see availability.";
+  }
+
+  const selectedDate = parseAppointmentDate(date);
+
+  if (!selectedDate) {
+    return "Please select a valid appointment date.";
   }
 
   const schedule = getEmployeeSchedule(employee);
@@ -115,7 +241,9 @@ export function getEmployeeScheduleMessage(employee, date) {
     return "No working schedule has been configured for this employee.";
   }
 
-  const day = new Date(`${date}T00:00:00`).getDay();
+  const normalizedDate = normalizeAppointmentDate(date);
+  const day = selectedDate.getDay();
+
   const salonHours = SALON_WORKING_HOURS[day];
 
   if (!salonHours) {
@@ -126,23 +254,46 @@ export function getEmployeeScheduleMessage(employee, date) {
     return `${employee} is not scheduled to work on this day.`;
   }
 
-  if (schedule.unavailableDates?.includes(date)) {
+  const unavailableDates = (schedule.unavailableDates || []).map(
+    normalizeAppointmentDate
+  );
+
+  if (unavailableDates.includes(normalizedDate)) {
     return `${employee} is marked unavailable on this date.`;
   }
 
   return `${employee}: ${schedule.start}–${schedule.end} · Break: ${schedule.breakStart}–${schedule.breakEnd}`;
 }
 
-// Validate appointment against salon and employee availability.
+// ==========================================
+// VALIDATE APPOINTMENT AVAILABILITY
+// ==========================================
+
 export function validateAppointmentAvailability({
   employee,
   date,
   time,
   duration,
 }) {
-  if (!employee || !date || !time || !duration) {
+  if (
+    !employee ||
+    !date ||
+    !time ||
+    duration === undefined ||
+    duration === null ||
+    duration === ""
+  ) {
     return "Please select an employee, date, time and service.";
   }
+
+  // Parse selected date.
+  const selectedDate = parseAppointmentDate(date);
+
+  if (!selectedDate) {
+    return "Please enter a valid calendar date.";
+  }
+
+  const normalizedDate = normalizeAppointmentDate(date);
 
   const schedule = getEmployeeSchedule(employee);
 
@@ -150,16 +301,10 @@ export function validateAppointmentAvailability({
     return "No working schedule has been configured for this employee.";
   }
 
-  // Validate date.
-  const selectedDate = new Date(`${date}T00:00:00`);
-
-  if (Number.isNaN(selectedDate.getTime())) {
-    return "Please select a valid appointment date.";
-  }
-
   const day = selectedDate.getDay();
   const salonHours = SALON_WORKING_HOURS[day];
 
+  // Check salon working day.
   if (!salonHours) {
     return "The salon is closed on the selected day.";
   }
@@ -169,25 +314,34 @@ export function validateAppointmentAvailability({
     return `${employee} is not scheduled to work on the selected day.`;
   }
 
-  // Check employee leave or unavailable date.
-  if (schedule.unavailableDates?.includes(date)) {
+  // Check employee unavailable dates.
+  const unavailableDates = (schedule.unavailableDates || []).map(
+    normalizeAppointmentDate
+  );
+
+  if (unavailableDates.includes(normalizedDate)) {
     return `${employee} is unavailable on the selected date.`;
   }
 
-  // Convert appointment time into minutes.
+  // Validate time and duration.
+  const appointmentDuration = Number(duration);
   const start = toMinutes(time);
 
-  if (!Number.isFinite(start) || !Number.isFinite(duration) || duration <= 0) {
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(appointmentDuration) ||
+    appointmentDuration <= 0
+  ) {
     return "Please enter a valid appointment time and service duration.";
   }
 
-  const end = start + duration;
+  const end = start + appointmentDuration;
 
-  // Convert salon timings.
+  // Salon hours.
   const salonOpen = toMinutes(salonHours.open);
   const salonClose = toMinutes(salonHours.close);
 
-  // Convert employee shift.
+  // Employee shift.
   const employeeStart = toMinutes(schedule.start);
   const employeeEnd = toMinutes(schedule.end);
 
@@ -200,7 +354,7 @@ export function validateAppointmentAvailability({
     return "The working schedule contains invalid time settings.";
   }
 
-  // Check salon opening and closing hours.
+  // Check salon opening and closing.
   if (start < salonOpen || end > salonClose) {
     return `The salon is open from ${salonHours.open} to ${salonHours.close} on this day.`;
   }
@@ -215,11 +369,14 @@ export function validateAppointmentAvailability({
   const breakEnd = toMinutes(schedule.breakEnd);
 
   if (Number.isFinite(breakStart) && Number.isFinite(breakEnd)) {
-    if (start < breakEnd && end > breakStart) {
+    if (
+      breakStart < breakEnd &&
+      start < breakEnd &&
+      end > breakStart
+    ) {
       return `${employee} has a break from ${schedule.breakStart} to ${schedule.breakEnd}. Choose another time.`;
     }
   }
 
-  // No availability issue.
   return "";
 }

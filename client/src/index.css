@@ -3,7 +3,7 @@
 
 /* ==========================================
    SALON MANAGEMENT SYSTEM
-   GLOBAL THEME
+   GLOBAL DESIGN SYSTEM
 ========================================== */
 
 :root {
@@ -11,8 +11,9 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
-  /* BRAND COLORS */
+  /* BRAND */
   --primary: #35101C;
   --primary-dark: #260B15;
   --primary-light: #641B2B;
@@ -30,11 +31,18 @@
   /* BORDERS */
   --border: #E9DCCB;
 
-  /* STATUS COLORS */
+  /* STATUS */
   --success: #23845A;
   --danger: #D04B4B;
   --warning: #D9A441;
   --info: #4777BD;
+
+  /* TYPOGRAPHY */
+  --font-family: Inter, Arial, sans-serif;
+  --font-page-title: 32px;
+  --font-section-title: 18px;
+  --font-body: 13px;
+  --font-small: 11px;
 
   color: var(--text-primary);
   background: var(--background);
@@ -51,6 +59,7 @@
 html {
   min-width: 320px;
   min-height: 100%;
+  font-family: var(--font-family);
 }
 
 body {
@@ -59,15 +68,38 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--text-primary);
+  font-family: var(--font-family);
 }
 
 #root {
   min-height: 100vh;
+  font-family: var(--font-family);
 }
 
 /* ==========================================
-   COMMON ELEMENTS
+   FORCE ONE FONT THROUGHOUT THE APPLICATION
 ========================================== */
+
+#root * {
+  font-family: var(--font-family);
+}
+
+/* ==========================================
+   COMMON TYPOGRAPHY
+========================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-primary);
+}
+
+p {
+  color: var(--text-secondary);
+}
 
 button,
 input,
@@ -88,4 +120,28 @@ a {
 img {
   max-width: 100%;
   display: block;
+}
+
+/* ==========================================
+   COMMON FOCUS STYLE
+========================================== */
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

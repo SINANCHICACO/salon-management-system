@@ -805,3 +805,491 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================================
+   PURCHASES — MATCH EMPLOYEES PAGE LAYOUT
+   Breadcrumb · Alignment · Spacing · Typography
+===================================================== */
+
+.purchases-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  /* Match Employees page horizontal alignment */
+  padding: 4px 26px 32px 60px !important;
+
+  color: #35141e;
+  overflow-x: clip;
+}
+
+/* BREADCRUMB */
+
+.purchases-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+
+  margin: 0 0 12px;
+  padding: 0;
+
+  color: #927e82;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.1px;
+}
+
+.purchases-breadcrumb .breadcrumb-separator {
+  color: #927e82;
+}
+
+.purchases-breadcrumb .current {
+  color: #927e82;
+  font-weight: 400;
+}
+/* PAGE HEADING */
+
+.purchases-heading {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  margin: 0 0 27px;
+}
+
+.purchases-title-group {
+  min-width: 0;
+}
+
+.purchases-heading h1 {
+  margin: 0;
+  color: #42101d;
+  font-size: clamp(25px, 2.2vw, 31px);
+  font-weight: 760;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.purchases-heading p {
+  margin: 8px 0 0;
+  color: #927e82;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* HEADER BUTTON */
+
+.purchases-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+}
+
+.purchases-primary-btn {
+  min-height: 44px;
+  padding: 0 19px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  border: 1px solid #641b2b;
+  border-radius: 11px;
+
+  color: #fff;
+  background: linear-gradient(135deg, #702438, #501421);
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: .22s ease;
+  box-shadow: 0 5px 14px rgba(100, 27, 43, .14);
+}
+
+.purchases-primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 20px rgba(100, 27, 43, .2);
+}
+
+/* STATISTICS GRID */
+
+.purchases-stats {
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+
+  margin: 0 0 22px;
+}
+
+.purchases-stat-card {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 108px;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 19px;
+
+  background: linear-gradient(145deg, #fffdf9, #fff6e9);
+  border: 1px solid #eadbc9;
+  border-radius: 16px;
+
+  box-shadow: 0 5px 18px rgba(64, 23, 32, .035);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.purchases-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(64, 23, 32, .07);
+}
+
+.purchases-stat-icon {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 14px;
+}
+
+.purchases-stat-card span {
+  color: #806d73;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.purchases-stat-card strong {
+  margin-top: 5px;
+  color: #35141e;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+/* TABS */
+
+.purchases-tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin: 0 0 20px;
+  border-bottom: 1px solid #eadbc9;
+}
+
+.purchases-tabs button {
+  min-height: 48px;
+  padding: 0 19px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #806d73;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.purchases-tabs button.active {
+  color: #641b2b;
+  border-bottom-color: #641b2b;
+}
+
+/* MAIN PURCHASE PANEL */
+
+.purchases-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  overflow: hidden;
+
+  background: #fff8ec;
+  border: 1px solid #eadbc9;
+  border-radius: 17px;
+
+  box-shadow: 0 5px 20px rgba(53, 16, 28, .035);
+}
+
+.purchases-panel-heading {
+  padding: 22px 24px 17px;
+}
+
+.purchases-panel-heading h2 {
+  margin: 0;
+  color: #35141e;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.purchases-panel-heading p {
+  margin: 7px 0 0;
+  color: #927e82;
+  font-size: 12px;
+}
+
+/* SEARCH AND FILTERS */
+
+.purchases-filters {
+  width: 100%;
+  box-sizing: border-box;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  padding: 0 24px 19px;
+}
+
+.purchases-search {
+  width: min(560px, 100%);
+  height: 47px;
+  box-sizing: border-box;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 0 14px;
+
+  color: #927e82;
+  background: #fffdf9;
+  border: 1px solid #eadbc9;
+  border-radius: 11px;
+
+  transition: .2s ease;
+}
+
+.purchases-search:focus-within {
+  border-color: #a86d7d;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, .07);
+}
+
+.purchases-search input {
+  width: 100%;
+  min-width: 0;
+  color: #35141e;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.purchases-filters select {
+  min-width: 155px;
+  height: 47px;
+  padding: 0 14px;
+
+  color: #59464c;
+  background: #fffdf9;
+  border: 1px solid #eadbc9;
+  border-radius: 11px;
+
+  outline: 0;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+/* TABLE */
+
+.purchases-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.purchases-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.purchases-table th {
+  padding: 16px 20px;
+  color: #806d73;
+  background: #f5ebdd;
+
+  text-align: left;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .65px;
+}
+
+.purchases-table td {
+  padding: 17px 20px;
+  color: #59464c;
+  border-bottom: 1px solid #f0e6dc;
+  font-size: 12px;
+}
+
+.purchases-table tbody tr {
+  transition: background .2s ease;
+}
+
+.purchases-table tbody tr:hover td {
+  background: #fff4e8;
+}
+
+.purchases-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.purchase-order-id,
+.purchase-total {
+  color: #641b2b !important;
+  font-weight: 750;
+}
+
+.purchases-table-footer {
+  min-height: 48px;
+  padding: 13px 22px;
+  box-sizing: border-box;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  color: #927e82;
+  border-top: 1px solid #eadbc9;
+  font-size: 11px;
+}
+
+.purchases-table-footer strong {
+  color: #35141e;
+}
+
+.purchases-empty {
+  height: 120px;
+  color: #927e82 !important;
+  text-align: center;
+  font-size: 12px !important;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .purchases-page {
+    padding-right: 20px !important;
+    padding-left: 30px !important;
+  }
+
+  .purchases-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .purchases-page {
+    padding: 20px 16px 28px !important;
+  }
+
+  .purchases-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 22px;
+  }
+
+  .purchases-heading-actions,
+  .purchases-heading-actions button {
+    width: 100%;
+  }
+
+  .purchases-stats {
+    gap: 10px;
+  }
+
+  .purchases-stat-card {
+    min-height: 90px;
+    padding: 13px;
+    gap: 10px;
+  }
+
+  .purchases-stat-icon {
+    width: 43px;
+    height: 43px;
+  }
+
+  .purchases-tabs button {
+    padding: 0 12px;
+    font-size: 11px;
+  }
+
+  .purchases-panel-heading {
+    padding: 18px 16px;
+  }
+
+  .purchases-filters {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 0 16px 16px;
+  }
+
+  .purchases-search,
+  .purchases-filters select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .purchases-table-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .purchases-page {
+    padding: 18px 12px 24px !important;
+  }
+
+  .purchases-stats {
+    gap: 9px;
+  }
+
+  .purchases-stat-card {
+    padding: 11px;
+  }
+
+  .purchases-stat-icon {
+    width: 37px;
+    height: 37px;
+  }
+
+  .purchases-stat-card span {
+    font-size: 9px;
+  }
+
+  .purchases-stat-card strong {
+    font-size: 17px;
+  }
+}

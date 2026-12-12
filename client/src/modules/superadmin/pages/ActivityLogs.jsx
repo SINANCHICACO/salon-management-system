@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   Search,
@@ -10,77 +10,60 @@ import {
   CreditCard,
   Headset,
   Settings,
-  ShieldCheck,
   FileText,
   Eye,
   X,
   RefreshCw,
+  Filter,
 } from "lucide-react";
+
+import { getAllActivityLogs } from "../../../services/adminService";
 import "./ActivityLogs.css";
 
 const categories = [
   "All Activities",
   "Salons",
-  "Admins",
+  "Owners",
   "Subscriptions",
   "Payments",
   "Support",
-  "Modules",
   "Settings",
   "Other",
 ];
 
-function getCategory(message = "") {
-  const value = String(message).toLowerCase();
+const categoryConfig = {
+  Salons: { icon: Store, color: "salon" },
+  Owners: { icon: Users, color: "owners" },
+  Subscriptions: { icon: CreditCard, color: "subscriptions" },
+  Payments: { icon: CreditCard, color: "payments" },
+  Support: { icon: Headset, color: "support" },
+  Settings: { icon: Settings, color: "settings" },
+  Other: { icon: FileText, color: "other" },
+};
 
-  if (value.includes("salon")) return "Salons";
-  if (value.includes("admin")) return "Admins";
-  if (value.includes("subscription") || value.includes("plan")) {
-    return "Subscriptions";
-  }
-  if (value.includes("payment") || value.includes("invoice")) {
-    return "Payments";
-  }
-  if (value.includes("ticket") || value.includes("support")) {
-    return "Support";
-  }
-  if (value.includes("module") || value.includes("permission")) {
-    return "Modules";
-  }
-  if (value.includes("setting")) return "Settings";
-
-  return "Other";
-}
-
-function getCategoryIcon(category) {
-  const icons = {
-    Salons: Store,
-    Admins: Users,
-    Subscriptions: CreditCard,
-    Payments: CreditCard,
-    Support: Headset,
-    Modules: ShieldCheck,
-    Settings,
-    Other: FileText,
-  };
-
-  return icons[category] || Activity;
-}
-
-function getCategoryClass(category) {
-  return category.toLowerCase();
-}
+const categoryMap = {
+  Business: "Salons",
+  Salons: "Salons",
+  Owners: "Owners",
+  Subscriptions: "Subscriptions",
+  Payments: "Payments",
+  Support: "Support",
+  Settings: "Settings",
+  Other: "Other",
+};
 
 function parseDate(value) {
   if (!value) return null;
 
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatDate(value) {
   const date = parseDate(value);
-  if (!date) return value || "Date not available";
+
+  if (!date) return "Date unavailable";
 
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -91,7 +74,8 @@ function formatDate(value) {
 
 function formatTime(value) {
   const date = parseDate(value);
-  if (!date) return "";
+
+  if (!date) return "Time unavailable";
 
   return date.toLocaleTimeString("en-IN", {
     hour: "2-digit",
@@ -99,79 +83,148 @@ function formatTime(value) {
   });
 }
 
+function getLocalDate(value) {
+  const date = parseDate(value);
+  if (!date) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 function escapeCsv(value) {
-  const text = String(value ?? "");
-  return `"${text.replaceAll('"', '""')}"`;
+  return `"${String(value ?? "").replaceAll('"', '""')}"`;
 }
 
 export default function ActivityLogs({
-  data,
-  search,
+  search = "",
   setSearch,
 }) {
-  const logs = data?.logs || [];
+  const [logs, setLogs] = useState([]);
+  const [totalActivities, setTotalActivities] = useState(0);
 
-  const [categoryFilter, setCategoryFilter] = useState("All Activities");
+  const [categoryFilter, setCategoryFilter] =
+    useState("All Activities");
+
   const [dateFilter, setDateFilter] = useState("");
   const [selectedLog, setSelectedLog] = useState(null);
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // =====================================
+  // FETCH ACTIVITY LOGS FROM MONGODB
+  // =====================================
+
+  const fetchActivityLogs = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getAllActivityLogs({
+        search: search.trim(),
+        category: categoryFilter,
+        date: dateFilter,
+        page: 1,
+        limit: 500,
+      });
+
+      const fetchedLogs = response.logs || [];
+
+      setLogs(fetchedLogs);
+      setTotalActivities(
+        response.total ?? fetchedLogs.length
+      );
+    } catch (err) {
+      console.error("Activity logs fetch error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load activity logs."
+      );
+
+      setLogs([]);
+      setTotalActivities(0);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchActivityLogs();
+  }, [search, categoryFilter, dateFilter]);
+
+  // =====================================
+  // NORMALIZE ACTIVITY RECORDS
+  // =====================================
+
   const normalizedLogs = useMemo(() => {
-    return logs.map((log, index) => ({
-      ...log,
-      displayId: log.id || `LOG-${index + 1}`,
-      message: log.message || log.action || "Activity recorded",
-      date: log.date || log.createdAt || "",
-      category: getCategory(log.message || log.action || ""),
-    }));
+    return logs.map((log, index) => {
+      const message =
+        log.message ||
+        log.description ||
+        log.action ||
+        "Activity recorded";
+
+      const date =
+        log.date ||
+        log.createdAt ||
+        "";
+
+      return {
+        ...log,
+        displayId:
+          log.id ||
+          log._id ||
+          `LOG-${index + 1}`,
+        message,
+        date,
+        category:
+          categoryMap[log.category] || "Other",
+      };
+    });
   }, [logs]);
 
-  const filteredLogs = useMemo(() => {
-    const query = (search || "").toLowerCase().trim();
-
-    return normalizedLogs.filter((log) => {
-      const matchesSearch =
-        !query ||
-        String(log.displayId).toLowerCase().includes(query) ||
-        String(log.message).toLowerCase().includes(query) ||
-        String(log.category).toLowerCase().includes(query);
-
-      const matchesCategory =
-        categoryFilter === "All Activities" ||
-        log.category === categoryFilter;
-
-      const parsed = parseDate(log.date);
-      const matchesDate =
-        !dateFilter ||
-        (parsed &&
-          `${parsed.getFullYear()}-${String(
-            parsed.getMonth() + 1
-          ).padStart(2, "0")}-${String(parsed.getDate()).padStart(
-            2,
-            "0"
-          )}` === dateFilter);
-
-      return matchesSearch && matchesCategory && matchesDate;
-    });
-  }, [normalizedLogs, search, categoryFilter, dateFilter]);
+  // =====================================
+  // STATISTICS
+  // =====================================
 
   const categoryCounts = useMemo(() => {
-    return normalizedLogs.reduce(
-      (counts, log) => {
-        counts[log.category] = (counts[log.category] || 0) + 1;
-        return counts;
-      },
-      {}
-    );
+    return normalizedLogs.reduce((counts, log) => {
+      counts[log.category] =
+        (counts[log.category] || 0) + 1;
+
+      return counts;
+    }, {});
   }, [normalizedLogs]);
 
+  const todayCount = useMemo(() => {
+    const today = getLocalDate(new Date());
+
+    return normalizedLogs.filter(
+      (log) => getLocalDate(log.date) === today
+    ).length;
+  }, [normalizedLogs]);
+
+  // =====================================
+  // CSV EXPORT
+  // =====================================
+
   const exportCsv = () => {
+    if (!normalizedLogs.length) return;
+
     const rows = [
-      ["Log ID", "Activity", "Category", "Date"],
-      ...filteredLogs.map((log) => [
+      ["Log ID", "Activity", "Category", "Date", "Time", "Performed By"],
+
+      ...normalizedLogs.map((log) => [
         log.displayId,
         log.message,
         log.category,
-        log.date,
+        formatDate(log.date),
+        formatTime(log.date),
+        getActorName(log),
       ]),
     ];
 
@@ -188,6 +241,7 @@ export default function ActivityLogs({
 
     link.href = url;
     link.download = "salon-platform-activity-logs.csv";
+
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -195,20 +249,53 @@ export default function ActivityLogs({
     URL.revokeObjectURL(url);
   };
 
+  // =====================================
+  // CLEAR FILTERS
+  // =====================================
+
   const clearFilters = () => {
     setSearch("");
     setCategoryFilter("All Activities");
     setDateFilter("");
   };
 
+  // =====================================
+  // ACTIVITY PERFORMER
+  // =====================================
+
+  function getActorName(log) {
+    return (
+      log.actor?.name ||
+      log.user?.name ||
+      log.performedBy?.name ||
+      log.createdBy?.name ||
+      ""
+    );
+  }
+
+  const selectedActor = selectedLog
+    ? getActorName(selectedLog)
+    : "";
+
+  // =====================================
+  // PAGE
+  // =====================================
+
   return (
     <div className="activity-page">
+
+      {/* PAGE HEADER */}
+
       <div className="activity-page-heading">
         <div>
-          <span className="activity-eyebrow">PLATFORM MONITORING</span>
+          <span className="activity-eyebrow">
+            PLATFORM MONITORING
+          </span>
+
           <h2>Activity Logs</h2>
+
           <p>
-            Track important actions and changes across your platform.
+            Monitor and review important actions performed across your platform.
           </p>
         </div>
 
@@ -216,22 +303,26 @@ export default function ActivityLogs({
           type="button"
           className="activity-export-btn"
           onClick={exportCsv}
-          disabled={filteredLogs.length === 0}
+          disabled={!normalizedLogs.length}
         >
           <Download size={17} />
           Export CSV
         </button>
       </div>
 
-      {/* Overview */}
+      {/* OVERVIEW */}
+
       <div className="activity-overview-grid">
+
         <div className="activity-overview-card">
           <div className="activity-overview-icon">
             <Activity size={21} />
           </div>
+
           <div>
             <span>Total Activities</span>
-            <strong>{logs.length}</strong>
+            <strong>{totalActivities}</strong>
+            <small>All recorded actions</small>
           </div>
         </div>
 
@@ -239,9 +330,11 @@ export default function ActivityLogs({
           <div className="activity-overview-icon salon">
             <Store size={21} />
           </div>
+
           <div>
             <span>Salon Activities</span>
             <strong>{categoryCounts.Salons || 0}</strong>
+            <small>Business updates</small>
           </div>
         </div>
 
@@ -249,9 +342,11 @@ export default function ActivityLogs({
           <div className="activity-overview-icon payment">
             <CreditCard size={21} />
           </div>
+
           <div>
             <span>Payment Activities</span>
             <strong>{categoryCounts.Payments || 0}</strong>
+            <small>Payment records</small>
           </div>
         </div>
 
@@ -259,58 +354,83 @@ export default function ActivityLogs({
           <div className="activity-overview-icon support">
             <Headset size={21} />
           </div>
+
           <div>
-            <span>Support Activities</span>
-            <strong>{categoryCounts.Support || 0}</strong>
+            <span>Today's Activities</span>
+            <strong>{todayCount}</strong>
+            <small>Actions recorded today</small>
           </div>
         </div>
+
       </div>
 
-      {/* Activity list */}
+      {/* ACTIVITY HISTORY */}
+
       <section className="activity-panel">
+
         <div className="activity-panel-heading">
           <div>
+            <span className="activity-eyebrow">
+              AUDIT TRAIL
+            </span>
+
             <h3>Platform Activity History</h3>
+
             <p>
-              Showing {filteredLogs.length} of {logs.length} activities
+              Showing {normalizedLogs.length} of {totalActivities} recorded activities
             </p>
           </div>
 
-          <span className="activity-live-label">
+          <div className="activity-recorded-label">
             <span />
-            Recorded activities
-          </span>
+            Activity records
+          </div>
         </div>
 
+        {/* FILTERS */}
+
         <div className="activity-filters">
+
           <div className="activity-search">
             <Search size={17} />
+
             <input
               type="text"
-              placeholder="Search activity or log ID..."
-              value={search || ""}
-              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by activity or log ID..."
+              value={search}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
             />
           </div>
 
-          <select
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-          >
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
+          <div className="activity-category-filter">
+            <Filter size={16} />
+
+            <select
+              value={categoryFilter}
+              onChange={(event) =>
+                setCategoryFilter(event.target.value)
+              }
+            >
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <label className="activity-date-filter">
             <CalendarDays size={16} />
+
             <input
               type="date"
               value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
-              aria-label="Filter by date"
+              onChange={(event) =>
+                setDateFilter(event.target.value)
+              }
+              aria-label="Filter activities by date"
             />
           </label>
 
@@ -322,66 +442,151 @@ export default function ActivityLogs({
             <RefreshCw size={14} />
             Clear
           </button>
+
         </div>
 
+        {/* ACTIVITY LIST */}
+
         <div className="activity-list">
-          {filteredLogs.map((log) => {
-            const Icon = getCategoryIcon(log.category);
+
+          {loading && (
+            <div className="activity-empty">
+              <div>
+                <RefreshCw size={30} />
+              </div>
+
+              <strong>Loading activities...</strong>
+
+              <span>
+                Fetching records from the platform database.
+              </span>
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="activity-empty">
+              <div>
+                <Activity size={30} />
+              </div>
+
+              <strong>Unable to load activities</strong>
+
+              <span>{error}</span>
+
+              <button
+                type="button"
+                onClick={fetchActivityLogs}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!loading && !error && normalizedLogs.map((log) => {
+            const config =
+              categoryConfig[log.category] ||
+              categoryConfig.Other;
+
+            const Icon = config.icon;
+            const actor = getActorName(log);
 
             return (
-              <div className="activity-log-row" key={log.displayId}>
-                <div className={`activity-log-icon ${getCategoryClass(log.category)}`}>
+              <article
+                className="activity-log-row"
+                key={log.displayId}
+              >
+
+                <div className={`activity-log-icon ${config.color}`}>
                   <Icon size={19} />
                 </div>
 
                 <div className="activity-log-content">
+
                   <div className="activity-log-top">
                     <strong>{log.message}</strong>
-                    <span className={`activity-category ${getCategoryClass(log.category)}`}>
+
+                    <span className={`activity-category ${config.color}`}>
                       {log.category}
                     </span>
                   </div>
 
                   <div className="activity-log-meta">
                     <span>{log.displayId}</span>
+
                     <span className="activity-meta-dot">•</span>
+
                     <span>{formatDate(log.date)}</span>
-                    {formatTime(log.date) && (
+
+                    <span className="activity-meta-dot">•</span>
+
+                    <span>{formatTime(log.date)}</span>
+
+                    {actor && (
                       <>
                         <span className="activity-meta-dot">•</span>
-                        <span>{formatTime(log.date)}</span>
+                        <span>By {actor}</span>
                       </>
                     )}
                   </div>
+
                 </div>
 
                 <button
                   type="button"
                   className="activity-view-btn"
                   onClick={() => setSelectedLog(log)}
-                  aria-label={`View ${log.displayId}`}
                 >
                   <Eye size={16} />
-                  <span>View</span>
+                  View
                 </button>
-              </div>
+
+              </article>
             );
           })}
 
-          {filteredLogs.length === 0 && (
-            <div className="activity-empty">
-              <Activity size={34} />
-              <strong>No activities found</strong>
-              <span>
-                Try changing your search or filters. New platform actions
-                will appear here when they are recorded.
-              </span>
-            </div>
-          )}
+          
+{!loading && !error && !normalizedLogs.length && (
+  <div className="activity-empty">
+    <div>
+      <Activity size={30} />
+    </div>
+
+    <strong>
+      {search.trim() ||
+      categoryFilter !== "All Activities" ||
+      dateFilter
+        ? "No activities found"
+        : "No activity records available yet."}
+    </strong>
+
+    <span>
+      {search.trim() ||
+      categoryFilter !== "All Activities" ||
+      dateFilter
+        ? "No records match your current search or filters."
+        : "New administrator actions will appear here once recorded."}
+    </span>
+
+    {(search.trim() ||
+      categoryFilter !== "All Activities" ||
+      dateFilter) && (
+      <button
+        type="button"
+        onClick={clearFilters}
+      >
+        Clear filters
+      </button>
+    )}
+  </div>
+)}
+
+
         </div>
+
       </section>
 
-      {/* Details modal */}
+      {/* ACTIVITY DETAILS MODAL */}
+
       {selectedLog && (
         <div
           className="activity-modal-overlay"
@@ -391,11 +596,18 @@ export default function ActivityLogs({
             }
           }}
         >
+
           <div className="activity-modal">
+
             <div className="activity-modal-header">
               <div>
-                <span className="activity-eyebrow">ACTIVITY DETAILS</span>
-                <h3>Log Information</h3>
+                <span className="activity-eyebrow">
+                  AUDIT RECORD
+                </span>
+
+                <h3>Activity Details</h3>
+
+                <p>{selectedLog.displayId}</p>
               </div>
 
               <button
@@ -407,33 +619,63 @@ export default function ActivityLogs({
               </button>
             </div>
 
-            <div className="activity-detail-list">
-              <div>
-                <span>Log ID</span>
-                <strong>{selectedLog.displayId}</strong>
+            <div className="activity-modal-body">
+
+              <div className="activity-detail-highlight">
+                <div className={`activity-log-icon ${
+                  categoryConfig[selectedLog.category]?.color || "other"
+                }`}>
+                  {(() => {
+                    const Icon =
+                      categoryConfig[selectedLog.category]?.icon ||
+                      Activity;
+
+                    return <Icon size={22} />;
+                  })()}
+                </div>
+
+                <div>
+                  <span>{selectedLog.category}</span>
+                  <strong>{selectedLog.message}</strong>
+                </div>
               </div>
 
-              <div>
-                <span>Category</span>
-                <strong>{selectedLog.category}</strong>
+              <div className="activity-detail-list">
+
+                <div>
+                  <span>Log ID</span>
+                  <strong>{selectedLog.displayId}</strong>
+                </div>
+
+                <div>
+                  <span>Category</span>
+                  <strong>{selectedLog.category}</strong>
+                </div>
+
+                <div>
+                  <span>Date</span>
+                  <strong>{formatDate(selectedLog.date)}</strong>
+                </div>
+
+                <div>
+                  <span>Time</span>
+                  <strong>{formatTime(selectedLog.date)}</strong>
+                </div>
+
+                <div>
+                  <span>Performed By</span>
+                  <strong>
+                    {selectedActor || "Not available in record"}
+                  </strong>
+                </div>
+
+                <div className="activity-detail-description">
+                  <span>Activity Description</span>
+                  <p>{selectedLog.message}</p>
+                </div>
+
               </div>
 
-              <div>
-                <span>Date</span>
-                <strong>{formatDate(selectedLog.date)}</strong>
-              </div>
-
-              <div>
-                <span>Time</span>
-                <strong>
-                  {formatTime(selectedLog.date) || "Not available"}
-                </strong>
-              </div>
-
-              <div className="activity-detail-description">
-                <span>Activity Description</span>
-                <p>{selectedLog.message}</p>
-              </div>
             </div>
 
             <div className="activity-modal-footer">
@@ -444,9 +686,11 @@ export default function ActivityLogs({
                 Close
               </button>
             </div>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }

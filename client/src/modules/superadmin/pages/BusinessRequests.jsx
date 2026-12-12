@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   Search,
@@ -17,6 +17,12 @@ import {
   UserRound,
   FileText,
 } from "lucide-react";
+
+import {
+  getBusinessRequests,
+  approveBusinessRequest,
+  rejectBusinessRequest,
+} from "../../../services/adminService";
 
 import "./BusinessRequests.css";
 
@@ -40,19 +46,75 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function BusinessRequests({
-  data,
-  update,
-  saveLog,
-}) {
-  const requests = data?.businessRequests || [];
+export default function BusinessRequests() {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [rejectRequest, setRejectRequest] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
+  // Convert backend data into the format used by this screen
+  const formatRequest = (business) => ({
+    id: business._id,
+    businessName: business.name || "Unnamed Business",
+    ownerId: business.owner?._id || "",
+    ownerName: business.owner?.name || "Unknown",
+    ownerEmail: business.owner?.email || "",
+    phone: business.phone || business.owner?.phone || "",
+    city: business.city || "",
+    state: business.state || "",
+    pincode: business.pincode || "",
+    address: business.address || "",
+    businessType: business.businessType || "",
+    description: business.description || "",
+    status:
+      business.status === "active"
+        ? "Approved"
+        : business.status === "rejected"
+          ? "Rejected"
+          : business.status === "suspended"
+            ? "Suspended"
+            : "Pending",
+    submittedAt: business.createdAt,
+    rejectionReason: business.rejectionReason || "",
+  });
+
+  // Fetch business requests from backend
+  const fetchRequests = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getBusinessRequests();
+
+      const formattedRequests = (
+        response.businesses || []
+      ).map(formatRequest);
+
+      setRequests(formattedRequests);
+    } catch (err) {
+      console.error("Business requests error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load business requests."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
+
+  // Summary counts
   const pendingCount = requests.filter(
     (item) => item.status === "Pending"
   ).length;
@@ -65,6 +127,7 @@ export default function BusinessRequests({
     (item) => item.status === "Rejected"
   ).length;
 
+  // Search and filter
   const filteredRequests = useMemo(() => {
     const searchValue = search.toLowerCase().trim();
 
@@ -77,7 +140,9 @@ export default function BusinessRequests({
         item.city,
         item.id,
       ].some((value) =>
-        String(value || "").toLowerCase().includes(searchValue)
+        String(value || "")
+          .toLowerCase()
+          .includes(searchValue)
       );
 
       const matchesFilter =
@@ -87,102 +152,89 @@ export default function BusinessRequests({
     });
   }, [requests, search, filter]);
 
-  const handleApprove = (request) => {
+  // Approve business request
+  const handleApprove = async (request) => {
     const confirmed = window.confirm(
       `Approve "${request.businessName}" for ${request.ownerName}?`
     );
 
     if (!confirmed) return;
 
-    const newBusiness = {
-      id: `SAL-${Date.now()}`,
-      name: request.businessName,
-      owner: request.ownerName,
-      ownerId: request.ownerId,
-      email: request.ownerEmail,
-      phone: request.phone,
-      city: request.city,
-      address: request.address,
-      businessType: request.businessType,
-      status: "Active",
-      branches: 1,
-      plan: "Starter",
-      createdAt: new Date().toISOString(),
-      requestId: request.id,
-    };
+    try {
+      setActionLoading(true);
+      setError("");
 
-    const updatedRequests = requests.map((item) =>
-      item.id === request.id
-        ? {
-            ...item,
-            status: "Approved",
-            reviewedAt: new Date().toISOString(),
-            rejectionReason: "",
-          }
-        : item
-    );
+      await approveBusinessRequest(request.id);
 
-    const existingSalons = data?.salons || [];
+      await fetchRequests();
 
-    update("salons", [...existingSalons, newBusiness]);
-    update("businessRequests", updatedRequests);
+      if (selectedRequest?.id === request.id) {
+        setSelectedRequest(null);
+      }
+    } catch (err) {
+      console.error("Approve request error:", err);
 
-    if (saveLog) {
-      saveLog(
-        `Approved business request: ${request.businessName} (${request.ownerName})`
+      setError(
+        err.response?.data?.message ||
+          "Unable to approve this business request."
       );
-    }
-
-    if (selectedRequest?.id === request.id) {
-      setSelectedRequest(null);
+    } finally {
+      setActionLoading(false);
     }
   };
 
+  // Open rejection modal
   const openRejectModal = (request) => {
     setRejectRequest(request);
     setRejectionReason("");
   };
 
-  const handleReject = (event) => {
+  // Reject business request
+  const handleReject = async (event) => {
     event.preventDefault();
 
     if (!rejectRequest || !rejectionReason.trim()) {
       return;
     }
 
-    const updatedRequests = requests.map((item) =>
-      item.id === rejectRequest.id
-        ? {
-            ...item,
-            status: "Rejected",
-            rejectionReason: rejectionReason.trim(),
-            reviewedAt: new Date().toISOString(),
-          }
-        : item
-    );
+    try {
+      setActionLoading(true);
+      setError("");
 
-    update("businessRequests", updatedRequests);
-
-    if (saveLog) {
-      saveLog(
-        `Rejected business request: ${rejectRequest.businessName}`
+      await rejectBusinessRequest(
+        rejectRequest.id,
+        rejectionReason.trim()
       );
-    }
 
-    if (selectedRequest?.id === rejectRequest.id) {
-      setSelectedRequest(null);
-    }
+      await fetchRequests();
 
-    setRejectRequest(null);
-    setRejectionReason("");
+      if (selectedRequest?.id === rejectRequest.id) {
+        setSelectedRequest(null);
+      }
+
+      setRejectRequest(null);
+      setRejectionReason("");
+    } catch (err) {
+      console.error("Reject request error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to reject this business request."
+      );
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   return (
     <div className="br-page">
+      {/* Page heading */}
       <div className="br-heading">
         <div>
           <span className="br-eyebrow">SALON MANAGEMENT</span>
+
           <h2>Business Requests</h2>
+
           <p>
             Review and manage requests from owners who want to
             register additional businesses.
@@ -190,12 +242,27 @@ export default function BusinessRequests({
         </div>
       </div>
 
+      {/* Error message */}
+      {error && (
+        <div className="br-error-message">
+          {error}
+        </div>
+      )}
+
+      {/* Loading message */}
+      {loading && (
+        <div className="br-loading-message">
+          Loading business requests...
+        </div>
+      )}
+
       {/* Summary cards */}
       <div className="br-summary-grid">
         <div className="br-summary-card">
           <div className="br-summary-icon br-icon-total">
             <FileText size={21} />
           </div>
+
           <div>
             <span>Total Requests</span>
             <h3>{requests.length}</h3>
@@ -206,6 +273,7 @@ export default function BusinessRequests({
           <div className="br-summary-icon br-icon-pending">
             <Clock3 size={21} />
           </div>
+
           <div>
             <span>Pending Requests</span>
             <h3>{pendingCount}</h3>
@@ -216,6 +284,7 @@ export default function BusinessRequests({
           <div className="br-summary-icon br-icon-approved">
             <CheckCircle2 size={21} />
           </div>
+
           <div>
             <span>Approved Requests</span>
             <h3>{approvedCount}</h3>
@@ -226,6 +295,7 @@ export default function BusinessRequests({
           <div className="br-summary-icon br-icon-rejected">
             <XCircle size={21} />
           </div>
+
           <div>
             <span>Rejected Requests</span>
             <h3>{rejectedCount}</h3>
@@ -238,7 +308,10 @@ export default function BusinessRequests({
         <div className="br-panel-heading">
           <div>
             <h3>Submitted Business Requests</h3>
-            <p>Review the business information submitted by owners.</p>
+
+            <p>
+              Review the business information submitted by owners.
+            </p>
           </div>
 
           <span className="br-record-count">
@@ -246,9 +319,11 @@ export default function BusinessRequests({
           </span>
         </div>
 
+        {/* Search and filter */}
         <div className="br-toolbar">
           <div className="br-search">
             <Search size={18} />
+
             <input
               type="text"
               placeholder="Search business, owner, email or city..."
@@ -269,6 +344,7 @@ export default function BusinessRequests({
           </select>
         </div>
 
+        {/* Table */}
         <div className="br-table-wrapper">
           <table className="br-table">
             <thead>
@@ -292,6 +368,7 @@ export default function BusinessRequests({
                         <div className="br-avatar">
                           <Store size={19} />
                         </div>
+
                         <div>
                           <strong>{request.businessName}</strong>
                           <small>{request.id}</small>
@@ -307,7 +384,9 @@ export default function BusinessRequests({
                     </td>
 
                     <td>{request.city || "—"}</td>
+
                     <td>{request.businessType || "—"}</td>
+
                     <td>{formatDate(request.submittedAt)}</td>
 
                     <td>
@@ -317,9 +396,12 @@ export default function BusinessRequests({
                     <td>
                       <div className="br-actions">
                         <button
+                          type="button"
                           className="br-action-btn br-view-btn"
                           title="View details"
-                          onClick={() => setSelectedRequest(request)}
+                          onClick={() =>
+                            setSelectedRequest(request)
+                          }
                         >
                           <Eye size={17} />
                         </button>
@@ -327,17 +409,25 @@ export default function BusinessRequests({
                         {request.status === "Pending" && (
                           <>
                             <button
+                              type="button"
                               className="br-action-btn br-approve-btn"
                               title="Approve request"
-                              onClick={() => handleApprove(request)}
+                              onClick={() =>
+                                handleApprove(request)
+                              }
+                              disabled={actionLoading}
                             >
                               <Check size={17} />
                             </button>
 
                             <button
+                              type="button"
                               className="br-action-btn br-reject-btn"
                               title="Reject request"
-                              onClick={() => openRejectModal(request)}
+                              onClick={() =>
+                                openRejectModal(request)
+                              }
+                              disabled={actionLoading}
                             >
                               <X size={17} />
                             </button>
@@ -354,11 +444,15 @@ export default function BusinessRequests({
                       <div className="br-empty-icon">
                         <Building2 size={28} />
                       </div>
+
                       <h3>No business requests found</h3>
+
                       <p>
-                        {requests.length === 0
-                          ? "New business registration requests will appear here."
-                          : "Try changing your search or status filter."}
+                        {loading
+                          ? "Please wait while requests are loading."
+                          : requests.length === 0
+                            ? "New business registration requests will appear here."
+                            : "Try changing your search or status filter."}
                       </p>
                     </div>
                   </td>
@@ -381,11 +475,15 @@ export default function BusinessRequests({
           >
             <div className="br-modal-heading">
               <div>
-                <span className="br-eyebrow">REQUEST DETAILS</span>
+                <span className="br-eyebrow">
+                  REQUEST DETAILS
+                </span>
+
                 <h3>{selectedRequest.businessName}</h3>
               </div>
 
               <button
+                type="button"
                 className="br-close-btn"
                 onClick={() => setSelectedRequest(null)}
               >
@@ -395,62 +493,83 @@ export default function BusinessRequests({
 
             <div className="br-detail-status">
               <StatusBadge status={selectedRequest.status} />
+
               <span>{selectedRequest.id}</span>
             </div>
 
             <div className="br-detail-grid">
               <div className="br-detail-item">
                 <UserRound size={18} />
+
                 <div>
                   <small>Owner Name</small>
-                  <strong>{selectedRequest.ownerName || "—"}</strong>
+                  <strong>
+                    {selectedRequest.ownerName || "—"}
+                  </strong>
                 </div>
               </div>
 
               <div className="br-detail-item">
                 <Store size={18} />
+
                 <div>
                   <small>Business Type</small>
-                  <strong>{selectedRequest.businessType || "—"}</strong>
+                  <strong>
+                    {selectedRequest.businessType || "—"}
+                  </strong>
                 </div>
               </div>
 
               <div className="br-detail-item">
                 <Mail size={18} />
+
                 <div>
                   <small>Email Address</small>
-                  <strong>{selectedRequest.ownerEmail || "—"}</strong>
+                  <strong>
+                    {selectedRequest.ownerEmail || "—"}
+                  </strong>
                 </div>
               </div>
 
               <div className="br-detail-item">
                 <Phone size={18} />
+
                 <div>
                   <small>Phone Number</small>
-                  <strong>{selectedRequest.phone || "—"}</strong>
+                  <strong>
+                    {selectedRequest.phone || "—"}
+                  </strong>
                 </div>
               </div>
 
               <div className="br-detail-item">
                 <MapPin size={18} />
+
                 <div>
                   <small>City</small>
-                  <strong>{selectedRequest.city || "—"}</strong>
+                  <strong>
+                    {selectedRequest.city || "—"}
+                  </strong>
                 </div>
               </div>
 
               <div className="br-detail-item">
                 <CalendarDays size={18} />
+
                 <div>
                   <small>Submitted Date</small>
-                  <strong>{formatDate(selectedRequest.submittedAt)}</strong>
+                  <strong>
+                    {formatDate(selectedRequest.submittedAt)}
+                  </strong>
                 </div>
               </div>
             </div>
 
             <div className="br-address-box">
               <span>Business Address</span>
-              <p>{selectedRequest.address || "No address provided."}</p>
+              <p>
+                {selectedRequest.address || "No address provided."}
+              </p>
             </div>
 
             {selectedRequest.description && (
@@ -471,18 +590,29 @@ export default function BusinessRequests({
             {selectedRequest.status === "Pending" && (
               <div className="br-modal-actions">
                 <button
+                  type="button"
                   className="br-secondary-btn"
-                  onClick={() => openRejectModal(selectedRequest)}
+                  onClick={() =>
+                    openRejectModal(selectedRequest)
+                  }
+                  disabled={actionLoading}
                 >
                   Reject Request
                 </button>
 
                 <button
+                  type="button"
                   className="br-primary-btn"
-                  onClick={() => handleApprove(selectedRequest)}
+                  onClick={() =>
+                    handleApprove(selectedRequest)
+                  }
+                  disabled={actionLoading}
                 >
                   <Check size={17} />
-                  Approve Business
+
+                  {actionLoading
+                    ? "Processing..."
+                    : "Approve Business"}
                 </button>
               </div>
             )}
@@ -494,7 +624,11 @@ export default function BusinessRequests({
       {rejectRequest && (
         <div
           className="br-modal-overlay"
-          onClick={() => setRejectRequest(null)}
+          onClick={() => {
+            if (!actionLoading) {
+              setRejectRequest(null);
+            }
+          }}
         >
           <form
             className="br-reject-modal"
@@ -503,14 +637,22 @@ export default function BusinessRequests({
           >
             <div className="br-modal-heading">
               <div>
-                <span className="br-eyebrow">REVIEW REQUEST</span>
+                <span className="br-eyebrow">
+                  REVIEW REQUEST
+                </span>
+
                 <h3>Reject Business Request</h3>
               </div>
 
               <button
                 type="button"
                 className="br-close-btn"
-                onClick={() => setRejectRequest(null)}
+                onClick={() => {
+                  if (!actionLoading) {
+                    setRejectRequest(null);
+                  }
+                }}
+                disabled={actionLoading}
               >
                 <X size={20} />
               </button>
@@ -535,13 +677,18 @@ export default function BusinessRequests({
                 setRejectionReason(event.target.value)
               }
               required
+              disabled={actionLoading}
             />
 
             <div className="br-modal-actions">
               <button
                 type="button"
                 className="br-secondary-btn"
-                onClick={() => setRejectRequest(null)}
+                onClick={() => {
+                  setRejectRequest(null);
+                  setRejectionReason("");
+                }}
+                disabled={actionLoading}
               >
                 Cancel
               </button>
@@ -549,10 +696,15 @@ export default function BusinessRequests({
               <button
                 type="submit"
                 className="br-danger-btn"
-                disabled={!rejectionReason.trim()}
+                disabled={
+                  actionLoading || !rejectionReason.trim()
+                }
               >
                 <X size={17} />
-                Confirm Rejection
+
+                {actionLoading
+                  ? "Processing..."
+                  : "Confirm Rejection"}
               </button>
             </div>
           </form>

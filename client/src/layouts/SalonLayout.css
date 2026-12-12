@@ -4,14 +4,15 @@
 ========================================== */
 
 .app-layout {
-  display: flex;
+  --sidebar-expanded-width: 260px;
+  --sidebar-collapsed-width: 78px;
 
+  display: flex;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
 
   overflow-x: hidden;
-
   background: var(--background);
 }
 
@@ -28,9 +29,19 @@
   min-height: 100vh;
   min-height: 100dvh;
 
-  margin-left: 260px;
+  margin-left: var(--sidebar-expanded-width);
 
   background: var(--background);
+
+  transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================
+   COLLAPSED SIDEBAR
+========================================== */
+
+.app-layout.sidebar-collapsed .main-layout {
+  margin-left: var(--sidebar-collapsed-width);
 }
 
 /* ==========================================
@@ -53,8 +64,8 @@
 ========================================== */
 
 @media (max-width: 1100px) and (min-width: 769px) {
-  .main-layout {
-    margin-left: 235px;
+  .app-layout {
+    --sidebar-expanded-width: 235px;
   }
 }
 
@@ -63,7 +74,8 @@
 ========================================== */
 
 @media (max-width: 768px) {
-  .main-layout {
+  .main-layout,
+  .app-layout.sidebar-collapsed .main-layout {
     width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
@@ -74,5 +86,15 @@
   .page-content {
     width: 100%;
     padding: 0;
+  }
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .main-layout {
+    transition: none;
   }
 }

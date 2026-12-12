@@ -33,9 +33,22 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["super_admin", "salon_owner"],
+      enum: ["super_admin", "salon_owner", "employee"],
       default: "salon_owner",
       required: true,
+    },
+
+    // Linked employee record for employee login accounts
+    employee: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Employee",
+      default: null,
+    },
+
+    // Employee must change temporary password after first login
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
     },
 
     status: {

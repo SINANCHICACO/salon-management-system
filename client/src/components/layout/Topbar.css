@@ -1,6 +1,5 @@
 
 /* ==========================================
-   SALON MANAGEMENT SYSTEM
    TOPBAR - WARM CREAM THEME
 ========================================== */
 
@@ -8,82 +7,79 @@
   position: sticky;
   top: 0;
   z-index: 50;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   width: 100%;
   height: 72px;
   min-height: 72px;
-
   padding: 0 28px;
-
   background: #FFF8EC;
   border-bottom: 1px solid #E9DCCB;
 }
 
-/* ==========================================
-   LEFT SECTION
-========================================== */
-
 .topbar-left {
   display: flex;
   align-items: center;
-
   flex: 1;
   min-width: 0;
 }
 
-/* ==========================================
-   SEARCH BAR
-========================================== */
+/* HAMBURGER */
+
+.topbar-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-right: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #641B2B;
+  cursor: pointer;
+}
+
+.topbar-menu-btn:hover {
+  background: #F0DFD4;
+}
+
+/* SEARCH */
 
 .topbar-search {
   display: flex;
   align-items: center;
   gap: 10px;
-
   width: 320px;
   height: 42px;
-
   padding: 0 12px;
-
   background: #F5EBDD;
   border: 1px solid #E9DCCB;
   border-radius: 9px;
-
   color: #806D73;
-
   transition: all 0.2s ease;
 }
 
 .topbar-search:focus-within {
   background: #FFFCF6;
   border-color: #641B2B;
-
   box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.07);
 }
 
 .topbar-search > svg {
   flex-shrink: 0;
-  color: #806D73;
 }
 
 .topbar-search input {
   flex: 1;
-
   width: 100%;
   min-width: 0;
-
   padding: 0;
-
   background: transparent;
   border: none;
   outline: none;
-
   color: #35121D;
-
   font-size: 12px;
   font-family: inherit;
 }
@@ -92,185 +88,316 @@
   color: #A18E95;
 }
 
-.topbar-search input::-webkit-search-cancel-button {
-  cursor: pointer;
-}
-
-/* SEARCH SHORTCUT */
-
 .search-shortcut {
   flex-shrink: 0;
-
   padding: 4px 7px;
-
   background: #EDE0D5;
   border-radius: 5px;
-
   color: #806D73;
-
   font-size: 9px;
-  white-space: nowrap;
 }
 
-/* ==========================================
-   RIGHT SECTION
-========================================== */
+/* RIGHT SECTION */
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 19px;
-
+  gap: 15px;
   flex-shrink: 0;
 }
 
-/* ==========================================
-   ICON BUTTONS
-========================================== */
+/* NOTIFICATION */
 
-.icon-button {
+.topbar-notification-btn {
   position: relative;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 38px;
   height: 38px;
-
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-
-  color: #641B2B;
-
-  cursor: pointer;
-
-  transition: all 0.2s ease;
-}
-
-.icon-button:hover {
-  background: #F0DFD4;
-  border-color: #E9DCCB;
-
-  color: #48121F;
-}
-
-.icon-button:focus-visible,
-.profile-button:focus-visible {
-  outline: 2px solid #641B2B;
-  outline-offset: 3px;
-}
-
-/* ==========================================
-   MOBILE MENU
-========================================== */
-
-.mobile-menu {
-  display: none;
-}
-
-/* ==========================================
-   NOTIFICATION BUTTON
-========================================== */
-
-.notification-button {
   background: transparent;
   border: none;
+  border-radius: 8px;
+  color: #641B2B;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.topbar-notification-btn:hover {
+  background: #F0DFD4;
 }
 
 .notification-dot {
   position: absolute;
   top: 7px;
   right: 7px;
-
   width: 8px;
   height: 8px;
-
   background: #C94C55;
   border: 1px solid #FFF8EC;
   border-radius: 50%;
 }
 
-/* ==========================================
-   PROFILE DIVIDER
-========================================== */
+/* DATE AND TIME CARD */
 
-.profile-divider {
-  width: 1px;
-  height: 34px;
-
-  background: #E9DCCB;
+.topbar-date-wrapper {
+  position: relative;
 }
 
-/* ==========================================
-   PROFILE BUTTON
-========================================== */
-
-.profile-button {
+.topbar-date-card {
   display: flex;
   align-items: center;
   gap: 10px;
-
-  padding: 5px 0;
-
-  background: transparent;
-  border: none;
-
-  cursor: pointer;
+  min-width: 175px;
+  height: 46px;
+  padding: 5px 11px;
+  background: #F5EBDD;
+  border: 1px solid #E9DCCB;
+  border-radius: 9px;
+  color: #641B2B;
   text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-/* PROFILE AVATAR */
+.topbar-date-card:hover,
+.topbar-date-card.active {
+  background: #F0DFD4;
+  border-color: #C9A9A9;
+}
 
-.profile-avatar {
+.date-card-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-
-  width: 40px;
-  height: 40px;
-
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-
   background: #641B2B;
   color: #FFF8EC;
+  border-radius: 7px;
+}
 
-  border-radius: 50%;
+.date-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 
+.date-card-details strong {
+  color: #35121D;
   font-size: 11px;
   font-weight: 700;
 }
 
-/* PROFILE DETAILS */
-
-.profile-details {
+.date-card-details span {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 4px;
-}
-
-.profile-details strong {
-  color: #35121D;
-
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.profile-details span {
   color: #806D73;
-
   font-size: 10px;
 }
 
-.profile-button > svg {
-  flex-shrink: 0;
-  color: #641B2B;
+/* CALENDAR POPUP */
+
+.topbar-calendar {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 100;
+  width: 310px;
+  padding: 18px;
+  background: #FFFCF6;
+  border: 1px solid #E9DCCB;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(53, 18, 29, 0.16);
+  animation: calendarEnter 0.25s ease both;
+  transform-origin: top right;
 }
 
-/* ==========================================
-   TABLET RESPONSIVENESS
-========================================== */
+@keyframes calendarEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.calendar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+/* CALENDAR HEADER */
+
+.calendar-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.calendar-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.calendar-header strong {
+  color: #35121D;
+  font-size: 16px;
+}
+
+.calendar-header span {
+  color: #9A858B;
+  font-size: 11px;
+}
+
+.calendar-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  background: #F5EBDD;
+  border: none;
+  border-radius: 7px;
+  color: #641B2B;
+  cursor: pointer;
+}
+
+/* CALENDAR NAVIGATION */
+
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.calendar-navigation button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 31px;
+  padding: 0 9px;
+  background: #F5EBDD;
+  border: 1px solid #E9DCCB;
+  border-radius: 7px;
+  color: #641B2B;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.calendar-navigation button:hover {
+  background: #641B2B;
+  color: #FFF8EC;
+}
+
+/* CALENDAR GRID */
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+}
+
+.calendar-weekday {
+  padding: 7px 0;
+  color: #9A858B;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.calendar-empty {
+  height: 34px;
+}
+
+.calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #35121D;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.calendar-day:hover {
+  background: #F0DFD4;
+  border-color: #E9DCCB;
+}
+
+.calendar-day.today {
+  border-color: #641B2B;
+  color: #641B2B;
+  font-weight: 700;
+}
+
+.calendar-day.selected {
+  background: #641B2B;
+  border-color: #641B2B;
+  color: #FFF8EC;
+}
+
+/* CALENDAR FOOTER */
+
+.calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid #E9DCCB;
+}
+
+.calendar-footer span {
+  color: #9A858B;
+  font-size: 10px;
+}
+
+.calendar-footer strong {
+  color: #641B2B;
+  font-size: 11px;
+}
+
+/* LOGOUT - DESKTOP */
+
+.topbar-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  background: #641B2B;
+  border: 1px solid #641B2B;
+  border-radius: 8px;
+  color: #FFF8EC;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.topbar-logout-btn:hover {
+  background: #48121F;
+}
+
+/* TABLET */
 
 @media (max-width: 1100px) {
   .topbar {
@@ -282,40 +409,28 @@
   }
 
   .topbar-right {
-    gap: 13px;
+    gap: 10px;
   }
 }
 
-/* ==========================================
-   MOBILE RESPONSIVENESS
-========================================== */
+/* MOBILE */
 
 @media (max-width: 768px) {
   .topbar {
     height: 62px;
     min-height: 62px;
-
     padding: 0 15px;
   }
 
-  /* MOBILE MENU */
-
-  .mobile-menu {
-    display: flex;
-
+  .topbar-menu-btn {
+    display: inline-flex;
     flex-shrink: 0;
-
-    margin-right: 12px;
   }
-
-  /* SEARCH */
 
   .topbar-search {
     width: 100%;
     max-width: 320px;
-
     height: 38px;
-
     padding: 0 10px;
   }
 
@@ -323,80 +438,108 @@
     display: none;
   }
 
-  /* RIGHT SECTION */
-
   .topbar-right {
-    gap: 9px;
+    gap: 6px;
   }
 
-  .profile-divider {
+  .topbar-logout-btn {
     display: none;
   }
 
-  .profile-details {
-    display: none;
+  .topbar-date-card {
+    min-width: auto;
+    height: 38px;
+    gap: 6px;
+    padding: 3px 6px;
   }
 
-  .profile-button > svg {
-    display: none;
+  .date-card-icon {
+    width: 29px;
+    height: 29px;
   }
 
-  .profile-button {
-    padding: 0;
+  .date-card-details strong {
+    font-size: 9px;
   }
 
-  .profile-avatar {
-    width: 36px;
-    height: 36px;
+  .date-card-details span {
+    font-size: 9px;
+  }
+
+  .topbar-calendar {
+    position: fixed;
+    top: 70px;
+    right: 12px;
+    width: min(310px, calc(100vw - 24px));
   }
 }
 
-/* ==========================================
-   SMALL MOBILE
-========================================== */
+/* SMALL MOBILE */
 
 @media (max-width: 420px) {
   .topbar {
-    padding: 0 10px;
+    padding: 0 8px;
   }
 
-  .mobile-menu {
-    margin-right: 8px;
+  .topbar-menu-btn {
+    width: 32px;
+    height: 34px;
+    margin-right: 5px;
   }
 
   .topbar-search {
     height: 36px;
-    gap: 7px;
-
-    padding: 0 8px;
+    gap: 6px;
+    padding: 0 7px;
   }
 
   .topbar-search input {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .topbar-right {
-    gap: 5px;
+    gap: 2px;
   }
 
-  .icon-button {
-    width: 34px;
+  .topbar-notification-btn {
+    width: 30px;
     height: 34px;
   }
 
-  .profile-avatar {
-    width: 33px;
-    height: 33px;
+  .topbar-date-card {
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .date-card-icon {
+    width: 26px;
+    height: 28px;
+  }
+
+  .date-card-details strong {
+    font-size: 8px;
+  }
+
+  .date-card-details span {
+    font-size: 8px;
   }
 }
 
-/* ==========================================
-   ACCESSIBILITY
-========================================== */
+/* ACCESSIBILITY */
+
+.topbar-menu-btn:focus-visible,
+.topbar-notification-btn:focus-visible,
+.topbar-date-card:focus-visible,
+.topbar-logout-btn:focus-visible,
+.calendar-day:focus-visible {
+  outline: 2px solid #641B2B;
+  outline-offset: 3px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .topbar-search,
-  .icon-button {
-    transition: none;
+  .topbar *,
+  .topbar-calendar {
+    animation: none !important;
+    transition: none !important;
   }
 }

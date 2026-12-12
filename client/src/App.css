@@ -182,3 +182,133 @@
     border-right-color: var(--border);
   }
 }
+
+
+/* ==========================================
+   SALON — SHARED PAGE TYPOGRAPHY
+   Consistent typography across modules
+========================================== */
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.employees-page,
+.attendance-page {
+  font-family: Inter, Arial, sans-serif;
+  color: var(--text-primary);
+}
+
+/* PAGE HEADINGS */
+
+.employees-heading h1,
+.attendance-heading h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.employees-heading p,
+.attendance-heading p {
+  margin-top: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* EYEBROW LABELS */
+
+.employees-eyebrow,
+.attendance-eyebrow {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1.4;
+}
+
+/* STATISTICS */
+
+.employee-stat-card span,
+.attendance-stat-card span {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.employee-stat-card h2,
+.attendance-stat-card strong {
+  font-family: inherit;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+
+/* PANEL HEADINGS */
+
+.attendance-toolbar h2 {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+
+/* TABLE HEADINGS */
+
+.employees-table th,
+.attendance-table th {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.6px;
+  line-height: 1.4;
+}
+
+/* TABLE CONTENT */
+
+.employees-table td,
+.attendance-table td {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* FORM CONTROLS */
+
+.employees-page input,
+.employees-page select,
+.employees-page textarea,
+.attendance-page input,
+.attendance-page select,
+.attendance-page textarea {
+  font-family: inherit;
+  font-size: 12px;
+}
+
+/* BUTTONS */
+
+.employees-page button,
+.attendance-page button {
+  font-family: inherit;
+}
+
+/* RESPONSIVE PAGE TITLES */
+
+@media (max-width: 650px) {
+  .employees-heading h1,
+  .attendance-heading h1 {
+    font-size: 25px;
+  }
+}

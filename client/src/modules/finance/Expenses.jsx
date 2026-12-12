@@ -1,11 +1,9 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
   Download,
   Receipt,
-  Wallet,
   Clock,
   Repeat,
   Pencil,
@@ -15,6 +13,12 @@ import {
   CalendarDays,
   Filter,
 } from "lucide-react";
+import {
+  getExpenses,
+  createExpense as createExpenseApi,
+  updateExpense as updateExpenseApi,
+  deleteExpense as deleteExpenseApi,
+} from "../../services/expenseService";
 import "./Expenses.css";
 
 const CATEGORIES = [
@@ -29,97 +33,10 @@ const CATEGORIES = [
   "Other",
 ];
 
-const PAYMENT_METHODS = [
-  "Cash",
-  "UPI",
-  "Bank Transfer",
-  "Card",
-  "Other",
-];
+const PAYMENT_METHODS = ["Cash", "UPI", "Bank Transfer", "Card", "Other"];
 
 const today = new Date().toLocaleDateString("en-CA");
 const currentMonth = today.slice(0, 7);
-
-const INITIAL_EXPENSES = [
-  {
-    id: 1,
-    title: "Shop Rent",
-    category: "Rent",
-    vendor: "Building Owner",
-    amount: 25000,
-    date: `${currentMonth}-01`,
-    paymentMethod: "Bank Transfer",
-    status: "Paid",
-    recurring: true,
-    frequency: "Monthly",
-    notes: "Monthly salon rent",
-  },
-  {
-    id: 2,
-    title: "Electricity Bill",
-    category: "Utilities",
-    vendor: "Electricity Board",
-    amount: 3200,
-    date: `${currentMonth}-05`,
-    paymentMethod: "UPI",
-    status: "Paid",
-    recurring: true,
-    frequency: "Monthly",
-    notes: "",
-  },
-  {
-    id: 3,
-    title: "Hair Care Products",
-    category: "Products & Supplies",
-    vendor: "Beauty Supply Store",
-    amount: 6800,
-    date: `${currentMonth}-08`,
-    paymentMethod: "UPI",
-    status: "Paid",
-    recurring: false,
-    frequency: "",
-    notes: "Shampoo, conditioner and hair masks",
-  },
-  {
-    id: 4,
-    title: "Social Media Promotion",
-    category: "Marketing",
-    vendor: "Digital Marketing Agency",
-    amount: 4500,
-    date: `${currentMonth}-12`,
-    paymentMethod: "Bank Transfer",
-    status: "Pending",
-    recurring: true,
-    frequency: "Monthly",
-    notes: "Monthly social media promotion",
-  },
-  {
-    id: 5,
-    title: "AC Maintenance",
-    category: "Maintenance",
-    vendor: "Cool Care Services",
-    amount: 1800,
-    date: `${currentMonth}-15`,
-    paymentMethod: "Cash",
-    status: "Paid",
-    recurring: false,
-    frequency: "",
-    notes: "Routine servicing",
-  },
-  {
-    id: 6,
-    title: "Internet Bill",
-    category: "Utilities",
-    vendor: "Internet Provider",
-    amount: 999,
-    date: `${currentMonth}-18`,
-    paymentMethod: "UPI",
-    status: "Pending",
-    recurring: true,
-    frequency: "Monthly",
-    notes: "",
-  },
-];
 
 const EMPTY_FORM = {
   title: "",
@@ -139,12 +56,19 @@ function formatCurrency(value) {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(value || 0);
+  }).format(Number(value) || 0);
 }
 
-function formatDate(date) {
-  if (!date) return "—";
+function toDateInput(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+}
 
+function formatDate(value) {
+  const date = toDateInput(value);
+  if (!date) return "—";
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -171,7 +95,7 @@ function downloadCSV(expenses) {
     expense.category,
     expense.vendor,
     expense.amount,
-    expense.date,
+    toDateInput(expense.date),
     expense.paymentMethod,
     expense.status,
     expense.recurring ? "Yes" : "No",
@@ -179,29 +103,30 @@ function downloadCSV(expenses) {
     expense.notes,
   ]);
 
-  const escapeCSV = (value) =>
-    `"${String(value ?? "").replace(/"/g, '""')}"`;
-
+  const escapeCSV = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
   const csv = [headers, ...rows]
     .map((row) => row.map(escapeCSV).join(","))
     .join("\n");
-
   const blob = new Blob(["\uFEFF" + csv], {
     type: "text/csv;charset=utf-8;",
   });
-
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
   link.download = `salon-expenses-${today}.csv`;
   link.click();
-
   URL.revokeObjectURL(url);
 }
 
+function getErrorMessage(error, fallback) {
+  return error?.response?.data?.message || error?.message || fallback;
+}
+
 export default function Expenses() {
-  const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
   const [search, setSearch] = useState("");
   const [monthFilter, setMonthFilter] = useState(currentMonth);
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -213,31 +138,37 @@ export default function Expenses() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
 
+  const loadExpenses = useCallback(async () => {
+    setLoading(true);
+    setPageError("");
+    try {
+      const response = await getExpenses();
+      setExpenses(Array.isArray(response?.expenses) ? response.expenses : []);
+    } catch (error) {
+      setPageError(getErrorMessage(error, "Unable to load expenses."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadExpenses();
+  }, [loadExpenses]);
+
   const filteredExpenses = useMemo(() => {
     return expenses
       .filter((expense) => {
-        const matchesSearch = [
-          expense.title,
-          expense.vendor,
-          expense.category,
-        ]
+        const expenseDate = toDateInput(expense.date);
+        const matchesSearch = [expense.title, expense.vendor, expense.category]
           .join(" ")
           .toLowerCase()
           .includes(search.toLowerCase());
-
-        const matchesMonth =
-          !monthFilter || expense.date.startsWith(monthFilter);
-
+        const matchesMonth = !monthFilter || expenseDate.startsWith(monthFilter);
         const matchesCategory =
-          categoryFilter === "All" ||
-          expense.category === categoryFilter;
-
+          categoryFilter === "All" || expense.category === categoryFilter;
         const matchesStatus =
           statusFilter === "All" || expense.status === statusFilter;
-
-        const matchesRecurring =
-          !recurringOnly || expense.recurring;
-
+        const matchesRecurring = !recurringOnly || expense.recurring;
         return (
           matchesSearch &&
           matchesMonth &&
@@ -246,45 +177,25 @@ export default function Expenses() {
           matchesRecurring
         );
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [
-    expenses,
-    search,
-    monthFilter,
-    categoryFilter,
-    statusFilter,
-    recurringOnly,
-  ]);
+      .sort((a, b) => toDateInput(b.date).localeCompare(toDateInput(a.date)));
+  }, [expenses, search, monthFilter, categoryFilter, statusFilter, recurringOnly]);
 
   const summary = useMemo(() => {
-    const monthExpenses = expenses.filter(
-      (expense) => expense.date.startsWith(currentMonth)
+    const monthExpenses = expenses.filter((expense) =>
+      toDateInput(expense.date).startsWith(currentMonth)
     );
-
     const total = monthExpenses.reduce(
       (sum, expense) => sum + Number(expense.amount || 0),
       0
     );
-
     const paid = monthExpenses
       .filter((expense) => expense.status === "Paid")
       .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
-
     const pending = monthExpenses
       .filter((expense) => expense.status === "Pending")
       .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
-
-    const recurring = monthExpenses.filter(
-      (expense) => expense.recurring
-    ).length;
-
-    return {
-      total,
-      paid,
-      pending,
-      recurring,
-      count: monthExpenses.length,
-    };
+    const recurring = monthExpenses.filter((expense) => expense.recurring).length;
+    return { total, paid, pending, recurring, count: monthExpenses.length };
   }, [expenses]);
 
   const openAddModal = () => {
@@ -299,104 +210,104 @@ export default function Expenses() {
     setForm({
       ...EMPTY_FORM,
       ...expense,
+      date: toDateInput(expense.date),
       amount: String(expense.amount),
+      recurring: Boolean(expense.recurring),
+      frequency: expense.frequency || "Monthly",
     });
     setFormError("");
     setShowModal(true);
   };
 
   const closeModal = () => {
+    if (saving) return;
     setShowModal(false);
     setEditingExpense(null);
     setFormError("");
   };
 
   const updateForm = (field, value) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+    setForm((previous) => ({ ...previous, [field]: value }));
   };
 
-  const handleSave = (event) => {
+  const handleSave = async (event) => {
     event.preventDefault();
+    setFormError("");
 
     const amount = Number(form.amount);
-
     if (!form.title.trim()) {
       setFormError("Please enter an expense title.");
       return;
     }
-
     if (!form.date) {
       setFormError("Please select an expense date.");
       return;
     }
-
     if (!Number.isFinite(amount) || amount <= 0) {
       setFormError("Please enter a valid amount greater than zero.");
       return;
     }
-
     if (form.recurring && !form.frequency) {
       setFormError("Please select a recurring frequency.");
       return;
     }
 
     const expenseData = {
-      ...form,
       title: form.title.trim(),
+      category: form.category,
       vendor: form.vendor.trim(),
-      notes: form.notes.trim(),
       amount,
+      date: form.date,
+      paymentMethod: form.paymentMethod,
+      status: form.status,
       recurring: Boolean(form.recurring),
       frequency: form.recurring ? form.frequency : "",
+      notes: form.notes.trim(),
     };
 
-    if (editingExpense) {
-      setExpenses((previous) =>
-        previous.map((expense) =>
-          expense.id === editingExpense.id
-            ? { ...expense, ...expenseData }
-            : expense
-        )
+    setSaving(true);
+    try {
+      if (editingExpense) {
+        await updateExpenseApi(editingExpense._id, expenseData);
+      } else {
+        await createExpenseApi(expenseData);
+      }
+      setShowModal(false);
+      setEditingExpense(null);
+      await loadExpenses();
+    } catch (error) {
+      setFormError(
+        getErrorMessage(error, "Unable to save expense. Please try again.")
       );
-    } else {
-      setExpenses((previous) => [
-        {
-          id: Date.now(),
-          ...expenseData,
-        },
-        ...previous,
-      ]);
+    } finally {
+      setSaving(false);
     }
-
-    closeModal();
   };
 
-  const togglePaymentStatus = (expenseId) => {
-    setExpenses((previous) =>
-      previous.map((expense) =>
-        expense.id === expenseId
-          ? {
-              ...expense,
-              status: expense.status === "Paid" ? "Pending" : "Paid",
-            }
-          : expense
-      )
-    );
+  const togglePaymentStatus = async (expense) => {
+    const nextStatus = expense.status === "Paid" ? "Pending" : "Paid";
+    try {
+      setPageError("");
+      await updateExpenseApi(expense._id, { status: nextStatus });
+      await loadExpenses();
+    } catch (error) {
+      setPageError(getErrorMessage(error, "Unable to update payment status."));
+    }
   };
 
-  const deleteExpense = (expenseId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this expense?"
-    );
-
+  const handleDeleteExpense = async (expenseId) => {
+    const confirmed = window.confirm("Are you sure you want to delete this expense?");
     if (!confirmed) return;
 
-    setExpenses((previous) =>
-      previous.filter((expense) => expense.id !== expenseId)
-    );
+    try {
+      setPageError("");
+      await deleteExpenseApi(expenseId);
+      setExpenses((previous) =>
+        previous.filter((expense) => expense._id !== expenseId)
+      );
+    } catch (error) {
+      setPageError(getErrorMessage(error, "Unable to delete expense."));
+    }
   };
 
   const resetFilters = () => {
@@ -409,74 +320,74 @@ export default function Expenses() {
 
   return (
     <div className="expenses-page">
-      <div className="expenses-page-header">
-        <div>
-          <span className="expenses-eyebrow">FINANCE MANAGEMENT</span>
-          <h1>Expenses</h1>
-          <p>Track salon spending, payments and recurring expenses.</p>
-        </div>
+  <div className="expenses-breadcrumb">
+    <span>Business Management</span>
+    <span className="breadcrumb-separator">/</span>
+    <span className="current">Expenses</span>
+  </div>
 
+  <div className="expenses-page-header">
+    <div className="expenses-title-group">
+      <h1>Expenses</h1>
+      <p>Track salon spending, payments and recurring expenses.</p>
+    </div>
+
+    {/* Keep your existing Export CSV and Add Expense buttons here */}
         <div className="expenses-header-actions">
           <button
             className="expenses-export-btn"
             type="button"
             onClick={() => downloadCSV(filteredExpenses)}
+            disabled={loading || filteredExpenses.length === 0}
           >
             <Download size={17} />
             Export CSV
           </button>
-
-          <button
-            className="expenses-add-btn"
-            type="button"
-            onClick={openAddModal}
-          >
+          <button className="expenses-add-btn" type="button" onClick={openAddModal}>
             <Plus size={18} />
             Add Expense
           </button>
         </div>
       </div>
 
+      {pageError && (
+        <div className="expense-form-error" role="alert">
+          {pageError}
+          <button type="button" onClick={loadExpenses} style={{ marginLeft: 12 }}>
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="expenses-summary-grid">
         <div className="expense-summary-card">
           <div className="expense-summary-top">
             <span>Total Expenses</span>
-            <div className="expense-summary-icon maroon">
-              <Receipt size={19} />
-            </div>
+            <div className="expense-summary-icon maroon"><Receipt size={19} /></div>
           </div>
           <h2>{formatCurrency(summary.total)}</h2>
           <p>{summary.count} records this month</p>
         </div>
-
         <div className="expense-summary-card">
           <div className="expense-summary-top">
             <span>Paid Expenses</span>
-            <div className="expense-summary-icon green">
-              <CheckCircle2 size={19} />
-            </div>
+            <div className="expense-summary-icon green"><CheckCircle2 size={19} /></div>
           </div>
           <h2>{formatCurrency(summary.paid)}</h2>
           <p>Successfully paid</p>
         </div>
-
         <div className="expense-summary-card">
           <div className="expense-summary-top">
             <span>Pending Payments</span>
-            <div className="expense-summary-icon orange">
-              <Clock size={19} />
-            </div>
+            <div className="expense-summary-icon orange"><Clock size={19} /></div>
           </div>
           <h2>{formatCurrency(summary.pending)}</h2>
           <p>Awaiting payment</p>
         </div>
-
         <div className="expense-summary-card">
           <div className="expense-summary-top">
             <span>Recurring Expenses</span>
-            <div className="expense-summary-icon purple">
-              <Repeat size={19} />
-            </div>
+            <div className="expense-summary-icon purple"><Repeat size={19} /></div>
           </div>
           <h2>{summary.recurring}</h2>
           <p>Recurring records this month</p>
@@ -489,10 +400,7 @@ export default function Expenses() {
             <h2>Expense Records</h2>
             <p>View and manage your salon expenses.</p>
           </div>
-
-          <span className="expenses-record-count">
-            {filteredExpenses.length} records
-          </span>
+          <span className="expenses-record-count">{filteredExpenses.length} records</span>
         </div>
 
         <div className="expenses-filter-bar">
@@ -505,7 +413,6 @@ export default function Expenses() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-
           <div className="expenses-filter-control">
             <CalendarDays size={16} />
             <input
@@ -515,7 +422,6 @@ export default function Expenses() {
               onChange={(event) => setMonthFilter(event.target.value)}
             />
           </div>
-
           <select
             aria-label="Filter by category"
             value={categoryFilter}
@@ -523,12 +429,9 @@ export default function Expenses() {
           >
             <option value="All">All Categories</option>
             {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
+              <option key={category} value={category}>{category}</option>
             ))}
           </select>
-
           <select
             aria-label="Filter by payment status"
             value={statusFilter}
@@ -538,24 +441,15 @@ export default function Expenses() {
             <option value="Paid">Paid</option>
             <option value="Pending">Pending</option>
           </select>
-
           <button
-            className={`expenses-recurring-filter ${
-              recurringOnly ? "active" : ""
-            }`}
+            className={`expenses-recurring-filter ${recurringOnly ? "active" : ""}`}
             type="button"
             onClick={() => setRecurringOnly((value) => !value)}
           >
             <Repeat size={15} />
             Recurring
           </button>
-
-          <button
-            className="expenses-reset-btn"
-            type="button"
-            onClick={resetFilters}
-            title="Reset filters"
-          >
+          <button className="expenses-reset-btn" type="button" onClick={resetFilters} title="Reset filters">
             <Filter size={16} />
             Reset
           </button>
@@ -575,11 +469,12 @@ export default function Expenses() {
                 <th>Actions</th>
               </tr>
             </thead>
-
             <tbody>
-              {filteredExpenses.length > 0 ? (
+              {loading ? (
+                <tr><td colSpan="8" className="expenses-empty-state">Loading expenses...</td></tr>
+              ) : filteredExpenses.length > 0 ? (
                 filteredExpenses.map((expense) => (
-                  <tr key={expense.id}>
+                  <tr key={expense._id}>
                     <td>
                       <div className="expense-name-cell">
                         <strong>{expense.title}</strong>
@@ -591,60 +486,33 @@ export default function Expenses() {
                         )}
                       </div>
                     </td>
-
-                    <td>
-                      <span className="expense-category">
-                        {expense.category}
-                      </span>
-                    </td>
-
+                    <td><span className="expense-category">{expense.category}</span></td>
                     <td>{formatDate(expense.date)}</td>
-
                     <td>{expense.vendor || "—"}</td>
-
-                    <td className="expense-amount">
-                      {formatCurrency(expense.amount)}
-                    </td>
-
+                    <td className="expense-amount">{formatCurrency(expense.amount)}</td>
                     <td>{expense.paymentMethod}</td>
-
                     <td>
-                      <span
-                        className={`expense-status ${
-                          expense.status === "Paid" ? "paid" : "pending"
-                        }`}
-                      >
+                      <span className={`expense-status ${expense.status === "Paid" ? "paid" : "pending"}`}>
                         {expense.status}
                       </span>
                     </td>
-
                     <td>
                       <div className="expense-row-actions">
                         <button
                           type="button"
-                          title={
-                            expense.status === "Paid"
-                              ? "Mark as pending"
-                              : "Mark as paid"
-                          }
-                          onClick={() => togglePaymentStatus(expense.id)}
+                          title={expense.status === "Paid" ? "Mark as pending" : "Mark as paid"}
+                          onClick={() => togglePaymentStatus(expense)}
                         >
                           <CheckCircle2 size={16} />
                         </button>
-
-                        <button
-                          type="button"
-                          title="Edit expense"
-                          onClick={() => openEditModal(expense)}
-                        >
+                        <button type="button" title="Edit expense" onClick={() => openEditModal(expense)}>
                           <Pencil size={16} />
                         </button>
-
                         <button
                           type="button"
                           className="delete"
                           title="Delete expense"
-                          onClick={() => deleteExpense(expense.id)}
+                          onClick={() => handleDeleteExpense(expense._id)}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -683,29 +551,14 @@ export default function Expenses() {
             if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div
-            className="expense-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="expense-modal-title"
-          >
+          <div className="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
             <div className="expense-modal-header">
               <div>
-                <span className="expenses-eyebrow">
-                  FINANCE MANAGEMENT
-                </span>
-                <h2 id="expense-modal-title">
-                  {editingExpense ? "Edit Expense" : "Add New Expense"}
-                </h2>
+                <span className="expenses-eyebrow">FINANCE MANAGEMENT</span>
+                <h2 id="expense-modal-title">{editingExpense ? "Edit Expense" : "Add New Expense"}</h2>
                 <p>Enter the expense details below.</p>
               </div>
-
-              <button
-                className="expense-modal-close"
-                type="button"
-                onClick={closeModal}
-                aria-label="Close"
-              >
+              <button className="expense-modal-close" type="button" onClick={closeModal} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
@@ -718,28 +571,18 @@ export default function Expenses() {
                     type="text"
                     placeholder="e.g. Monthly shop rent"
                     value={form.title}
-                    onChange={(event) =>
-                      updateForm("title", event.target.value)
-                    }
+                    onChange={(event) => updateForm("title", event.target.value)}
+                    required
                   />
                 </label>
-
                 <label className="expense-form-field">
                   <span>Category *</span>
-                  <select
-                    value={form.category}
-                    onChange={(event) =>
-                      updateForm("category", event.target.value)
-                    }
-                  >
+                  <select value={form.category} onChange={(event) => updateForm("category", event.target.value)}>
                     {CATEGORIES.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
+                      <option key={category} value={category}>{category}</option>
                     ))}
                   </select>
                 </label>
-
                 <label className="expense-form-field">
                   <span>Amount (₹) *</span>
                   <input
@@ -748,91 +591,56 @@ export default function Expenses() {
                     step="0.01"
                     placeholder="Enter amount"
                     value={form.amount}
-                    onChange={(event) =>
-                      updateForm("amount", event.target.value)
-                    }
+                    onChange={(event) => updateForm("amount", event.target.value)}
+                    required
                   />
                 </label>
-
                 <label className="expense-form-field">
                   <span>Expense Date *</span>
-                  <input
-                    type="date"
-                    value={form.date}
-                    onChange={(event) =>
-                      updateForm("date", event.target.value)
-                    }
-                  />
+                  <input type="date" value={form.date} onChange={(event) => updateForm("date", event.target.value)} required />
                 </label>
-
                 <label className="expense-form-field">
                   <span>Vendor / Paid To</span>
                   <input
                     type="text"
                     placeholder="Vendor or recipient name"
                     value={form.vendor}
-                    onChange={(event) =>
-                      updateForm("vendor", event.target.value)
-                    }
+                    onChange={(event) => updateForm("vendor", event.target.value)}
                   />
                 </label>
-
                 <label className="expense-form-field">
                   <span>Payment Method</span>
-                  <select
-                    value={form.paymentMethod}
-                    onChange={(event) =>
-                      updateForm("paymentMethod", event.target.value)
-                    }
-                  >
+                  <select value={form.paymentMethod} onChange={(event) => updateForm("paymentMethod", event.target.value)}>
                     {PAYMENT_METHODS.map((method) => (
-                      <option key={method} value={method}>
-                        {method}
-                      </option>
+                      <option key={method} value={method}>{method}</option>
                     ))}
                   </select>
                 </label>
-
                 <label className="expense-form-field">
                   <span>Payment Status</span>
-                  <select
-                    value={form.status}
-                    onChange={(event) =>
-                      updateForm("status", event.target.value)
-                    }
-                  >
+                  <select value={form.status} onChange={(event) => updateForm("status", event.target.value)}>
                     <option value="Paid">Paid</option>
                     <option value="Pending">Pending</option>
                   </select>
                 </label>
-
                 <div className="expense-form-field full">
                   <label className="expense-checkbox-row">
                     <input
                       type="checkbox"
                       checked={form.recurring}
-                      onChange={(event) =>
-                        updateForm("recurring", event.target.checked)
-                      }
+                      onChange={(event) => updateForm("recurring", event.target.checked)}
                     />
                     <span>
                       <strong>Recurring Expense</strong>
-                      <small>
-                        This expense repeats on a regular schedule.
-                      </small>
+                      <small>This expense repeats on a regular schedule.</small>
                     </span>
                   </label>
                 </div>
-
                 {form.recurring && (
                   <label className="expense-form-field full">
                     <span>Recurring Frequency</span>
-                    <select
-                      value={form.frequency}
-                      onChange={(event) =>
-                        updateForm("frequency", event.target.value)
-                      }
-                    >
+                    <select value={form.frequency} onChange={(event) => updateForm("frequency", event.target.value)}>
+                      <option value="Daily">Daily</option>
                       <option value="Weekly">Weekly</option>
                       <option value="Monthly">Monthly</option>
                       <option value="Quarterly">Quarterly</option>
@@ -840,35 +648,25 @@ export default function Expenses() {
                     </select>
                   </label>
                 )}
-
                 <label className="expense-form-field full">
                   <span>Notes</span>
                   <textarea
                     rows="3"
                     placeholder="Additional details (optional)"
                     value={form.notes}
-                    onChange={(event) =>
-                      updateForm("notes", event.target.value)
-                    }
+                    onChange={(event) => updateForm("notes", event.target.value)}
                   />
                 </label>
               </div>
 
-              {formError && (
-                <div className="expense-form-error">{formError}</div>
-              )}
+              {formError && <div className="expense-form-error">{formError}</div>}
 
               <div className="expense-modal-footer">
-                <button
-                  type="button"
-                  className="expense-cancel-btn"
-                  onClick={closeModal}
-                >
+                <button type="button" className="expense-cancel-btn" onClick={closeModal} disabled={saving}>
                   Cancel
                 </button>
-
-                <button type="submit" className="expenses-add-btn">
-                  {editingExpense ? "Save Changes" : "Add Expense"}
+                <button type="submit" className="expenses-add-btn" disabled={saving}>
+                  {saving ? "Saving..." : editingExpense ? "Save Changes" : "Add Expense"}
                 </button>
               </div>
             </form>

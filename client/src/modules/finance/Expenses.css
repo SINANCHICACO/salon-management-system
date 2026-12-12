@@ -115,6 +115,7 @@
   border-radius: 10px;
 }
 
+
 .expense-summary-icon.maroon {
   color: #641b2b;
   background: #f0dfd4;
@@ -718,5 +719,63 @@
   .expenses-export-btn {
     padding: 0 10px;
     font-size: 11px;
+  }
+}
+
+/* FINAL EXPENSES PAGE ALIGNMENT */
+
+.expenses-page {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 4px 26px 32px 60px !important;
+  margin: 0 !important;
+  overflow-x: clip;
+}
+
+.expenses-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  color: #806d73;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.expenses-breadcrumb .current {
+  color: #806d73;
+  font-weight: 400;
+}
+
+.expenses-page-header {
+  margin: 0 0 27px !important;
+  align-items: center !important;
+}
+
+.expenses-title-group h1 {
+  margin: 0;
+  color: #35101c;
+  font-size: 31px;
+  font-weight: 750;
+}
+
+.expenses-title-group p {
+  margin-top: 8px;
+  color: #806d73;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .expenses-page {
+    padding-left: 30px !important;
+    padding-right: 20px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .expenses-page {
+    padding: 20px 16px 28px !important;
   }
 }

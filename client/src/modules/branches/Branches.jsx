@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -15,70 +14,15 @@ import {
   X,
   CheckCircle,
   Power,
-  CalendarDays,
   Save,
 } from "lucide-react";
+import {
+  getBranches,
+  createBranch,
+  updateBranch,
+  updateBranchStatus,
+} from "../../services/branchService";
 import "./Branches.css";
-
-const INITIAL_BRANCHES = [
-  {
-    id: 1,
-    name: "Bangalore Main Branch",
-    code: "BLR-001",
-    type: "Unisex",
-    manager: "Priya Nair",
-    phone: "9876543210",
-    email: "bangalore@salon.com",
-    address: "MG Road, Bangalore",
-    city: "Bangalore",
-    state: "Karnataka",
-    pinCode: "560001",
-    openingTime: "09:00",
-    closingTime: "20:00",
-    workingDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    employees: 8,
-    status: "Active",
-    createdAt: "2026-01-10",
-  },
-  {
-    id: 2,
-    name: "Mangalore Branch",
-    code: "MNG-002",
-    type: "Beauty",
-    manager: "Sneha Rao",
-    phone: "9876543211",
-    email: "mangalore@salon.com",
-    address: "Balmatta, Mangalore",
-    city: "Mangalore",
-    state: "Karnataka",
-    pinCode: "575001",
-    openingTime: "10:00",
-    closingTime: "19:00",
-    workingDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    employees: 5,
-    status: "Active",
-    createdAt: "2026-02-15",
-  },
-  {
-    id: 3,
-    name: "Kasaragod Branch",
-    code: "KSG-003",
-    type: "Hair",
-    manager: "Arjun Kumar",
-    phone: "9876543212",
-    email: "kasaragod@salon.com",
-    address: "Main Road, Kasaragod",
-    city: "Kasaragod",
-    state: "Kerala",
-    pinCode: "671121",
-    openingTime: "09:30",
-    closingTime: "20:00",
-    workingDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    employees: 4,
-    status: "Inactive",
-    createdAt: "2026-03-20",
-  },
-];
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -108,15 +52,26 @@ const formatTime = (time) => {
   return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
 };
 
-const formatDate = (date) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  return new Date(date).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
+};
+
+const getErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback;
 
 export default function Branches() {
-  const [branches, setBranches] = useState(INITIAL_BRANCHES);
+  const [branches, setBranches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState(null);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
@@ -128,6 +83,27 @@ export default function Branches() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
 
+  const loadBranches = async () => {
+    try {
+      setLoading(true);
+      setPageError("");
+
+      const response = await getBranches();
+
+      setBranches(response.branches || []);
+    } catch (error) {
+      setPageError(
+        getErrorMessage(error, "Failed to load branches. Please try again.")
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBranches();
+  }, []);
+
   const stats = useMemo(() => {
     const active = branches.filter((item) => item.status === "Active");
     const inactive = branches.filter((item) => item.status === "Inactive");
@@ -136,7 +112,10 @@ export default function Branches() {
       total: branches.length,
       active: active.length,
       inactive: inactive.length,
-      employees: active.reduce((sum, item) => sum + item.employees, 0),
+      employees: active.reduce(
+        (sum, item) => sum + (Number(item.employees) || 0),
+        0
+      ),
     };
   }, [branches]);
 
@@ -146,10 +125,10 @@ export default function Branches() {
     return branches.filter((branch) => {
       const matchesSearch =
         !term ||
-        branch.name.toLowerCase().includes(term) ||
-        branch.code.toLowerCase().includes(term) ||
-        branch.city.toLowerCase().includes(term) ||
-        branch.manager.toLowerCase().includes(term);
+        branch.name?.toLowerCase().includes(term) ||
+        branch.code?.toLowerCase().includes(term) ||
+        branch.city?.toLowerCase().includes(term) ||
+        branch.manager?.toLowerCase().includes(term);
 
       const matchesStatus =
         statusFilter === "All" || branch.status === statusFilter;
@@ -170,33 +149,40 @@ export default function Branches() {
 
   const openNewBranch = () => {
     setEditingBranch(null);
-    setForm({ ...EMPTY_FORM, workingDays: [...EMPTY_FORM.workingDays] });
+    setForm({
+      ...EMPTY_FORM,
+      workingDays: [...EMPTY_FORM.workingDays],
+    });
     setFormError("");
     setShowForm(true);
   };
 
   const openEditBranch = (branch) => {
     setEditingBranch(branch);
+
     setForm({
-      name: branch.name,
-      code: branch.code,
-      type: branch.type,
-      manager: branch.manager,
-      phone: branch.phone,
-      email: branch.email,
-      address: branch.address,
-      city: branch.city,
-      state: branch.state,
-      pinCode: branch.pinCode,
-      openingTime: branch.openingTime,
-      closingTime: branch.closingTime,
-      workingDays: [...branch.workingDays],
+      name: branch.name || "",
+      code: branch.code || "",
+      type: branch.type || "Unisex",
+      manager: branch.manager || "",
+      phone: branch.phone || "",
+      email: branch.email || "",
+      address: branch.address || "",
+      city: branch.city || "",
+      state: branch.state || "",
+      pinCode: branch.pinCode || "",
+      openingTime: branch.openingTime || "09:00",
+      closingTime: branch.closingTime || "20:00",
+      workingDays: [...(branch.workingDays || [])],
     });
+
     setFormError("");
     setShowForm(true);
   };
 
   const closeForm = () => {
+    if (saving) return;
+
     setShowForm(false);
     setEditingBranch(null);
     setFormError("");
@@ -252,8 +238,8 @@ export default function Branches() {
 
     const duplicateCode = branches.some(
       (branch) =>
-        branch.code.toLowerCase() === form.code.trim().toLowerCase() &&
-        branch.id !== editingBranch?.id
+        branch.code?.toLowerCase() === form.code.trim().toLowerCase() &&
+        branch._id !== editingBranch?._id
     );
 
     if (duplicateCode) {
@@ -263,7 +249,7 @@ export default function Branches() {
     const duplicatePhone = branches.some(
       (branch) =>
         branch.phone === form.phone.trim() &&
-        branch.id !== editingBranch?.id
+        branch._id !== editingBranch?._id
     );
 
     if (duplicatePhone) {
@@ -273,7 +259,7 @@ export default function Branches() {
     return "";
   };
 
-  const saveBranch = (event) => {
+  const saveBranch = async (event) => {
     event.preventDefault();
 
     const error = validateForm();
@@ -283,70 +269,75 @@ export default function Branches() {
       return;
     }
 
-    if (editingBranch) {
-      setBranches((current) =>
-        current.map((branch) =>
-          branch.id === editingBranch.id
-            ? {
-                ...branch,
-                ...form,
-                name: form.name.trim(),
-                code: form.code.trim().toUpperCase(),
-                manager: form.manager.trim(),
-                phone: form.phone.trim(),
-                email: form.email.trim(),
-                address: form.address.trim(),
-                city: form.city.trim(),
-                state: form.state.trim(),
-                pinCode: form.pinCode.trim(),
-              }
-            : branch
-        )
+    const payload = {
+      ...form,
+      name: form.name.trim(),
+      code: form.code.trim().toUpperCase(),
+      manager: form.manager.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim().toLowerCase(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      state: form.state.trim(),
+      pinCode: form.pinCode.trim(),
+    };
+
+    try {
+      setSaving(true);
+      setFormError("");
+
+      if (editingBranch) {
+        await updateBranch(editingBranch._id, payload);
+      } else {
+        await createBranch(payload);
+      }
+
+      await loadBranches();
+
+      setShowForm(false);
+      setEditingBranch(null);
+      setForm(EMPTY_FORM);
+    } catch (error) {
+      setFormError(
+        getErrorMessage(error, "Unable to save branch. Please try again.")
       );
-    } else {
-      const newBranch = {
-        id: Date.now(),
-        ...form,
-        name: form.name.trim(),
-        code: form.code.trim().toUpperCase(),
-        manager: form.manager.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        address: form.address.trim(),
-        city: form.city.trim(),
-        state: form.state.trim(),
-        pinCode: form.pinCode.trim(),
-        employees: 0,
-        status: "Active",
-        createdAt: new Date().toLocaleDateString("en-CA"),
-      };
-
-      setBranches((current) => [newBranch, ...current]);
+    } finally {
+      setSaving(false);
     }
-
-    closeForm();
   };
 
-  const toggleBranchStatus = (id) => {
-    setBranches((current) =>
-      current.map((branch) =>
-        branch.id === id
-          ? {
-              ...branch,
-              status: branch.status === "Active" ? "Inactive" : "Active",
-            }
-          : branch
-      )
-    );
+  const toggleBranchStatus = async (branch) => {
+    const newStatus =
+      branch.status === "Active" ? "Inactive" : "Active";
 
-    setViewingBranch((current) =>
-      current && current.id === id
-        ? {
-            ...current,
-            status: current.status === "Active" ? "Inactive" : "Active",
-          }
-        : current
-    );
+    try {
+      setStatusUpdating(branch._id);
+      setPageError("");
+
+      const response = await updateBranchStatus(branch._id, newStatus);
+
+      const updatedBranch = response.branch;
+
+      setBranches((current) =>
+        current.map((item) =>
+          item._id === branch._id
+            ? { ...item, ...updatedBranch }
+            : item
+        )
+      );
+
+      setViewingBranch((current) =>
+        current?._id === branch._id
+          ? { ...current, ...updatedBranch }
+          : current
+      );
+    } catch (error) {
+      setPageError(
+        getErrorMessage(error, "Unable to update branch status.")
+      );
+    } finally {
+      setStatusUpdating(null);
+    }
   };
 
   const exportCSV = () => {
@@ -381,8 +372,8 @@ export default function Branches() {
       branch.pinCode,
       branch.openingTime,
       branch.closingTime,
-      branch.workingDays.join(" "),
-      branch.employees,
+      (branch.workingDays || []).join(" "),
+      branch.employees || 0,
       branch.status,
     ]);
 
@@ -409,8 +400,14 @@ export default function Branches() {
   };
 
   return (
-    <div className="branches-page">
-      <div className="branches-header">
+  <div className="branches-page">
+    <div className="page-breadcrumb">
+      <span>Configuration</span>
+      <span className="breadcrumb-separator">/</span>
+      <span className="current">Branch Management</span>
+    </div>
+
+    <div className="branches-header">
         <div>
           <h1>Branch Management</h1>
           <p>Manage your salon locations and branch operations.</p>
@@ -427,6 +424,13 @@ export default function Branches() {
           </button>
         </div>
       </div>
+
+      {pageError && (
+        <div className="branches-form-error">
+          {pageError}
+          <button onClick={loadBranches}>Retry</button>
+        </div>
+      )}
 
       <div className="branches-stats-grid">
         <div className="branches-stat-card">
@@ -507,102 +511,112 @@ export default function Branches() {
       </div>
 
       <div className="branches-grid">
-        {filteredBranches.map((branch) => (
-          <div className="branch-card" key={branch.id}>
-            <div className="branch-card-top">
-              <div className="branch-card-icon">
-                <Building2 size={22} />
-              </div>
-
-              <span
-                className={`branch-status ${
-                  branch.status === "Active" ? "active" : "inactive"
-                }`}
-              >
-                {branch.status}
-              </span>
-            </div>
-
-            <div className="branch-card-title">
-              <h3>{branch.name}</h3>
-              <span>{branch.code}</span>
-            </div>
-
-            <div className="branch-type">
-              <Scissors size={14} />
-              {branch.type} Salon
-            </div>
-
-            <div className="branch-info-list">
-              <div>
-                <MapPin size={16} />
-                <span>
-                  {branch.address}, {branch.city}
-                </span>
-              </div>
-
-              <div>
-                <Phone size={16} />
-                <span>{branch.phone}</span>
-              </div>
-
-              <div>
-                <Users size={16} />
-                <span>Manager: {branch.manager}</span>
-              </div>
-
-              <div>
-                <Clock size={16} />
-                <span>
-                  {formatTime(branch.openingTime)} –{" "}
-                  {formatTime(branch.closingTime)}
-                </span>
-              </div>
-            </div>
-
-            <div className="branch-card-footer">
-              <div className="branch-employee-count">
-                <Users size={15} />
-                <strong>{branch.employees}</strong>
-                <span>Employees</span>
-              </div>
-
-              <div className="branch-card-actions">
-                <button
-                  title="View details"
-                  onClick={() => setViewingBranch(branch)}
-                >
-                  <Eye size={16} />
-                </button>
-
-                <button
-                  title="Edit branch"
-                  onClick={() => openEditBranch(branch)}
-                >
-                  <Pencil size={16} />
-                </button>
-
-                <button
-                  title={
-                    branch.status === "Active"
-                      ? "Deactivate branch"
-                      : "Activate branch"
-                  }
-                  onClick={() => toggleBranchStatus(branch.id)}
-                >
-                  <Power size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {filteredBranches.length === 0 && (
+        {loading ? (
           <div className="branches-empty">
             <Building2 size={35} />
-            <strong>No branches found</strong>
-            <span>Try changing your search or filters.</span>
+            <strong>Loading branches...</strong>
           </div>
+        ) : (
+          <>
+            {filteredBranches.map((branch) => (
+              <div className="branch-card" key={branch._id}>
+                <div className="branch-card-top">
+                  <div className="branch-card-icon">
+                    <Building2 size={22} />
+                  </div>
+
+                  <span
+                    className={`branch-status ${
+                      branch.status === "Active" ? "active" : "inactive"
+                    }`}
+                  >
+                    {branch.status}
+                  </span>
+                </div>
+
+                <div className="branch-card-title">
+                  <h3>{branch.name}</h3>
+                  <span>{branch.code}</span>
+                </div>
+
+                <div className="branch-type">
+                  <Scissors size={14} />
+                  {branch.type} Salon
+                </div>
+
+                <div className="branch-info-list">
+                  <div>
+                    <MapPin size={16} />
+                    <span>
+                      {branch.address}, {branch.city}
+                    </span>
+                  </div>
+
+                  <div>
+                    <Phone size={16} />
+                    <span>{branch.phone}</span>
+                  </div>
+
+                  <div>
+                    <Users size={16} />
+                    <span>Manager: {branch.manager}</span>
+                  </div>
+
+                  <div>
+                    <Clock size={16} />
+                    <span>
+                      {formatTime(branch.openingTime)} –{" "}
+                      {formatTime(branch.closingTime)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="branch-card-footer">
+                  <div className="branch-employee-count">
+                    <Users size={15} />
+                    <strong>{branch.employees || 0}</strong>
+                    <span>Employees</span>
+                  </div>
+
+                  <div className="branch-card-actions">
+                    <button
+                      title="View details"
+                      onClick={() => setViewingBranch(branch)}
+                    >
+                      <Eye size={16} />
+                    </button>
+
+                    <button
+                      title="Edit branch"
+                      onClick={() => openEditBranch(branch)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+
+                    <button
+                      title={
+                        branch.status === "Active"
+                          ? "Deactivate branch"
+                          : "Activate branch"
+                      }
+                      disabled={statusUpdating === branch._id}
+                      onClick={() => toggleBranchStatus(branch)}
+                    >
+                      <Power size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {filteredBranches.length === 0 && (
+              <div className="branches-empty">
+                <Building2 size={35} />
+                <strong>No branches found</strong>
+                <span>Try changing your search or filters.</span>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -622,7 +636,7 @@ export default function Branches() {
                 </p>
               </div>
 
-              <button onClick={closeForm}>
+              <button onClick={closeForm} disabled={saving}>
                 <X size={20} />
               </button>
             </div>
@@ -816,13 +830,22 @@ export default function Branches() {
                   type="button"
                   className="branches-cancel-btn"
                   onClick={closeForm}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
 
-                <button type="submit" className="branches-save-btn">
+                <button
+                  type="submit"
+                  className="branches-save-btn"
+                  disabled={saving}
+                >
                   <Save size={16} />
-                  {editingBranch ? "Save Changes" : "Create Branch"}
+                  {saving
+                    ? "Saving..."
+                    : editingBranch
+                      ? "Save Changes"
+                      : "Create Branch"}
                 </button>
               </div>
             </form>
@@ -855,10 +878,12 @@ export default function Branches() {
                 <div className="branch-card-icon">
                   <Building2 size={24} />
                 </div>
+
                 <div>
                   <h3>{viewingBranch.name}</h3>
                   <span>{viewingBranch.code}</span>
                 </div>
+
                 <span
                   className={`branch-status ${
                     viewingBranch.status === "Active" ? "active" : "inactive"
@@ -906,7 +931,7 @@ export default function Branches() {
 
                 <div>
                   <span>Employees</span>
-                  <strong>{viewingBranch.employees}</strong>
+                  <strong>{viewingBranch.employees || 0}</strong>
                 </div>
 
                 <div>
@@ -926,7 +951,9 @@ export default function Branches() {
 
                 <div className="full">
                   <span>Working Days</span>
-                  <strong>{viewingBranch.workingDays.join(", ")}</strong>
+                  <strong>
+                    {(viewingBranch.workingDays || []).join(", ")}
+                  </strong>
                 </div>
 
                 <div className="full">
@@ -937,12 +964,15 @@ export default function Branches() {
 
               <button
                 className="branch-details-status-btn"
-                onClick={() => toggleBranchStatus(viewingBranch.id)}
+                disabled={statusUpdating === viewingBranch._id}
+                onClick={() => toggleBranchStatus(viewingBranch)}
               >
                 <Power size={16} />
-                {viewingBranch.status === "Active"
-                  ? "Deactivate Branch"
-                  : "Activate Branch"}
+                {statusUpdating === viewingBranch._id
+                  ? "Updating..."
+                  : viewingBranch.status === "Active"
+                    ? "Deactivate Branch"
+                    : "Activate Branch"}
               </button>
             </div>
           </div>

@@ -57,7 +57,7 @@
 
 .admins-summary-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 13px;
 }
 
@@ -209,7 +209,7 @@
 
 .admins-table {
   width: 100%;
-  min-width: 850px;
+  min-width: 650px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -371,6 +371,16 @@
   background: #e1f2e8;
 }
 
+.admins-action-btn.delete {
+  color: #b13f42;
+}
+
+.admins-action-btn.delete:hover {
+  color: #fff;
+  background: #b13f42;
+  border-color: #b13f42;
+}
+
 .admins-empty {
   display: flex;
   min-height: 220px;
@@ -469,3 +479,211 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================
+   OWNER MODAL
+===================================== */
+
+.owner-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(35, 12, 20, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.owner-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(35, 12, 20, 0.2);
+  animation: ownerModalEnter 0.2s ease;
+}
+
+@keyframes ownerModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.owner-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px;
+  border-bottom: 1px solid #e9dccb;
+}
+
+.owner-modal-header h3 {
+  margin: 7px 0 5px;
+  color: #35101c;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.owner-modal-header p {
+  margin: 0;
+  color: #806d73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.owner-modal-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  color: #806d73;
+  background: #f5ecdf;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.owner-modal-close:hover {
+  color: #fff;
+  background: #641b2b;
+  border-color: #641b2b;
+}
+
+.owner-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+
+.owner-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.owner-form-group label {
+  color: #35101c;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.owner-form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  color: #35121d;
+  background: #fffdf8;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  transition: 0.2s ease;
+}
+
+.owner-form-group input:focus {
+  border-color: #956b76;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.07);
+}
+
+.owner-form-group input::placeholder {
+  color: #b2a2a6;
+}
+
+.owner-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 5px;
+  padding-top: 17px;
+  border-top: 1px solid #e9dccb;
+}
+
+.owner-cancel-btn {
+  padding: 10px 16px;
+  color: #641b2b;
+  background: transparent;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.owner-cancel-btn:hover {
+  background: #f0dfd4;
+}
+
+.owner-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   ERROR MESSAGE
+===================================== */
+
+.admins-error {
+  margin: 10px 0;
+  padding: 11px 13px;
+  color: #a52e35;
+  background: #fbe5e3;
+  border: 1px solid #f0c8c5;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================
+   LOADING ANIMATION
+===================================== */
+
+.animate-spin {
+  animation: ownerSpin 1s linear infinite;
+}
+
+@keyframes ownerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =====================================
+   RESPONSIVE MODAL
+===================================== */
+
+@media (max-width: 480px) {
+  .owner-modal-overlay {
+    padding: 12px;
+  }
+
+  .owner-modal-header,
+  .owner-modal form {
+    padding: 17px;
+  }
+
+  .owner-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .owner-modal-actions button {
+    width: 100%;
+  }
+}
+

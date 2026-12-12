@@ -7,7 +7,6 @@ import {
   CreditCard,
   Layers,
   Wallet,
-  Puzzle,
   Headset,
   Activity,
   Settings as SettingsIcon,
@@ -30,7 +29,6 @@ import Admins from "./pages/Admins";
 import Plans from "./pages/Plans";
 import Subscriptions from "./pages/Subscriptions";
 import Payments from "./pages/Payments";
-import Modules from "./pages/Modules";
 import Support from "./pages/Support";
 import ActivityLogs from "./pages/ActivityLogs";
 import Settings from "./pages/Settings";
@@ -146,7 +144,7 @@ const initialData = {
   payments: [],
   tickets: [],
   logs: [],
-  modules: {},
+  
 
   settings: {
     platformName: "Salon Management System",
@@ -162,38 +160,7 @@ const initialData = {
 
 /* ----------------------------------
    SIDEBAR MENU
----------------------------------- */
-
-
-
-
-
-
-
-/* ----------------------------------
-   MODULE NAMES
----------------------------------- */
-
-const moduleNames = [
-  "Dashboard",
-  "Appointments",
-  "Customers",
-  "Services",
-  "POS & Billing",
-  "Employees",
-  "Attendance & Leave",
-  "Salary & Commission",
-  "Inventory",
-  "Suppliers & Purchases",
-  "Expenses",
-  "Finance",
-  "Memberships & Packages",
-  "Marketing & Offers",
-  "Feedback & Reviews",
-  "Reports & Analytics",
-  "Branch Management",
-];
-
+---------------------------------
 /* ----------------------------------
    HELPERS
 ---------------------------------- */
@@ -253,11 +220,6 @@ function loadData() {
       logs: Array.isArray(saved.logs)
         ? saved.logs
         : [],
-
-      modules:
-        saved.modules && typeof saved.modules === "object"
-          ? saved.modules
-          : {},
 
       settings: {
         ...initialData.settings,
@@ -476,51 +438,6 @@ export default function SuperAdmin() {
   };
 
   /* ==================================
-     SAVE ADMIN
-  ================================== */
-
-  const saveAdmin = () => {
-    if (!form.name?.trim() || !form.email?.trim() || !form.salon) {
-      return alert("Enter admin name, email and salon.");
-    }
-
-    const duplicateEmail = data.admins.some(
-      (admin) =>
-        String(admin.email).toLowerCase() ===
-          form.email.trim().toLowerCase() &&
-        admin.id !== form.id
-    );
-
-    if (duplicateEmail) {
-      return alert("This admin email already exists.");
-    }
-
-    const row = {
-      ...form,
-      id: form.id || makeId("ADM"),
-      name: form.name.trim(),
-      email: form.email.trim(),
-      role: form.role || "Salon Owner",
-      status: form.status || "Active",
-    };
-
-    update(
-      "admins",
-      form.id
-        ? data.admins.map((admin) =>
-            admin.id === form.id ? row : admin
-          )
-        : [row, ...data.admins]
-    );
-
-    saveLog(
-      `${form.id ? "Updated" : "Created"} admin ${row.name}`
-    );
-
-    closeModal();
-  };
-
-  /* ==================================
      SAVE PLAN
   ================================== */
 
@@ -677,35 +594,7 @@ export default function SuperAdmin() {
     saveLog(`Changed ${key} record ${id} to ${status}`);
   };
 
-  /* ==================================
-     SAVE MODULE PERMISSIONS
-  ================================== */
-
-  const saveModules = (salonId, selectedModules) => {
-    const salon = data.salons.find(
-      (item) => item.id === salonId
-    );
-
-    setData((old) => ({
-      ...old,
-
-      modules: {
-        ...old.modules,
-        [salonId]: selectedModules,
-      },
-
-      logs: [
-        {
-          id: makeId("LOG"),
-          message: `Updated module permissions for ${
-            salon?.name || salonId
-          }`,
-          date: new Date().toLocaleString(),
-        },
-        ...(old.logs || []),
-      ],
-    }));
-  };
+  
 
   /* ==================================
      SAVE PLATFORM SETTINGS
@@ -821,38 +710,6 @@ export default function SuperAdmin() {
           "status",
           "select",
           ["Active", "Trial", "Suspended"].map((value) => ({
-            value,
-            label: value,
-          }))
-        )}
-      </>
-    ),
-
-    admin: (
-      <>
-        {field("Admin name", "name")}
-        {field("Email", "email", "email")}
-        {field("Salon", "salon", "select", salonOptions)}
-
-        {field(
-          "Role",
-          "role",
-          "select",
-          [
-            "Salon Owner",
-            "Manager",
-            "Branch Manager",
-          ].map((value) => ({
-            value,
-            label: value,
-          }))
-        )}
-
-        {field(
-          "Status",
-          "status",
-          "select",
-          ["Active", "Inactive"].map((value) => ({
             value,
             label: value,
           }))
@@ -996,11 +853,6 @@ export default function SuperAdmin() {
       return;
     }
 
-    if (modal === "admin") {
-      saveAdmin();
-      return;
-    }
-
     if (modal === "plan") {
       savePlan();
       return;
@@ -1064,24 +916,10 @@ export default function SuperAdmin() {
         );
 
       case "Admins":
-        return (
-          <Admins
-            data={data}
-            search={search}
-            setSearch={setSearch}
-            openModal={openModal}
-            toggleStatus={toggleStatus}
-          />
-        );
+  return <Admins />;
 
       case "Business Requests":
-  return (
-    <BusinessRequests
-      data={data}
-      update={update}
-      saveLog={saveLog}
-    />
-  );
+  return <BusinessRequests />;
 
       case "Plans":
         return (
@@ -1111,15 +949,6 @@ export default function SuperAdmin() {
             search={search}
             setSearch={setSearch}
             openModal={openModal}
-          />
-        );
-
-      case "Modules":
-        return (
-          <Modules
-            data={data}
-            moduleNames={moduleNames}
-            saveModules={saveModules}
           />
         );
 

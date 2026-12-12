@@ -1,5 +1,5 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Building2,
   Clock,
@@ -10,22 +10,29 @@ import {
   Save,
   CheckCircle,
   Upload,
+  Plus,
 } from "lucide-react";
+import {
+  getSettings,
+  updateSettings,
+} from "../../services/settingsService";
 import "./Settings.css";
 
 const INITIAL_SETTINGS = {
   business: {
-    name: "Salon Management",
-    owner: "Salon Owner",
-    email: "owner@salon.com",
-    phone: "9876543210",
-    website: "www.salon.com",
-    address: "MG Road",
-    city: "Bangalore",
-    state: "Karnataka",
-    pinCode: "560001",
-    description: "Professional salon and beauty services.",
+    name: "",
+    owner: "",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
+    city: "",
+    state: "",
+    pinCode: "",
+    description: "",
+    logo: "",
   },
+
   hours: {
     0: { enabled: false, open: "09:00", close: "20:00" },
     1: { enabled: true, open: "09:00", close: "20:00" },
@@ -35,6 +42,7 @@ const INITIAL_SETTINGS = {
     5: { enabled: true, open: "09:00", close: "20:00" },
     6: { enabled: true, open: "09:00", close: "20:00" },
   },
+
   appointments: {
     slotDuration: "30",
     bufferTime: "10",
@@ -45,6 +53,7 @@ const INITIAL_SETTINGS = {
     requireConfirmation: false,
     preventDoubleBooking: true,
   },
+
   tax: {
     taxName: "GST",
     taxNumber: "",
@@ -54,6 +63,7 @@ const INITIAL_SETTINGS = {
     invoicePrefix: "SAL",
     nextInvoiceNumber: "1001",
   },
+
   notifications: {
     appointmentConfirmation: true,
     appointmentReminder: true,
@@ -64,6 +74,7 @@ const INITIAL_SETTINGS = {
     emailNotifications: true,
     smsNotifications: false,
   },
+
   preferences: {
     currency: "INR",
     dateFormat: "DD/MM/YYYY",
@@ -92,11 +103,77 @@ const TABS = [
   { id: "preferences", label: "Preferences", icon: UserRound },
 ];
 
+const mergeSettings = (data = {}) => ({
+  business: {
+    ...INITIAL_SETTINGS.business,
+    ...(data.business || {}),
+  },
+
+  hours: {
+    ...INITIAL_SETTINGS.hours,
+    ...(data.hours || {}),
+  },
+
+  appointments: {
+    ...INITIAL_SETTINGS.appointments,
+    ...(data.appointments || {}),
+  },
+
+  tax: {
+    ...INITIAL_SETTINGS.tax,
+    ...(data.tax || {}),
+  },
+
+  notifications: {
+    ...INITIAL_SETTINGS.notifications,
+    ...(data.notifications || {}),
+  },
+
+  preferences: {
+    ...INITIAL_SETTINGS.preferences,
+    ...(data.preferences || {}),
+    theme: "Light",
+  },
+});
+
+const getErrorMessage = (error, fallback) =>
+  error?.response?.data?.message || fallback;
+
 export default function Settings() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("business");
+
   const [settings, setSettings] = useState(INITIAL_SETTINGS);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
   const [savedMessage, setSavedMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
   const [logoName, setLogoName] = useState("");
+
+  // Load settings from backend
+  const loadSettings = async () => {
+    try {
+      setLoading(true);
+      setErrorMessage("");
+
+      const response = await getSettings();
+
+      setSettings(mergeSettings(response.settings));
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Failed to load settings. Please try again.")
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
 
   const updateField = (section, field, value) => {
     setSettings((current) => ({
@@ -106,7 +183,9 @@ export default function Settings() {
         [field]: value,
       },
     }));
+
     setSavedMessage("");
+    setErrorMessage("");
   };
 
   const updateWorkingHours = (day, field, value) => {
@@ -120,11 +199,17 @@ export default function Settings() {
         },
       },
     }));
+
     setSavedMessage("");
+    setErrorMessage("");
   };
 
-  const saveSettings = (event) => {
+  // Save settings to backend
+  const saveSettings = async (event) => {
     event.preventDefault();
+
+    setSavedMessage("");
+    setErrorMessage("");
 
     if (activeTab === "business") {
       const business = settings.business;
@@ -135,17 +220,25 @@ export default function Settings() {
         !business.phone.trim() ||
         !business.email.trim()
       ) {
-        window.alert("Please complete the required business details.");
+        setErrorMessage("Please complete the required business details.");
         return;
       }
 
       if (!/^[0-9]{10}$/.test(business.phone)) {
-        window.alert("Enter a valid 10-digit phone number.");
+        setErrorMessage("Enter a valid 10-digit phone number.");
         return;
       }
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.email)) {
-        window.alert("Enter a valid email address.");
+        setErrorMessage("Enter a valid email address.");
+        return;
+      }
+
+      if (
+        business.pinCode &&
+        !/^[0-9]{6}$/.test(business.pinCode)
+      ) {
+        setErrorMessage("Enter a valid 6-digit PIN code.");
         return;
       }
     }
@@ -156,7 +249,7 @@ export default function Settings() {
           value.enabled &&
           (!value.open || !value.close || value.open >= value.close)
         ) {
-          window.alert(
+          setErrorMessage(
             `${DAYS[Number(day)]}: closing time must be later than opening time.`
           );
           return;
@@ -171,7 +264,22 @@ export default function Settings() {
         settings.tax.enableTax &&
         (!Number.isFinite(rate) || rate < 0 || rate > 100)
       ) {
-        window.alert("Enter a valid tax percentage between 0 and 100.");
+        setErrorMessage(
+          "Enter a valid tax percentage between 0 and 100."
+        );
+        return;
+      }
+
+      if (
+        !Number.isInteger(Number(settings.tax.nextInvoiceNumber)) ||
+        Number(settings.tax.nextInvoiceNumber) < 1
+      ) {
+        setErrorMessage("Enter a valid next invoice number.");
+        return;
+      }
+
+      if (!settings.tax.invoicePrefix.trim()) {
+        setErrorMessage("Invoice prefix is required.");
         return;
       }
     }
@@ -185,20 +293,27 @@ export default function Settings() {
         Number(appointmentSettings.advanceBookingDays) < 0 ||
         Number(appointmentSettings.cancellationHours) < 0
       ) {
-        window.alert("Please enter valid appointment settings.");
+        setErrorMessage("Please enter valid appointment settings.");
         return;
       }
     }
 
     try {
-      localStorage.setItem(
-        "salonSettings",
-        JSON.stringify(settings)
-      );
+      setSaving(true);
+
+      const response = await updateSettings(settings);
+
+      if (response.settings) {
+        setSettings(mergeSettings(response.settings));
+      }
 
       setSavedMessage("Settings saved successfully.");
-    } catch {
-      window.alert("Unable to save settings in this browser.");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Unable to save settings. Please try again.")
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -208,17 +323,19 @@ export default function Settings() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      window.alert("Please select an image file.");
+      setErrorMessage("Please select an image file.");
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      window.alert("Logo must be smaller than 2 MB.");
+      setErrorMessage("Logo must be smaller than 2 MB.");
       return;
     }
 
     setLogoName(file.name);
     setSavedMessage("");
+
+    // Actual image upload/storage is not connected yet.
   };
 
   const renderBusiness = () => {
@@ -427,7 +544,9 @@ export default function Settings() {
                   </label>
                 </div>
               ) : (
-                <span className="settings-closed-label">Closed for the day</span>
+                <span className="settings-closed-label">
+                  Closed for the day
+                </span>
               )}
             </div>
           );
@@ -443,7 +562,9 @@ export default function Settings() {
       <>
         <div className="settings-section-heading">
           <h3>Appointment Rules</h3>
-          <p>Configure booking duration, availability and cancellation rules.</p>
+          <p>
+            Configure booking duration, availability and cancellation rules.
+          </p>
         </div>
 
         <div className="settings-form-grid">
@@ -526,10 +647,26 @@ export default function Settings() {
 
         <div className="settings-toggle-list">
           {[
-            ["allowOnlineBooking", "Allow Online Booking", "Customers can book appointments online."],
-            ["allowWalkIns", "Allow Walk-ins", "Allow receptionists to create walk-in appointments."],
-            ["requireConfirmation", "Require Appointment Confirmation", "Appointments require manual confirmation."],
-            ["preventDoubleBooking", "Prevent Double Booking", "Prevent overlapping appointments for employees."],
+            [
+              "allowOnlineBooking",
+              "Allow Online Booking",
+              "Customers can book appointments online.",
+            ],
+            [
+              "allowWalkIns",
+              "Allow Walk-ins",
+              "Allow receptionists to create walk-in appointments.",
+            ],
+            [
+              "requireConfirmation",
+              "Require Appointment Confirmation",
+              "Appointments require manual confirmation.",
+            ],
+            [
+              "preventDoubleBooking",
+              "Prevent Double Booking",
+              "Prevent overlapping appointments for employees.",
+            ],
           ].map(([key, title, description]) => (
             <div className="settings-toggle-row" key={key}>
               <div>
@@ -675,14 +812,46 @@ export default function Settings() {
     const value = settings.notifications;
 
     const options = [
-      ["appointmentConfirmation", "Appointment Confirmation", "Notify customers when an appointment is confirmed."],
-      ["appointmentReminder", "Appointment Reminder", "Send reminders before scheduled appointments."],
-      ["cancellationAlert", "Cancellation Alerts", "Notify staff about cancelled appointments."],
-      ["customerBirthday", "Customer Birthday", "Remind staff about customer birthdays."],
-      ["lowStockAlert", "Low Stock Alerts", "Notify managers when inventory is running low."],
-      ["paymentNotification", "Payment Notifications", "Notify staff when payments are recorded."],
-      ["emailNotifications", "Email Notifications", "Enable email notification delivery."],
-      ["smsNotifications", "SMS Notifications", "Enable SMS notification delivery."],
+      [
+        "appointmentConfirmation",
+        "Appointment Confirmation",
+        "Notify customers when an appointment is confirmed.",
+      ],
+      [
+        "appointmentReminder",
+        "Appointment Reminder",
+        "Send reminders before scheduled appointments.",
+      ],
+      [
+        "cancellationAlert",
+        "Cancellation Alerts",
+        "Notify staff about cancelled appointments.",
+      ],
+      [
+        "customerBirthday",
+        "Customer Birthday",
+        "Remind staff about customer birthdays.",
+      ],
+      [
+        "lowStockAlert",
+        "Low Stock Alerts",
+        "Notify managers when inventory is running low.",
+      ],
+      [
+        "paymentNotification",
+        "Payment Notifications",
+        "Notify staff when payments are recorded.",
+      ],
+      [
+        "emailNotifications",
+        "Email Notifications",
+        "Enable email notification delivery.",
+      ],
+      [
+        "smsNotifications",
+        "SMS Notifications",
+        "Enable SMS notification delivery.",
+      ],
     ];
 
     return (
@@ -811,18 +980,61 @@ export default function Settings() {
     preferences: renderPreferences,
   };
 
+  if (loading) {
+    return (
+      <div className="settings-page">
+      <div className="page-breadcrumb">
+  <span>Configuration</span>
+  <span className="breadcrumb-separator">/</span>
+  <span className="current">Settings</span>
+</div>
+        <div className="settings-page-header">
+          <div>
+            <h1>Settings</h1>
+            <p>Loading your salon settings...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="settings-page">
+      <div className="page-breadcrumb">
+  <span>Configuration</span>
+  <span className="breadcrumb-separator">/</span>
+  <span className="current">Settings</span>
+</div>
       <div className="settings-page-header">
         <div>
           <h1>Settings</h1>
           <p>Configure your salon and application preferences.</p>
         </div>
+
+        <button
+          type="button"
+          className="settings-add-business-btn"
+          onClick={() => navigate("/register-business")}
+        >
+          <Plus size={17} />
+          Add Business
+        </button>
       </div>
+
+      {errorMessage && (
+        <div className="settings-form-error">
+          {errorMessage}
+          <button type="button" onClick={loadSettings}>
+            Reload
+          </button>
+        </div>
+      )}
 
       <div className="settings-layout">
         <aside className="settings-sidebar">
-          <span className="settings-sidebar-heading">GENERAL SETTINGS</span>
+          <span className="settings-sidebar-heading">
+            GENERAL SETTINGS
+          </span>
 
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -834,6 +1046,7 @@ export default function Settings() {
                 onClick={() => {
                   setActiveTab(tab.id);
                   setSavedMessage("");
+                  setErrorMessage("");
                 }}
               >
                 <Icon size={18} />
@@ -858,9 +1071,13 @@ export default function Settings() {
               )}
             </div>
 
-            <button type="submit" className="settings-save-btn">
+            <button
+              type="submit"
+              className="settings-save-btn"
+              disabled={saving}
+            >
               <Save size={16} />
-              Save Changes
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

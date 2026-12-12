@@ -1,5 +1,7 @@
 
 import Business from "../models/Business.js";
+import User from "../models/User.js";
+import createNotification from "../utils/createNotification.js";
 
 // Convert business name into a URL-friendly slug
 const createSlug = (name) => {
@@ -77,11 +79,43 @@ export const registerBusiness = async (req, res) => {
       state: state?.trim() || "",
       pincode: pincode?.trim() || "",
       status: "pending",
+      ownerDashboardDismissed: false,
     });
+
+    // ==========================================
+    // NOTIFY ALL ACTIVE SUPER ADMINS
+    // ==========================================
+
+    const superAdmins = await User.find({
+      role: "super_admin",
+      status: "active",
+    }).select("_id");
+
+    if (superAdmins.length > 0) {
+      await Promise.all(
+        superAdmins.map((admin) =>
+          createNotification({
+            recipient: admin._id,
+            business: business._id,
+            type: "business_submitted",
+            title: "New Business Registration",
+            message: `${business.name} has submitted a new business registration request and is waiting for approval.`,
+            actionUrl: "",
+            metadata: {
+              businessName: business.name,
+              businessType: business.businessType,
+              ownerId: req.user._id,
+              status: business.status,
+            },
+          })
+        )
+      );
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Business registration request submitted successfully. Waiting for Super Admin approval.",
+      message:
+        "Business registration request submitted successfully. Waiting for Super Admin approval.",
       business: {
         id: business._id,
         name: business.name,
@@ -90,6 +124,7 @@ export const registerBusiness = async (req, res) => {
         status: business.status,
         city: business.city,
         createdAt: business.createdAt,
+        ownerDashboardDismissed: business.ownerDashboardDismissed,
       },
     });
   } catch (error) {
@@ -122,6 +157,45 @@ export const getMyBusinesses = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to retrieve your businesses.",
+    });
+  }
+};
+
+// DISMISS A BUSINESS CARD FROM OWNER DASHBOARD
+export const dismissBusinessCard = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const business = await Business.findOneAndUpdate(
+      {
+        _id: id,
+        owner: req.user._id,
+        status: "pending",
+      },
+      {
+        $set: { ownerDashboardDismissed: true },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message: "Pending business not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Business card dismissed successfully.",
+      businessId: business._id,
+    });
+  } catch (error) {
+    console.error("Dismiss business card error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to dismiss business card.",
     });
   }
 };

@@ -6,7 +6,12 @@ import {
   useState,
 } from "react";
 
-import api from "../services/api";
+import {
+  registerOwner,
+  loginUser,
+  logoutUser,
+  getCurrentUser,
+} from "../services/authService";
 
 const AuthContext = createContext(null);
 
@@ -14,13 +19,13 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore existing login session
+  // Restore existing session
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        const response = await api.get("/auth/me");
-        setUser(response.data.user);
-      } catch (error) {
+        const response = await getCurrentUser();
+        setUser(response.user);
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -30,22 +35,31 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, []);
 
+  // Register Salon Owner
+  const register = async (userData) => {
+    const response = await registerOwner(userData);
+    setUser(response.user);
+    return response;
+  };
+
   // Login
   const login = async (email, password) => {
-    const response = await api.post("/auth/login", {
-      email,
-      password,
-    });
+    const response = await loginUser({ email, password });
+    setUser(response.user);
+    return response.user;
+  };
 
-    setUser(response.data.user);
-
-    return response.data.user;
+  // Refresh current logged-in user
+  const refreshUser = async () => {
+    const response = await getCurrentUser();
+    setUser(response.user);
+    return response.user;
   };
 
   // Logout
   const logout = async () => {
     try {
-      await api.post("/auth/logout");
+      await logoutUser();
     } finally {
       setUser(null);
     }
@@ -54,8 +68,10 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     loading,
+    register,
     login,
     logout,
+    refreshUser,
     isAuthenticated: Boolean(user),
   };
 
@@ -66,12 +82,13 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Access authentication anywhere in the application
 export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error(
+      "useAuth must be used inside AuthProvider"
+    );
   }
 
   return context;

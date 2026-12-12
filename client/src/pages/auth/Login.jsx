@@ -1,5 +1,5 @@
 
-import { useState} from "react";
+import { useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 
 import {
@@ -23,11 +23,27 @@ export default function Login() {
   const navigate = useNavigate();
   const { login, user, loading } = useAuth();
 
+const getRedirectPath = (currentUser) => {
+  if (currentUser.role === "super_admin") {
+    return "/super-admin";
+  }
+
+  if (currentUser.role === "salon_owner") {
+    return "/";
+  }
+
+  if (currentUser.role === "employee") {
+    return "/employee";
+  }
+
+  return "/login";
+};
+
   // Redirect already logged-in users
   if (!loading && user) {
     return (
       <Navigate
-        to={user.role === "super_admin" ? "/super-admin" : "/"}
+        to={getRedirectPath(user)}
         replace
       />
     );
@@ -51,13 +67,18 @@ export default function Login() {
         password
       );
 
-      if (loggedInUser.role === "super_admin") {
-        navigate("/super-admin", { replace: true });
-      } else if (loggedInUser.role === "salon_owner") {
-        navigate("/", { replace: true });
-      } else {
+      if (
+        !["super_admin", "salon_owner", "employee"].includes(
+          loggedInUser.role
+        )
+      ) {
         setError("Your account does not have a valid role.");
+        return;
       }
+
+      navigate(getRedirectPath(loggedInUser), {
+        replace: true,
+      });
     } catch (err) {
       setError(
         err.response?.data?.message ||

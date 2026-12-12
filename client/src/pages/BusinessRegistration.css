@@ -1,0 +1,203 @@
+.business-registration-page {
+  min-height: 100vh;
+  padding: 36px 24px;
+  background: #f5ebdd;
+}
+
+.business-registration-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 32px;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 14px;
+}
+
+.business-registration-heading {
+  margin-bottom: 30px;
+}
+
+.business-registration-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: #641b2b;
+  color: white;
+}
+
+.business-registration-heading > span {
+  color: #806d73;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.business-registration-heading h2 {
+  margin: 8px 0;
+  color: #35101c;
+  font-size: 26px;
+}
+
+.business-registration-heading p {
+  margin: 0;
+  color: #806d73;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.business-registration-section {
+  padding: 24px 0;
+  border-top: 1px solid #e9dccb;
+}
+
+.business-registration-section h3 {
+  margin: 0 0 20px;
+  color: #35101c;
+  font-size: 17px;
+}
+
+.business-registration-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.business-registration-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  color: #35121d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.business-registration-form label span {
+  display: inline;
+  color: #d04b4b;
+}
+
+.business-registration-form input,
+.business-registration-form select,
+.business-registration-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #35121d;
+  font: inherit;
+  font-size: 14px;
+}
+
+.business-registration-form input:focus,
+.business-registration-form select:focus,
+.business-registration-form textarea:focus {
+  border-color: #641b2b;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.08);
+}
+
+.business-registration-form textarea {
+  resize: vertical;
+}
+
+.business-registration-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.business-registration-alert.error {
+  border: 1px solid #e7b8b8;
+  background: #fff0f0;
+  color: #b42318;
+}
+
+.business-registration-alert.success {
+  border: 1px solid #b8dfc9;
+  background: #effaf3;
+  color: #237348;
+}
+
+.business-registration-alert p {
+  margin: 5px 0 0;
+  line-height: 1.5;
+}
+
+.business-registration-note {
+  padding: 14px;
+  border-radius: 8px;
+  background: #f0dfd4;
+  color: #641b2b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.business-registration-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.business-registration-actions button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.business-registration-cancel {
+  background: #f0dfd4;
+  color: #641b2b;
+}
+
+.business-registration-submit {
+  background: #641b2b;
+  color: #fff;
+}
+
+.business-registration-submit:hover {
+  background: #35101c;
+}
+
+.business-registration-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .business-registration-page {
+    padding: 18px 12px;
+  }
+
+  .business-registration-container {
+    padding: 20px 16px;
+  }
+
+  .business-registration-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .business-registration-actions {
+    flex-direction: column-reverse;
+  }
+
+  .business-registration-actions button {
+    width: 100%;
+  }
+}

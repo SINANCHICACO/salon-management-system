@@ -4,6 +4,7 @@ import express from "express";
 import {
   registerBusiness,
   getMyBusinesses,
+  dismissBusinessCard,
 } from "../controllers/businessController.js";
 
 import {
@@ -21,5 +22,8 @@ router.post("/", registerBusiness);
 
 // Get businesses belonging to the logged-in owner
 router.get("/my-businesses", getMyBusinesses);
+
+// Dismiss a pending business card from owner dashboard
+router.patch("/:id/dismiss", dismissBusinessCard);
 
 export default router;

@@ -1,4 +1,5 @@
 
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -11,60 +12,44 @@ import {
   Building2,
   Settings,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   X,
   Megaphone,
   MessageSquareText,
   Truck,
   BarChart3,
+  Headset,
+  LogOut,
+  Check,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { useActiveBusiness } from "../../context/ActiveBusinessContext";
 import "./Sidebar.css";
 
 const menuGroups = [
   {
     title: "OVERVIEW",
     items: [
-      {
-        label: "Dashboard",
-        icon: LayoutDashboard,
-        path: "/",
-      },
+      { label: "Dashboard", icon: LayoutDashboard, path: "/" },
     ],
   },
   {
     title: "DAILY OPERATIONS",
     items: [
-      {
-        label: "Appointments",
-        icon: CalendarDays,
-        path: "/appointments",
-      },
-      {
-        label: "Customers",
-        icon: Users,
-        path: "/customers",
-      },
-      {
-        label: "Services",
-        icon: Scissors,
-        path: "/services",
-      },
-      {
-        label: "POS & Billing",
-        icon: Receipt,
-        path: "/billing",
-      },
+      { label: "Appointments", icon: CalendarDays, path: "/appointments" },
+      { label: "Customers", icon: Users, path: "/customers" },
+      { label: "Services", icon: Scissors, path: "/services" },
+      { label: "POS & Billing", icon: Receipt, path: "/billing" },
     ],
   },
   {
     title: "BUSINESS MANAGEMENT",
     items: [
-      {
-        label: "Employees",
-        icon: UserRound,
-        path: "/employees",
-      },
+      { label: "Employees", icon: UserRound, path: "/employees" },
       {
         label: "Employee Schedule",
         icon: CalendarDays,
@@ -80,26 +65,14 @@ const menuGroups = [
         icon: Wallet,
         path: "/employees/payroll",
       },
-      {
-        label: "Inventory",
-        icon: Package,
-        path: "/inventory",
-      },
+      { label: "Inventory", icon: Package, path: "/inventory" },
       {
         label: "Suppliers & Purchases",
         icon: Truck,
         path: "/purchases",
       },
-      {
-        label: "Expenses",
-        icon: Receipt,
-        path: "/expenses",
-      },
-      {
-        label: "Finance",
-        icon: Wallet,
-        path: "/finance",
-      },
+      { label: "Expenses", icon: Receipt, path: "/expenses" },
+      { label: "Finance", icon: Wallet, path: "/finance" },
     ],
   },
   {
@@ -138,13 +111,15 @@ const menuGroups = [
     ],
   },
   {
+    title: "SUPPORT",
+    items: [
+      { label: "Support", icon: Headset, path: "/support" },
+    ],
+  },
+  {
     title: "CONFIGURATION",
     items: [
-      {
-        label: "Settings",
-        icon: Settings,
-        path: "/settings",
-      },
+      { label: "Settings", icon: Settings, path: "/settings" },
     ],
   },
 ];
@@ -154,18 +129,82 @@ export default function Sidebar({
   onNavigate,
   open = false,
   onClose = () => {},
+  collapsed = false,
+  onToggleCollapse = () => {},
 }) {
+  const { user, logout } = useAuth();
+
+  const {
+    approvedBusinesses = [],
+    activeBusiness,
+    setActiveBusiness,
+    loading: businessLoading,
+  } = useActiveBusiness();
+
+  const navigate = useNavigate();
+
+  const [businessDropdownOpen, setBusinessDropdownOpen] = useState(false);
+  const businessDropdownRef = useRef(null);
+
+  const isSalonOwner = user?.role === "salon_owner";
+
+  // Close business dropdown when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        businessDropdownRef.current &&
+        !businessDropdownRef.current.contains(event.target)
+      ) {
+        setBusinessDropdownOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setBusinessDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const handleBusinessChange = (businessId) => {
+    if (businessId === activeBusiness?._id) {
+      setBusinessDropdownOpen(false);
+      return;
+    }
+
+    setActiveBusiness(businessId);
+    setBusinessDropdownOpen(false);
+  };
+
   const handleNavigation = (path) => {
     onNavigate(path);
     onClose();
   };
 
-  const isItemActive = (item) => {
-    if (currentPath === item.path) {
-      return true;
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      onClose();
+      navigate("/login", { replace: true });
     }
+  };
 
-    // Keep employee-related pages from highlighting the wrong item.
+  const isItemActive = (item) => {
+    if (currentPath === item.path) return true;
+
     if (item.path === "/employees") {
       return (
         currentPath.startsWith("/employees/") &&
@@ -180,7 +219,6 @@ export default function Sidebar({
 
   return (
     <>
-      {/* MOBILE OVERLAY */}
       {open && (
         <button
           type="button"
@@ -191,7 +229,9 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`sidebar ${open ? "sidebar-open" : ""}`}
+        className={`sidebar ${open ? "sidebar-open" : ""} ${
+          collapsed ? "sidebar-collapsed" : ""
+        }`}
         aria-label="Main navigation"
       >
         {/* BRAND */}
@@ -207,6 +247,20 @@ export default function Sidebar({
 
           <button
             type="button"
+            className="sidebar-collapse-button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <ChevronRight size={19} />
+            ) : (
+              <ChevronLeft size={19} />
+            )}
+          </button>
+
+          <button
+            type="button"
             className="mobile-close"
             onClick={onClose}
             aria-label="Close sidebar"
@@ -215,28 +269,110 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* BRANCH SELECTOR */}
-        <button
-          type="button"
-          className="branch-selector"
-        >
-          <div className="branch-avatar">G</div>
+        {/* CUSTOM BUSINESS SELECTOR */}
+        {isSalonOwner && (
+          <div
+            className={`branch-selector ${
+              businessDropdownOpen ? "dropdown-open" : ""
+            }`}
+            ref={businessDropdownRef}
+          >
+            <button
+              type="button"
+              className="branch-select-trigger"
+              onClick={() =>
+                setBusinessDropdownOpen((previous) => !previous)
+              }
+              disabled={businessLoading || approvedBusinesses.length === 0}
+              aria-expanded={businessDropdownOpen}
+              aria-haspopup="listbox"
+              title={
+                collapsed
+                  ? activeBusiness?.name || "Select Business"
+                  : undefined
+              }
+            >
+              <div className="branch-avatar">
+                {activeBusiness?.name?.charAt(0)?.toUpperCase() || "S"}
+              </div>
 
-          <div className="branch-info">
-            <strong>Glow Beauty Studio</strong>
-            <span>Main Branch</span>
+              <div className="branch-info">
+                <strong>
+                  {businessLoading
+                    ? "Loading businesses..."
+                    : activeBusiness?.name || "Select Business"}
+                </strong>
+
+                <span>
+                  {businessLoading
+                    ? "Please wait"
+                    : activeBusiness
+                      ? "Active Business"
+                      : "No business selected"}
+                </span>
+              </div>
+
+              <ChevronDown
+                className="branch-chevron"
+                size={17}
+              />
+            </button>
+
+            {businessDropdownOpen && (
+              <div
+                className="branch-dropdown"
+                role="listbox"
+                aria-label="Select business"
+              >
+                <div className="branch-dropdown-heading">
+                  <span>SWITCH BUSINESS</span>
+                  <span>{approvedBusinesses.length}</span>
+                </div>
+
+                {approvedBusinesses.map((business) => {
+                  const selected =
+                    business._id === activeBusiness?._id;
+
+                  return (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      key={business._id}
+                      className={`branch-dropdown-item ${
+                        selected ? "selected" : ""
+                      }`}
+                      onClick={() =>
+                        handleBusinessChange(business._id)
+                      }
+                    >
+                      <span className="branch-option-avatar">
+                        {business.name?.charAt(0)?.toUpperCase() || "S"}
+                      </span>
+
+                      <span className="branch-option-name">
+                        {business.name}
+                      </span>
+
+                      {selected && (
+                        <Check
+                          size={17}
+                          className="branch-option-check"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-
-          <ChevronDown size={16} />
-        </button>
+        )}
 
         {/* NAVIGATION */}
         <nav className="sidebar-navigation">
           {menuGroups.map((group) => (
             <div className="menu-group" key={group.title}>
-              <p className="menu-heading">
-                {group.title}
-              </p>
+              <p className="menu-heading">{group.title}</p>
 
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -246,14 +382,12 @@ export default function Sidebar({
                   <button
                     type="button"
                     key={item.path}
-                    className={`menu-item ${
-                      active ? "active" : ""
-                    }`}
+                    className={`menu-item ${active ? "active" : ""}`}
                     aria-current={active ? "page" : undefined}
+                    title={collapsed ? item.label : undefined}
                     onClick={() => handleNavigation(item.path)}
                   >
                     <Icon size={19} strokeWidth={1.8} />
-
                     <span>{item.label}</span>
                   </button>
                 );
@@ -264,7 +398,25 @@ export default function Sidebar({
 
         {/* BOTTOM SECTION */}
         <div className="sidebar-bottom">
-          <div className="plan-card">
+          {/* MOBILE LOGOUT */}
+          <button
+            type="button"
+            className="mobile-sidebar-logout"
+            onClick={handleLogout}
+          >
+            <LogOut size={18} />
+            <span>Logout</span>
+          </button>
+
+          {/* SUBSCRIPTION */}
+          <div
+            className="plan-card"
+            title={
+              collapsed
+                ? "Professional Plan - Salon subscription"
+                : undefined
+            }
+          >
             <Crown size={19} />
 
             <div>

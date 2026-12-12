@@ -6,7 +6,6 @@ import {
   Layers,
   CreditCard,
   Wallet,
-  Puzzle,
   Headset,
   Activity,
   Settings,
@@ -28,22 +27,22 @@ const menuGroups = [
     ],
   },
   {
-  title: "SALON MANAGEMENT",
-  items: [
-    {
-      label: "Salons",
-      icon: Store,
-    },
-    {
-      label: "Admins",
-      icon: Users,
-    },
-    {
-      label: "Business Requests",
-      icon: Building2,
-    },
-  ],
-},
+    title: "SALON MANAGEMENT",
+    items: [
+      {
+        label: "Salons",
+        icon: Store,
+      },
+      {
+        label: "Admins",
+        icon: Users,
+      },
+      {
+        label: "Business Requests",
+        icon: Building2,
+      },
+    ],
+  },
   {
     title: "SUBSCRIPTIONS & REVENUE",
     items: [
@@ -58,15 +57,6 @@ const menuGroups = [
       {
         label: "Payments",
         icon: Wallet,
-      },
-    ],
-  },
-  {
-    title: "PLATFORM MANAGEMENT",
-    items: [
-      {
-        label: "Modules",
-        icon: Puzzle,
       },
     ],
   },
@@ -107,7 +97,6 @@ export default function SuperAdminSidebar({
 
   return (
     <>
-      {/* MOBILE OVERLAY */}
       {mobileOpen && (
         <button
           type="button"
@@ -118,12 +107,9 @@ export default function SuperAdminSidebar({
       )}
 
       <aside
-        className={`sa-sidebar ${
-          mobileOpen ? "open" : ""
-        }`}
+        className={`sa-sidebar ${mobileOpen ? "open" : ""}`}
         aria-label="Super Admin navigation"
       >
-        {/* BRAND */}
         <div className="sa-brand">
           <div className="sa-brand-icon">
             <Crown size={24} strokeWidth={1.9} />
@@ -144,7 +130,6 @@ export default function SuperAdminSidebar({
           </button>
         </div>
 
-        {/* ADMIN PROFILE */}
         <div className="sa-user">
           <div className="sa-user-avatar">SA</div>
 
@@ -154,13 +139,9 @@ export default function SuperAdminSidebar({
           </div>
         </div>
 
-        {/* NAVIGATION */}
         <nav className="sa-navigation">
           {menuGroups.map((group) => (
-            <div
-              className="sa-menu-group"
-              key={group.title}
-            >
+            <div className="sa-menu-group" key={group.title}>
               <p className="sa-menu-heading">
                 {group.title}
               </p>
@@ -176,18 +157,10 @@ export default function SuperAdminSidebar({
                     className={`sa-menu-item ${
                       isActive ? "active" : ""
                     }`}
-                    aria-current={
-                      isActive ? "page" : undefined
-                    }
-                    onClick={() =>
-                      handleNavigation(item.label)
-                    }
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => handleNavigation(item.label)}
                   >
-                    <Icon
-                      size={18}
-                      strokeWidth={1.8}
-                    />
-
+                    <Icon size={18} strokeWidth={1.8} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -196,7 +169,6 @@ export default function SuperAdminSidebar({
           ))}
         </nav>
 
-        {/* BOTTOM SECTION */}
         <div className="sa-sidebar-bottom">
           <div className="sa-sidebar-footer">
             <strong>Salon Management System</strong>

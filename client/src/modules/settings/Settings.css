@@ -494,3 +494,792 @@
     width: 100%;
   }
 }
+
+.settings-form-error {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #e9bcbc;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #a12626;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-form-error button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-add-business-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 40px;
+  background: #641b2b;
+  color: #fff8ec;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.settings-add-business-btn:hover {
+  background: #35101c;
+}
+
+@media (max-width: 600px) {
+  .settings-page-header {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .settings-add-business-btn {
+    width: 100%;
+  }
+}
+
+
+/* =========================================
+   SETTINGS PAGE
+========================================= */
+
+.settings-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 4px 26px 32px 46px !important;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #35121d;
+  overflow-x: clip;
+}
+
+/* =========================================
+   BREADCRUMB — MATCH REPORTS PAGE
+========================================= */
+
+.settings-page > .page-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-height: 18px;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  color: #806d73 !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.3px !important;
+  line-height: 1.5;
+}
+
+.settings-page > .page-breadcrumb,
+.settings-page > .page-breadcrumb *,
+.settings-page > .page-breadcrumb .current,
+.settings-page > .page-breadcrumb .breadcrumb-separator {
+  color: #806d73 !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0.3px !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+}
+
+.settings-page > .page-breadcrumb .breadcrumb-separator {
+  color: #c4a9ad !important;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.settings-page-header {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0;
+}
+
+.settings-page-header h1 {
+  margin: 0;
+  color: #35101c;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.settings-page-header p {
+  margin: 7px 0 0;
+  color: #806d73;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   ADD BUSINESS BUTTON
+========================================= */
+
+.settings-add-business-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 0 17px;
+  background: #641b2b;
+  color: #fff8ec;
+  border: 1px solid #641b2b;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+  flex-shrink: 0;
+}
+
+.settings-add-business-btn:hover {
+  background: #35101c;
+  border-color: #35101c;
+}
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.settings-form-error {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #e9bcbc;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #a12626;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-form-error button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* =========================================
+   SETTINGS LAYOUT
+========================================= */
+
+.settings-layout {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.settings-sidebar,
+.settings-main {
+  min-width: 0;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 13px;
+}
+
+/* =========================================
+   SETTINGS SIDEBAR
+========================================= */
+
+.settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+}
+
+.settings-sidebar-heading {
+  padding: 9px 10px;
+  color: #a18e95;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+}
+
+.settings-sidebar button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 12px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #806d73;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.settings-sidebar button:hover {
+  background: #f5ebdd;
+  color: #641b2b;
+}
+
+.settings-sidebar button.active {
+  background: #f0dfe4;
+  color: #641b2b;
+  font-weight: 700;
+}
+
+/* =========================================
+   MAIN SETTINGS PANEL
+========================================= */
+
+.settings-main {
+  overflow: hidden;
+}
+
+.settings-main-content {
+  min-height: 470px;
+  padding: 25px 28px;
+  box-sizing: border-box;
+}
+
+.settings-section-heading {
+  margin-bottom: 21px;
+}
+
+.settings-section-heading h3 {
+  margin: 0;
+  color: #35101c;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.settings-section-heading p {
+  margin: 7px 0 0;
+  color: #a18e95;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   LOGO UPLOAD
+========================================= */
+
+.settings-logo-section {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 27px;
+  padding: 20px;
+  border: 1px solid #e9dccb;
+  border-radius: 11px;
+}
+
+.settings-logo-preview {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: #f0dfe4;
+  color: #641b2b;
+}
+
+.settings-logo-section strong {
+  color: #35101c;
+  font-size: 14px;
+}
+
+.settings-logo-section p {
+  margin: 6px 0 11px;
+  color: #a18e95;
+  font-size: 11px;
+}
+
+.settings-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #641b2b;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.settings-upload-btn:hover {
+  background: #f5ebdd;
+  border-color: #d9c0b8;
+}
+
+.settings-upload-btn input {
+  display: none;
+}
+
+.settings-logo-section small {
+  display: block;
+  margin-top: 7px;
+  color: #23845a;
+  font-size: 10px;
+}
+
+/* =========================================
+   FORM GRID
+========================================= */
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px 22px;
+}
+
+.settings-form-grid label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #806d73;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-form-grid label.settings-full-width {
+  grid-column: 1 / -1;
+}
+
+.settings-form-grid input,
+.settings-form-grid select,
+.settings-form-grid textarea {
+  width: 100%;
+  min-height: 43px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  outline: none;
+  background: #fffdf8;
+  color: #35121d;
+  font-family: inherit;
+  font-size: 13px;
+  transition: 0.2s ease;
+}
+
+.settings-form-grid textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.settings-form-grid input:focus,
+.settings-form-grid select:focus,
+.settings-form-grid textarea:focus {
+  border-color: #9a586a;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.06);
+}
+
+.settings-form-grid input:disabled,
+.settings-form-grid select:disabled {
+  background: #f5ebdd;
+  cursor: not-allowed;
+}
+
+.settings-form-grid label small {
+  color: #a18e95;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* =========================================
+   WORKING HOURS
+========================================= */
+
+.settings-hours-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-hour-row {
+  display: grid;
+  grid-template-columns: 140px 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  padding: 16px 0;
+  border-bottom: 1px solid #eee3d7;
+}
+
+.settings-hour-row:last-child {
+  border-bottom: none;
+}
+
+.settings-day-info strong {
+  display: block;
+  color: #35121d;
+  font-size: 12px;
+}
+
+.settings-day-info span {
+  display: block;
+  margin-top: 4px;
+  color: #a18e95;
+  font-size: 10px;
+}
+
+.settings-time-fields {
+  display: flex;
+  gap: 12px;
+}
+
+.settings-time-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #a18e95;
+  font-size: 10px;
+}
+
+.settings-time-fields input {
+  width: 130px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e9dccb;
+  border-radius: 7px;
+  background: #fffdf8;
+  color: #35121d;
+}
+
+.settings-closed-label {
+  color: #a18e95;
+  font-size: 11px;
+}
+
+/* =========================================
+   SWITCHES
+========================================= */
+
+.settings-switch {
+  position: relative;
+  display: inline-flex;
+  width: 39px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.settings-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.settings-switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: #d8c9c0;
+  transition: 0.2s ease;
+}
+
+.settings-switch span::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.2s ease;
+}
+
+.settings-switch input:checked + span {
+  background: #641b2b;
+}
+
+.settings-switch input:checked + span::before {
+  transform: translateX(17px);
+}
+
+/* =========================================
+   TOGGLE SECTIONS
+========================================= */
+
+.settings-toggle-heading {
+  margin-top: 28px;
+}
+
+.settings-toggle-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 0;
+  border-bottom: 1px solid #eee3d7;
+}
+
+.settings-toggle-row:last-child {
+  border-bottom: none;
+}
+
+.settings-toggle-row strong {
+  color: #35121d;
+  font-size: 12px;
+}
+
+.settings-toggle-row p {
+  margin: 5px 0 0;
+  color: #a18e95;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-tax-toggle {
+  padding: 16px;
+  margin-bottom: 22px;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+}
+
+/* =========================================
+   INFORMATION NOTE
+========================================= */
+
+.settings-info-note {
+  margin-top: 21px;
+  padding: 13px 15px;
+  border: 1px solid #e8d7b7;
+  border-radius: 8px;
+  background: #fbf3df;
+  color: #806d73;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 28px;
+  border-top: 1px solid #e9dccb;
+  background: #fffdf8;
+}
+
+.settings-save-message {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #23845a;
+  font-size: 11px;
+}
+
+.settings-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: none;
+  border-radius: 8px;
+  background: #35101c;
+  color: #fff8ec;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.settings-save-btn:hover {
+  background: #641b2b;
+}
+
+.settings-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   RESPONSIVE — TABLET
+========================================= */
+
+@media (max-width: 1100px) {
+  .settings-page {
+    padding-left: 30px !important;
+    padding-right: 20px !important;
+  }
+
+  .settings-layout {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .settings-main-content {
+    padding: 21px;
+  }
+}
+
+@media (max-width: 900px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .settings-sidebar-heading {
+    width: 100%;
+  }
+
+  .settings-sidebar button {
+    width: auto;
+  }
+
+  .settings-main-content {
+    min-height: auto;
+  }
+}
+
+/* =========================================
+   RESPONSIVE — MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+  .settings-page {
+    padding: 18px 16px 28px !important;
+    gap: 18px;
+  }
+
+  .settings-page-header {
+    align-items: flex-start;
+  }
+
+  .settings-page-header h1 {
+    font-size: 23px;
+  }
+
+  .settings-main-content {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .settings-page {
+    padding: 15px 12px 24px !important;
+  }
+
+  .settings-page-header {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  .settings-page-header h1 {
+    font-size: 22px;
+  }
+
+  .settings-add-business-btn {
+    width: 100%;
+  }
+
+  .settings-sidebar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .settings-sidebar-heading {
+    display: none;
+  }
+
+  .settings-sidebar button {
+    width: auto;
+    flex-shrink: 0;
+    padding: 10px;
+  }
+
+  .settings-sidebar button svg {
+    width: 16px;
+  }
+
+  .settings-main-content {
+    padding: 16px;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-form-grid label.settings-full-width {
+    grid-column: auto;
+  }
+
+  .settings-hour-row {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+
+  .settings-time-fields {
+    grid-column: 1 / -1;
+  }
+
+  .settings-time-fields input {
+    width: 100%;
+  }
+
+  .settings-time-fields label {
+    flex: 1;
+  }
+
+  .settings-footer {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+
+  .settings-save-btn {
+    width: 100%;
+  }
+}

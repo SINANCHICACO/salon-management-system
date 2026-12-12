@@ -1,0 +1,665 @@
+
+.employee-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  color: #351b21;
+}
+
+/* LOADING AND ERROR */
+
+.employee-dashboard-loading,
+.employee-dashboard-error {
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #927b7f;
+  gap: 12px;
+}
+
+.employee-loading-icon {
+  color: #641b2b;
+  animation: employee-spin 1.2s linear infinite;
+}
+
+@keyframes employee-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.employee-dashboard-error > svg {
+  color: #a43d47;
+}
+
+.employee-dashboard-error h3 {
+  margin: 0;
+  color: #351b21;
+}
+
+.employee-dashboard-error p {
+  font-size: 13px;
+}
+
+.employee-dashboard-error button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 17px;
+  border: none;
+  border-radius: 8px;
+  background: #641b2b;
+  color: white;
+  cursor: pointer;
+}
+
+/* HEADING */
+
+.employee-dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.employee-dashboard-eyebrow {
+  color: #9b777e;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.6px;
+}
+
+.employee-dashboard-heading h1 {
+  margin: 7px 0 5px;
+  color: #351b21;
+  font-size: 25px;
+  font-weight: 750;
+}
+
+.employee-dashboard-heading p {
+  margin: 0;
+  color: #927b7f;
+  font-size: 13px;
+}
+
+.employee-dashboard-date {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid #e9dccb;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #641b2b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* WELCOME CARD */
+
+.employee-welcome-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 180px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #641b2b, #873d4d);
+  color: #ffffff;
+}
+
+.employee-welcome-content {
+  position: relative;
+  z-index: 2;
+}
+
+.employee-welcome-content > span {
+  color: #f2d6d7;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+}
+
+.employee-welcome-content h2 {
+  margin: 11px 0 7px;
+  font-size: 28px;
+  font-weight: 750;
+}
+
+.employee-welcome-content p {
+  margin: 0;
+  color: #f2dfe0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.employee-welcome-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  padding: 7px 11px;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 7px;
+  background: rgba(255,255,255,0.1);
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.employee-role-dot {
+  opacity: 0.6;
+}
+
+.employee-welcome-decoration {
+  position: absolute;
+  right: 50px;
+  display: grid;
+  place-items: center;
+  width: 145px;
+  height: 145px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50%;
+  color: rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.06);
+}
+
+.employee-welcome-decoration::before {
+  position: absolute;
+  inset: -20px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 50%;
+  content: "";
+}
+
+/* STATS */
+
+.employee-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.employee-stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  padding: 19px 16px;
+  border: 1px solid #e9dccb;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.employee-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 11px;
+}
+
+.employee-stat-icon.appointments {
+  background: #f9e9e8;
+  color: #8b3445;
+}
+
+.employee-stat-icon.attendance {
+  background: #eaf4ed;
+  color: #347a51;
+}
+
+.employee-stat-icon.schedule {
+  background: #f2edfa;
+  color: #70549a;
+}
+
+.employee-stat-icon.payroll {
+  background: #fff2df;
+  color: #a36b22;
+}
+
+.employee-stat-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+.employee-stat-card span {
+  color: #927b7f;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.employee-stat-card h3 {
+  margin: 0;
+  color: #351b21;
+  font-size: 19px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.employee-stat-card small {
+  color: #a18d90;
+  font-size: 10px;
+}
+
+/* DASHBOARD PANELS */
+
+.employee-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 17px;
+}
+
+.employee-dashboard-panel {
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid #e9dccb;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.employee-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 19px;
+  color: #641b2b;
+}
+
+.employee-panel-heading h3 {
+  margin: 0 0 5px;
+  color: #351b21;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.employee-panel-heading p {
+  margin: 0;
+  color: #927b7f;
+  font-size: 11px;
+}
+
+.employee-panel-count {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #f7e9e7;
+  color: #641b2b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* APPOINTMENTS */
+
+.employee-appointment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.employee-appointment-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #f1e9e2;
+}
+
+.employee-appointment-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.employee-appointment-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 78px;
+  color: #641b2b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.employee-appointment-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+.employee-appointment-details strong {
+  overflow: hidden;
+  color: #351b21;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.employee-appointment-details span {
+  color: #927b7f;
+  font-size: 10px;
+}
+
+.employee-appointment-status {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #f3eee8;
+  color: #786b61;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.employee-appointment-status.completed {
+  background: #eaf4ed;
+  color: #347a51;
+}
+
+.employee-appointment-status.cancelled,
+.employee-appointment-status.no-show {
+  background: #fff0f0;
+  color: #b42335;
+}
+
+.employee-appointment-status.in-service {
+  background: #f2edfa;
+  color: #70549a;
+}
+
+/* EMPTY STATES */
+
+.employee-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 145px;
+  color: #b49da0;
+  text-align: center;
+}
+
+.employee-empty-state strong {
+  color: #624b51;
+  font-size: 12px;
+}
+
+.employee-empty-state span {
+  color: #a18d90;
+  font-size: 10px;
+}
+
+/* ATTENDANCE */
+
+.employee-attendance-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.employee-attendance-status {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #fff8ec;
+}
+
+.employee-attendance-status span,
+.employee-attendance-times span {
+  color: #927b7f;
+  font-size: 10px;
+}
+
+.employee-attendance-status strong {
+  color: #641b2b;
+  font-size: 17px;
+}
+
+.employee-attendance-times {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.employee-attendance-times > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.employee-attendance-times strong {
+  color: #351b21;
+  font-size: 14px;
+}
+
+/* SCHEDULE */
+
+.employee-working-hours {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.employee-working-hours > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #fff8ec;
+}
+
+.employee-working-hours span {
+  color: #927b7f;
+  font-size: 10px;
+}
+
+.employee-working-hours strong {
+  color: #641b2b;
+  font-size: 12px;
+}
+
+.employee-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.employee-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 2px;
+  border: 1px solid #f0e9e2;
+  border-radius: 8px;
+  color: #aa999b;
+  font-size: 9px;
+}
+
+.employee-week-day > div {
+  font-size: 12px;
+}
+
+.employee-week-day.working {
+  border-color: #ead4d5;
+  background: #fbf0ef;
+  color: #641b2b;
+}
+
+/* PAYROLL */
+
+.employee-payroll-overview {
+  display: flex;
+  flex-direction: column;
+}
+
+.employee-payroll-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: #fff8ec;
+}
+
+.employee-payroll-main span {
+  color: #927b7f;
+  font-size: 10px;
+}
+
+.employee-payroll-main strong {
+  color: #641b2b;
+  font-size: 23px;
+}
+
+.employee-payroll-row,
+.employee-payroll-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f1e9e2;
+  font-size: 11px;
+}
+
+.employee-payroll-row span,
+.employee-payroll-footer span {
+  color: #927b7f;
+}
+
+.employee-payroll-row strong,
+.employee-payroll-footer strong {
+  color: #49343a;
+}
+
+.employee-payroll-footer {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.employee-payroll-footer strong {
+  color: #347a51;
+}
+
+/* REFRESH */
+
+.employee-dashboard-refresh {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.employee-dashboard-refresh button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #641b2b;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.employee-dashboard-refresh button:hover {
+  background: #fff1e8;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .employee-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .employee-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-welcome-decoration {
+    right: 20px;
+    width: 110px;
+    height: 110px;
+  }
+}
+
+@media (max-width: 520px) {
+  .employee-dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .employee-dashboard-heading h1 {
+    font-size: 22px;
+  }
+
+  .employee-dashboard-date {
+    font-size: 10px;
+  }
+
+  .employee-welcome-card {
+    min-height: 165px;
+    padding: 23px 19px;
+  }
+
+  .employee-welcome-content h2 {
+    font-size: 23px;
+  }
+
+  .employee-welcome-content p {
+    max-width: 240px;
+    font-size: 11px;
+  }
+
+  .employee-welcome-decoration {
+    right: -35px;
+    opacity: 0.55;
+  }
+
+  .employee-stat-grid {
+    gap: 10px;
+  }
+
+  .employee-stat-card {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+
+  .employee-stat-card h3 {
+    font-size: 16px;
+  }
+
+  .employee-dashboard-panel {
+    padding: 16px;
+  }
+
+  .employee-appointment-item {
+    flex-wrap: wrap;
+  }
+
+  .employee-appointment-status {
+    margin-left: auto;
+  }
+}

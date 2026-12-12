@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const api = axios.create({
@@ -7,5 +8,20 @@ const api = axios.create({
   },
   withCredentials: true,
 });
+
+api.interceptors.request.use(
+  (config) => {
+    const activeBusinessId = localStorage.getItem(
+      "salon_active_business"
+    );
+
+    if (activeBusinessId) {
+      config.headers["X-Business-Id"] = activeBusinessId;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 export default api;

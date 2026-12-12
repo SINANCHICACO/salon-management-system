@@ -1,13 +1,24 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  getOffers,
+  createOffer,
+  updateOffer,
+  updateOfferStatus,
+  deleteOffer,
+} from "../../services/offerService";
+import {
+  getCampaigns,
+  createCampaign,
+  updateCampaign,
+  updateCampaignStatus,
+  deleteCampaign,
+} from "../../services/campaignService";
 import {
   Plus,
   Search,
   Megaphone,
   TicketPercent,
-  Users,
   TrendingUp,
-  CalendarDays,
   Pencil,
   Trash2,
   X,
@@ -20,125 +31,12 @@ import {
 import "./Marketing.css";
 
 const today = new Date().toLocaleDateString("en-CA");
-const currentMonth = today.slice(0, 7);
 
 const addDays = (date, days) => {
   const result = new Date(`${date}T00:00:00`);
   result.setDate(result.getDate() + days);
   return result.toLocaleDateString("en-CA");
 };
-
-const INITIAL_OFFERS = [
-  {
-    id: 1,
-    name: "Welcome Offer",
-    code: "WELCOME10",
-    type: "Percentage",
-    discount: 10,
-    minPurchase: 500,
-    maxDiscount: 300,
-    startDate: addDays(today, -30),
-    endDate: addDays(today, 30),
-    usageLimit: 100,
-    usageCount: 42,
-    customerType: "New Customers",
-    description: "A welcome discount for first-time customers.",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Weekend Special",
-    code: "WEEKEND15",
-    type: "Percentage",
-    discount: 15,
-    minPurchase: 1000,
-    maxDiscount: 500,
-    startDate: addDays(today, -15),
-    endDate: addDays(today, 15),
-    usageLimit: 50,
-    usageCount: 28,
-    customerType: "All Customers",
-    description: "Special savings on weekend appointments.",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Flat 200 Off",
-    code: "FLAT200",
-    type: "Fixed Amount",
-    discount: 200,
-    minPurchase: 1500,
-    maxDiscount: 200,
-    startDate: addDays(today, -60),
-    endDate: addDays(today, -10),
-    usageLimit: 75,
-    usageCount: 61,
-    customerType: "All Customers",
-    description: "Flat discount on qualifying bills.",
-    status: "Inactive",
-  },
-  {
-    id: 4,
-    name: "VIP Appreciation",
-    code: "VIP20",
-    type: "Percentage",
-    discount: 20,
-    minPurchase: 2000,
-    maxDiscount: 1000,
-    startDate: addDays(today, -5),
-    endDate: addDays(today, 60),
-    usageLimit: 30,
-    usageCount: 8,
-    customerType: "VIP Customers",
-    description: "An exclusive offer for VIP customers.",
-    status: "Active",
-  },
-];
-
-const INITIAL_CAMPAIGNS = [
-  {
-    id: 1,
-    name: "November Beauty Specials",
-    channel: "WhatsApp",
-    audience: "All Customers",
-    startDate: addDays(today, -12),
-    endDate: addDays(today, 8),
-    budget: 2000,
-    sent: 240,
-    reached: 210,
-    conversions: 32,
-    status: "Active",
-    message: "Enjoy special savings on your favourite salon services.",
-  },
-  {
-    id: 2,
-    name: "New Customer Welcome",
-    channel: "SMS",
-    audience: "New Customers",
-    startDate: addDays(today, -35),
-    endDate: addDays(today, -5),
-    budget: 1000,
-    sent: 120,
-    reached: 112,
-    conversions: 18,
-    status: "Completed",
-    message: "Welcome to our salon. Enjoy your first visit with us.",
-  },
-  {
-    id: 3,
-    name: "Festive Hair Makeover",
-    channel: "Email",
-    audience: "All Customers",
-    startDate: addDays(today, 5),
-    endDate: addDays(today, 25),
-    budget: 3500,
-    sent: 0,
-    reached: 0,
-    conversions: 0,
-    status: "Scheduled",
-    message: "Get ready for the festive season with a fresh new look.",
-  },
-];
 
 const EMPTY_OFFER = {
   name: "",
@@ -176,11 +74,14 @@ const formatCurrency = (value) =>
 
 const formatDate = (date) =>
   date
-    ? new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
+    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString(
+        "en-IN",
+        {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }
+      )
     : "—";
 
 const normalizeCode = (code) =>
@@ -189,11 +90,14 @@ const normalizeCode = (code) =>
 function getOfferStatus(offer) {
   if (offer.status === "Inactive") return "Inactive";
   if (offer.status === "Cancelled") return "Cancelled";
+
   if (offer.usageLimit > 0 && offer.usageCount >= offer.usageLimit) {
     return "Limit Reached";
   }
+
   if (offer.startDate > today) return "Scheduled";
   if (offer.endDate < today) return "Expired";
+
   return "Active";
 }
 
@@ -202,7 +106,8 @@ function getCampaignStatus(campaign) {
   if (campaign.startDate > today) return "Scheduled";
   if (campaign.endDate < today) return "Completed";
   if (campaign.status === "Paused") return "Paused";
-  return "Active";
+
+  return campaign.status || "Scheduled";
 }
 
 function exportCSV(rows, type) {
@@ -249,7 +154,7 @@ function exportCSV(rows, type) {
           item.usageLimit,
           item.usageCount,
           item.customerType,
-          getOfferStatus(item),
+          item.displayStatus,
         ]
       : [
           item.name,
@@ -261,7 +166,7 @@ function exportCSV(rows, type) {
           item.sent,
           item.reached,
           item.conversions,
-          getCampaignStatus(item),
+          item.displayStatus,
         ]
   );
 
@@ -278,16 +183,27 @@ function exportCSV(rows, type) {
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
+
   link.href = url;
   link.download = `salon-${type}-${today}.csv`;
   link.click();
+
   URL.revokeObjectURL(url);
 }
 
 export default function Marketing() {
   const [activeTab, setActiveTab] = useState("offers");
-  const [offers, setOffers] = useState(INITIAL_OFFERS);
-  const [campaigns, setCampaigns] = useState(INITIAL_CAMPAIGNS);
+
+  const [offers, setOffers] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+
+  const [offersLoading, setOffersLoading] = useState(true);
+  const [campaignsLoading, setCampaignsLoading] = useState(false);
+
+  const [offersError, setOffersError] = useState("");
+  const [campaignsError, setCampaignsError] = useState("");
+
+  const [saving, setSaving] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -297,6 +213,78 @@ export default function Marketing() {
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
+
+  // Normalize API date values for date inputs and comparisons.
+  const normalizeRecord = (item) => ({
+    ...item,
+    id: item._id || item.id,
+    startDate: String(item.startDate || "").slice(0, 10),
+    endDate: String(item.endDate || "").slice(0, 10),
+  });
+
+  // Load offers
+  const loadOffers = async () => {
+    try {
+      setOffersError("");
+
+      const response = await getOffers();
+
+      const records = Array.isArray(response)
+        ? response
+        : response?.offers || response?.data || response?.results || [];
+
+      setOffers(
+        records.map((offer) => ({
+          ...normalizeRecord(offer),
+          discount: Number(offer.discount || 0),
+          minPurchase: Number(offer.minPurchase || 0),
+          maxDiscount: Number(offer.maxDiscount || 0),
+          usageLimit: Number(offer.usageLimit || 0),
+          usageCount: Number(offer.usageCount || 0),
+        }))
+      );
+    } catch (error) {
+      setOffersError(
+        error.response?.data?.message || "Unable to load offers."
+      );
+    } finally {
+      setOffersLoading(false);
+    }
+  };
+
+  // Load campaigns
+  const loadCampaigns = async () => {
+    try {
+      setCampaignsError("");
+
+      const response = await getCampaigns();
+
+      const records = Array.isArray(response)
+        ? response
+        : response?.campaigns || response?.data || response?.results || [];
+
+      setCampaigns(
+        records.map((campaign) => ({
+          ...normalizeRecord(campaign),
+          budget: Number(campaign.budget || 0),
+          sent: Number(campaign.sent || 0),
+          reached: Number(campaign.reached || 0),
+          conversions: Number(campaign.conversions || 0),
+        }))
+      );
+    } catch (error) {
+      setCampaignsError(
+        error.response?.data?.message || "Unable to load campaigns."
+      );
+    } finally {
+      setCampaignsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOffers();
+    loadCampaigns();
+  }, []);
 
   const currentOffers = useMemo(
     () =>
@@ -415,7 +403,8 @@ export default function Marketing() {
     setFormError("");
   };
 
-  const handleSave = (event) => {
+  // Save offer or campaign
+  const handleSave = async (event) => {
     event.preventDefault();
 
     if (modalType === "offer") {
@@ -437,17 +426,6 @@ export default function Marketing() {
         return;
       }
 
-      const duplicateCode = offers.some(
-        (offer) =>
-          offer.code.toUpperCase() === code &&
-          offer.id !== editingItem?.id
-      );
-
-      if (duplicateCode) {
-        setFormError("This promo code already exists.");
-        return;
-      }
-
       if (!Number.isFinite(discount) || discount <= 0) {
         setFormError("Enter a valid discount greater than zero.");
         return;
@@ -466,42 +444,57 @@ export default function Marketing() {
         !Number.isInteger(usageLimit) ||
         usageLimit < 0
       ) {
-        setFormError("Check the minimum purchase, maximum discount and usage limit.");
+        setFormError(
+          "Check the minimum purchase, maximum discount and usage limit."
+        );
         return;
       }
 
-      if (!form.startDate || !form.endDate || form.endDate < form.startDate) {
+      if (
+        !form.startDate ||
+        !form.endDate ||
+        form.endDate < form.startDate
+      ) {
         setFormError("The end date must be on or after the start date.");
         return;
       }
 
       const item = {
-        ...form,
         name: form.name.trim(),
         code,
+        type: form.type,
         discount,
         minPurchase,
-        maxDiscount,
+        maxDiscount: form.type === "Percentage" ? maxDiscount : 0,
+        startDate: form.startDate,
+        endDate: form.endDate,
         usageLimit,
-        description: form.description.trim(),
+        customerType: form.customerType,
+        description: (form.description || "").trim(),
+        status: form.status,
       };
 
-      if (editingItem) {
-        setOffers((previous) =>
-          previous.map((offer) =>
-            offer.id === editingItem.id ? { ...offer, ...item } : offer
-          )
+      try {
+        setSaving(true);
+        setFormError("");
+
+        if (editingItem) {
+          await updateOffer(editingItem.id, item);
+        } else {
+          await createOffer(item);
+        }
+
+        await loadOffers();
+        closeModal();
+      } catch (error) {
+        setFormError(
+          error.response?.data?.message || "Unable to save offer."
         );
-      } else {
-        setOffers((previous) => [
-          {
-            ...item,
-            id: Date.now(),
-            usageCount: 0,
-          },
-          ...previous,
-        ]);
+      } finally {
+        setSaving(false);
       }
+
+      return;
     }
 
     if (modalType === "campaign") {
@@ -518,7 +511,11 @@ export default function Marketing() {
         return;
       }
 
-      if (!form.startDate || !form.endDate || form.endDate < form.startDate) {
+      if (
+        !form.startDate ||
+        !form.endDate ||
+        form.endDate < form.startDate
+      ) {
         setFormError("The end date must be on or after the start date.");
         return;
       }
@@ -534,68 +531,92 @@ export default function Marketing() {
       }
 
       const item = {
-        ...form,
         name: form.name.trim(),
-        message: form.message.trim(),
+        channel: form.channel,
+        audience: form.audience,
+        startDate: form.startDate,
+        endDate: form.endDate,
         budget,
         sent,
+        message: form.message.trim(),
+        status: form.status,
       };
 
-      if (editingItem) {
-        setCampaigns((previous) =>
-          previous.map((campaign) =>
-            campaign.id === editingItem.id
-              ? { ...campaign, ...item }
-              : campaign
-          )
+      try {
+        setSaving(true);
+        setFormError("");
+
+        if (editingItem) {
+          await updateCampaign(editingItem.id, item);
+        } else {
+          await createCampaign(item);
+        }
+
+        await loadCampaigns();
+        closeModal();
+      } catch (error) {
+        setFormError(
+          error.response?.data?.message || "Unable to save campaign."
         );
-      } else {
-        setCampaigns((previous) => [
-          {
-            ...item,
-            id: Date.now(),
-            reached: 0,
-            conversions: 0,
-          },
-          ...previous,
-        ]);
+      } finally {
+        setSaving(false);
       }
     }
-
-    closeModal();
   };
 
-  const changeOfferStatus = (id, status) => {
-    setOffers((previous) =>
-      previous.map((offer) =>
-        offer.id === id ? { ...offer, status } : offer
-      )
-    );
+  // Change offer status
+  const changeOfferStatus = async (id, status) => {
+    try {
+      setOffersError("");
+      await updateOfferStatus(id, status);
+      await loadOffers();
+    } catch (error) {
+      setOffersError(
+        error.response?.data?.message || "Unable to update offer status."
+      );
+    }
   };
 
-  const changeCampaignStatus = (id, status) => {
-    setCampaigns((previous) =>
-      previous.map((campaign) =>
-        campaign.id === id ? { ...campaign, status } : campaign
-      )
-    );
+  // Change campaign status
+  const changeCampaignStatus = async (id, status) => {
+    try {
+      setCampaignsError("");
+      await updateCampaignStatus(id, status);
+      await loadCampaigns();
+    } catch (error) {
+      setCampaignsError(
+        error.response?.data?.message ||
+          "Unable to update campaign status."
+      );
+    }
   };
 
-  const deleteItem = (type, id) => {
+  // Delete offer or campaign
+  const deleteItem = async (type, id) => {
     const confirmed = window.confirm(
       `Delete this ${type === "offer" ? "offer" : "campaign"}?`
     );
 
     if (!confirmed) return;
 
-    if (type === "offer") {
-      setOffers((previous) =>
-        previous.filter((offer) => offer.id !== id)
-      );
-    } else {
-      setCampaigns((previous) =>
-        previous.filter((campaign) => campaign.id !== id)
-      );
+    try {
+      if (type === "offer") {
+        await deleteOffer(id);
+        await loadOffers();
+      } else {
+        await deleteCampaign(id);
+        await loadCampaigns();
+      }
+    } catch (error) {
+      if (type === "offer") {
+        setOffersError(
+          error.response?.data?.message || "Unable to delete offer."
+        );
+      } else {
+        setCampaignsError(
+          error.response?.data?.message || "Unable to delete campaign."
+        );
+      }
     }
   };
 
@@ -619,12 +640,19 @@ export default function Marketing() {
         : "Create New Campaign";
 
   return (
-    <div className="marketing-page">
-      <div className="marketing-header">
+  <div className="marketing-page">
+    <div className="page-breadcrumb">
+      <span>Customer Growth</span>
+      <span className="breadcrumb-separator">/</span>
+      <strong>Marketing & Offers</strong>
+    </div>
+
+    <div className="marketing-header">
         <div>
-          <span className="marketing-eyebrow">GROW YOUR SALON</span>
           <h1>Marketing & Offers</h1>
-          <p>Create promotions, engage customers and track campaign results.</p>
+          <p>
+            Create promotions, engage customers and track campaign results.
+          </p>
         </div>
 
         <button
@@ -731,6 +759,7 @@ export default function Marketing() {
             aria-label="Filter by status"
           >
             <option value="All">All Statuses</option>
+
             {activeTab === "offers" ? (
               <>
                 <option value="Active">Active</option>
@@ -767,276 +796,310 @@ export default function Marketing() {
         </div>
 
         {activeTab === "offers" ? (
-          <div className="marketing-table-wrap">
-            <table className="marketing-table">
-              <thead>
-                <tr>
-                  <th>Offer</th>
-                  <th>Promo Code</th>
-                  <th>Discount</th>
-                  <th>Minimum Bill</th>
-                  <th>Validity</th>
-                  <th>Usage</th>
-                  <th>Audience</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <>
+            {offersError && (
+              <div className="marketing-form-error">{offersError}</div>
+            )}
 
-              <tbody>
-                {filteredOffers.length ? (
-                  filteredOffers.map((offer) => (
-                    <tr key={offer.id}>
-                      <td>
-                        <div className="marketing-name-cell">
-                          <strong>{offer.name}</strong>
-                          <span>{offer.description}</span>
-                        </div>
-                      </td>
+            {offersLoading ? (
+              <div className="marketing-empty">Loading offers...</div>
+            ) : (
+              <div className="marketing-table-wrap">
+                <table className="marketing-table">
+                  <thead>
+                    <tr>
+                      <th>Offer</th>
+                      <th>Promo Code</th>
+                      <th>Discount</th>
+                      <th>Minimum Bill</th>
+                      <th>Validity</th>
+                      <th>Usage</th>
+                      <th>Audience</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
 
-                      <td>
-                        <button
-                          type="button"
-                          className="marketing-code"
-                          onClick={() => copyCode(offer.code)}
-                          title="Copy promo code"
-                        >
-                          <Tag size={13} />
-                          {offer.code}
-                          {copiedCode === offer.code ? (
-                            <Check size={13} />
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </td>
-
-                      <td className="marketing-discount">
-                        {offer.type === "Percentage"
-                          ? `${offer.discount}%`
-                          : formatCurrency(offer.discount)}
-                        {offer.type === "Percentage" && offer.maxDiscount > 0 && (
-                          <small>
-                            Max {formatCurrency(offer.maxDiscount)}
-                          </small>
-                        )}
-                      </td>
-
-                      <td>{formatCurrency(offer.minPurchase)}</td>
-
-                      <td>
-                        <div className="marketing-validity">
-                          <span>{formatDate(offer.startDate)}</span>
-                          <span>to {formatDate(offer.endDate)}</span>
-                        </div>
-                      </td>
-
-                      <td>
-                        <div className="marketing-usage">
-                          <strong>
-                            {offer.usageCount} /{" "}
-                            {offer.usageLimit || "Unlimited"}
-                          </strong>
-                          {offer.usageLimit > 0 && (
-                            <div className="marketing-progress">
-                              <span
-                                style={{
-                                  width: `${Math.min(
-                                    100,
-                                    (offer.usageCount / offer.usageLimit) * 100
-                                  )}%`,
-                                }}
-                              />
+                  <tbody>
+                    {filteredOffers.length ? (
+                      filteredOffers.map((offer) => (
+                        <tr key={offer.id}>
+                          <td>
+                            <div className="marketing-name-cell">
+                              <strong>{offer.name}</strong>
+                              <span>{offer.description}</span>
                             </div>
-                          )}
-                        </div>
-                      </td>
+                          </td>
 
-                      <td>{offer.customerType}</td>
-
-                      <td>
-                        <span
-                          className={`marketing-status ${offer.displayStatus
-                            .toLowerCase()
-                            .replace(/\s+/g, "-")}`}
-                        >
-                          {offer.displayStatus}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="marketing-row-actions">
-                          <button
-                            type="button"
-                            title="Edit offer"
-                            onClick={() => openModal("offer", offer)}
-                          >
-                            <Pencil size={15} />
-                          </button>
-
-                          {offer.status !== "Inactive" ? (
+                          <td>
                             <button
                               type="button"
-                              title="Deactivate offer"
-                              onClick={() =>
-                                changeOfferStatus(offer.id, "Inactive")
-                              }
+                              className="marketing-code"
+                              onClick={() => copyCode(offer.code)}
+                              title="Copy promo code"
                             >
-                              <X size={15} />
+                              <Tag size={13} />
+                              {offer.code}
+                              {copiedCode === offer.code ? (
+                                <Check size={13} />
+                              ) : (
+                                <Copy size={12} />
+                              )}
                             </button>
-                          ) : (
-                            <button
-                              type="button"
-                              title="Activate offer"
-                              onClick={() =>
-                                changeOfferStatus(offer.id, "Active")
-                              }
-                            >
-                              <Check size={15} />
-                            </button>
-                          )}
+                          </td>
 
-                          <button
-                            type="button"
-                            className="delete"
-                            title="Delete offer"
-                            onClick={() => deleteItem("offer", offer.id)}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="9">
-                      <div className="marketing-empty">
-                        No offers found. Create an offer to get started.
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                          <td className="marketing-discount">
+                            {offer.type === "Percentage"
+                              ? `${offer.discount}%`
+                              : formatCurrency(offer.discount)}
+
+                            {offer.type === "Percentage" &&
+                              offer.maxDiscount > 0 && (
+                                <small>
+                                  Max {formatCurrency(offer.maxDiscount)}
+                                </small>
+                              )}
+                          </td>
+
+                          <td>{formatCurrency(offer.minPurchase)}</td>
+
+                          <td>
+                            <div className="marketing-validity">
+                              <span>{formatDate(offer.startDate)}</span>
+                              <span>to {formatDate(offer.endDate)}</span>
+                            </div>
+                          </td>
+
+                          <td>
+                            <div className="marketing-usage">
+                              <strong>
+                                {offer.usageCount} /{" "}
+                                {offer.usageLimit || "Unlimited"}
+                              </strong>
+
+                              {offer.usageLimit > 0 && (
+                                <div className="marketing-progress">
+                                  <span
+                                    style={{
+                                      width: `${Math.min(
+                                        100,
+                                        (offer.usageCount / offer.usageLimit) *
+                                          100
+                                      )}%`,
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          <td>{offer.customerType}</td>
+
+                          <td>
+                            <span
+                              className={`marketing-status ${offer.displayStatus
+                                .toLowerCase()
+                                .replace(/\s+/g, "-")}`}
+                            >
+                              {offer.displayStatus}
+                            </span>
+                          </td>
+
+                          <td>
+                            <div className="marketing-row-actions">
+                              <button
+                                type="button"
+                                title="Edit offer"
+                                onClick={() => openModal("offer", offer)}
+                              >
+                                <Pencil size={15} />
+                              </button>
+
+                              {offer.status !== "Inactive" ? (
+                                <button
+                                  type="button"
+                                  title="Deactivate offer"
+                                  onClick={() =>
+                                    changeOfferStatus(offer.id, "Inactive")
+                                  }
+                                >
+                                  <X size={15} />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  title="Activate offer"
+                                  onClick={() =>
+                                    changeOfferStatus(offer.id, "Active")
+                                  }
+                                >
+                                  <Check size={15} />
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                className="delete"
+                                title="Delete offer"
+                                onClick={() => deleteItem("offer", offer.id)}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="9">
+                          <div className="marketing-empty">
+                            No offers found. Create an offer to get started.
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="marketing-table-wrap">
-            <table className="marketing-table">
-              <thead>
-                <tr>
-                  <th>Campaign</th>
-                  <th>Channel</th>
-                  <th>Audience</th>
-                  <th>Schedule</th>
-                  <th>Budget</th>
-                  <th>Sent</th>
-                  <th>Reached</th>
-                  <th>Conversions</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <>
+            {campaignsError && (
+              <div className="marketing-form-error">{campaignsError}</div>
+            )}
 
-              <tbody>
-                {filteredCampaigns.length ? (
-                  filteredCampaigns.map((campaign) => (
-                    <tr key={campaign.id}>
-                      <td>
-                        <div className="marketing-name-cell">
-                          <strong>{campaign.name}</strong>
-                          <span>{campaign.message}</span>
-                        </div>
-                      </td>
-
-                      <td>
-                        <span className="marketing-channel">
-                          {campaign.channel}
-                        </span>
-                      </td>
-
-                      <td>{campaign.audience}</td>
-
-                      <td>
-                        <div className="marketing-validity">
-                          <span>{formatDate(campaign.startDate)}</span>
-                          <span>to {formatDate(campaign.endDate)}</span>
-                        </div>
-                      </td>
-
-                      <td>{formatCurrency(campaign.budget)}</td>
-                      <td>{campaign.sent}</td>
-                      <td>{campaign.reached}</td>
-                      <td className="marketing-conversions">
-                        {campaign.conversions}
-                      </td>
-
-                      <td>
-                        <span
-                          className={`marketing-status ${campaign.displayStatus.toLowerCase()}`}
-                        >
-                          {campaign.displayStatus}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="marketing-row-actions">
-                          <button
-                            type="button"
-                            title="Edit campaign"
-                            onClick={() => openModal("campaign", campaign)}
-                          >
-                            <Pencil size={15} />
-                          </button>
-
-                          {campaign.status === "Paused" ? (
-                            <button
-                              type="button"
-                              title="Resume campaign"
-                              onClick={() =>
-                                changeCampaignStatus(campaign.id, "Active")
-                              }
-                            >
-                              <Check size={15} />
-                            </button>
-                          ) : campaign.status === "Active" ? (
-                            <button
-                              type="button"
-                              title="Pause campaign"
-                              onClick={() =>
-                                changeCampaignStatus(campaign.id, "Paused")
-                              }
-                            >
-                              <X size={15} />
-                            </button>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            className="delete"
-                            title="Delete campaign"
-                            onClick={() =>
-                              deleteItem("campaign", campaign.id)
-                            }
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
+            {campaignsLoading ? (
+              <div className="marketing-empty">Loading campaigns...</div>
+            ) : (
+              <div className="marketing-table-wrap">
+                <table className="marketing-table">
+                  <thead>
+                    <tr>
+                      <th>Campaign</th>
+                      <th>Channel</th>
+                      <th>Audience</th>
+                      <th>Schedule</th>
+                      <th>Budget</th>
+                      <th>Sent</th>
+                      <th>Reached</th>
+                      <th>Conversions</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="10">
-                      <div className="marketing-empty">
-                        No campaigns found. Create a campaign to get started.
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+
+                  <tbody>
+                    {filteredCampaigns.length ? (
+                      filteredCampaigns.map((campaign) => (
+                        <tr key={campaign.id}>
+                          <td>
+                            <div className="marketing-name-cell">
+                              <strong>{campaign.name}</strong>
+                              <span>{campaign.message}</span>
+                            </div>
+                          </td>
+
+                          <td>
+                            <span className="marketing-channel">
+                              {campaign.channel}
+                            </span>
+                          </td>
+
+                          <td>{campaign.audience}</td>
+
+                          <td>
+                            <div className="marketing-validity">
+                              <span>{formatDate(campaign.startDate)}</span>
+                              <span>to {formatDate(campaign.endDate)}</span>
+                            </div>
+                          </td>
+
+                          <td>{formatCurrency(campaign.budget)}</td>
+                          <td>{campaign.sent}</td>
+                          <td>{campaign.reached}</td>
+
+                          <td className="marketing-conversions">
+                            {campaign.conversions}
+                          </td>
+
+                          <td>
+                            <span
+                              className={`marketing-status ${campaign.displayStatus.toLowerCase()}`}
+                            >
+                              {campaign.displayStatus}
+                            </span>
+                          </td>
+
+                          <td>
+                            <div className="marketing-row-actions">
+                              <button
+                                type="button"
+                                title="Edit campaign"
+                                onClick={() =>
+                                  openModal("campaign", campaign)
+                                }
+                              >
+                                <Pencil size={15} />
+                              </button>
+
+                              {campaign.status === "Paused" ? (
+                                <button
+                                  type="button"
+                                  title="Resume campaign"
+                                  onClick={() =>
+                                    changeCampaignStatus(
+                                      campaign.id,
+                                      "Active"
+                                    )
+                                  }
+                                >
+                                  <Check size={15} />
+                                </button>
+                              ) : campaign.status === "Active" ? (
+                                <button
+                                  type="button"
+                                  title="Pause campaign"
+                                  onClick={() =>
+                                    changeCampaignStatus(
+                                      campaign.id,
+                                      "Paused"
+                                    )
+                                  }
+                                >
+                                  <X size={15} />
+                                </button>
+                              ) : null}
+
+                              <button
+                                type="button"
+                                className="delete"
+                                title="Delete campaign"
+                                onClick={() =>
+                                  deleteItem("campaign", campaign.id)
+                                }
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="10">
+                          <div className="marketing-empty">
+                            No campaigns found. Create a campaign to get
+                            started.
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
 
         <div className="marketing-table-footer">
@@ -1061,7 +1124,9 @@ export default function Marketing() {
           >
             <div className="marketing-modal-header">
               <div>
-                <span className="marketing-eyebrow">MARKETING MANAGEMENT</span>
+                <span className="marketing-eyebrow">
+                  MARKETING MANAGEMENT
+                </span>
                 <h2 id="marketing-modal-title">{modalTitle}</h2>
                 <p>Complete the details below.</p>
               </div>
@@ -1368,12 +1433,21 @@ export default function Marketing() {
                   type="button"
                   className="marketing-cancel-btn"
                   onClick={closeModal}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
 
-                <button type="submit" className="marketing-primary-btn">
-                  {editingItem ? "Save Changes" : "Create"}
+                <button
+                  type="submit"
+                  className="marketing-primary-btn"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingItem
+                      ? "Save Changes"
+                      : "Create"}
                 </button>
               </div>
             </form>

@@ -1,112 +1,211 @@
 
+import { useEffect, useState } from "react";
 import {
   Store,
-  Plus,
   Search,
-  Pencil,
+  Eye,
   Power,
   MapPin,
   Users,
   Building2,
+  RefreshCw,
+  X,
 } from "lucide-react";
+
+import {
+  getAllBusinesses,
+  getBusinessDetails,
+  suspendBusiness,
+  reactivateBusiness,
+} from "../../../services/adminService";
+
 import "./Salons.css";
 
 function StatusBadge({ status }) {
-  const className = String(status || "Unknown")
-    .toLowerCase()
-    .replaceAll(" ", "-");
+  const labels = {
+    active: "Active",
+    pending: "Pending",
+    rejected: "Rejected",
+    suspended: "Suspended",
+  };
+
+  const value = String(status || "unknown").toLowerCase();
+  const className = value.replaceAll(" ", "-");
 
   return (
     <span className={`salons-status ${className}`}>
-      {status || "Unknown"}
+      {labels[value] || status || "Unknown"}
     </span>
   );
 }
 
-export default function Salons({
-  data,
-  search,
-  setSearch,
-  openModal,
-  toggleStatus,
-}) {
-  const salons = data?.salons || [];
-
-  const filteredSalons = salons.filter((salon) => {
-    const searchValue = search.toLowerCase();
-
-    return [
-      salon.name,
-      salon.owner,
-      salon.email,
-      salon.phone,
-      salon.city,
-      salon.id,
-      salon.plan,
-      salon.status,
-    ].some((value) =>
-      String(value || "").toLowerCase().includes(searchValue)
-    );
+export default function Salons({ search = "", setSearch }) {
+  const [salons, setSalons] = useState([]);
+  const [counts, setCounts] = useState({
+    total: 0,
+    active: 0,
+    pending: 0,
+    rejected: 0,
+    suspended: 0,
   });
 
-  const activeCount = salons.filter(
-    (salon) => salon.status === "Active"
-  ).length;
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState("");
+  const [error, setError] = useState("");
+  const [selectedSalon, setSelectedSalon] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
-  const trialCount = salons.filter(
-    (salon) => salon.status === "Trial"
-  ).length;
+  // Load salons from the Super Admin API.
+  const loadSalons = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-  const suspendedCount = salons.filter(
-    (salon) => salon.status === "Suspended"
-  ).length;
+      const response = await getAllBusinesses({
+        search: search.trim(),
+        page: 1,
+        limit: 100,
+      });
 
-  const totalBranches = salons.reduce(
-    (total, salon) => total + Number(salon.branches || 0),
-    0
-  );
+      setSalons(response.businesses || []);
 
-  const handleCreate = () => {
-    openModal("salon", {
-      status: "Active",
-      branches: 1,
-    });
-  };
+      setCounts(
+        response.counts || {
+          total: 0,
+          active: 0,
+          pending: 0,
+          rejected: 0,
+          suspended: 0,
+        }
+      );
+    } catch (err) {
+      console.error("Load salons error:", err);
 
-  const handleEdit = (salon) => {
-    openModal("salon", salon);
-  };
-
-  const handleStatus = (salon) => {
-    const nextStatus =
-      salon.status === "Active" ? "Suspended" : "Active";
-
-    const confirmed = window.confirm(
-      `${nextStatus === "Suspended" ? "Suspend" : "Activate"} ${salon.name}?`
-    );
-
-    if (confirmed) {
-      toggleStatus("salons", salon.id, nextStatus);
+      setError(
+        err.response?.data?.message ||
+          "Unable to load registered salons."
+      );
+    } finally {
+      setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadSalons();
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Open complete business details.
+  const handleViewDetails = async (salon) => {
+    try {
+      setDetailsLoading(true);
+      setSelectedSalon({ ...salon, branchesList: [] });
+
+      const response = await getBusinessDetails(salon._id);
+
+      setSelectedSalon({
+        ...response.business,
+        branchesList: response.branches || [],
+      });
+    } catch (err) {
+      console.error("Business details error:", err);
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to load business details."
+      );
+
+      setSelectedSalon(null);
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  // Suspend or reactivate a business.
+  const handleStatus = async (salon) => {
+    const isActive = salon.status === "active";
+
+    const action = isActive ? "suspend" : "reactivate";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${
+        isActive ? "suspend" : "reactivate"
+      } ${salon.name}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(salon._id);
+
+      if (isActive) {
+        await suspendBusiness(salon._id);
+      } else {
+        await reactivateBusiness(salon._id);
+      }
+
+      await loadSalons();
+
+      if (selectedSalon?._id === salon._id) {
+        setSelectedSalon(null);
+      }
+    } catch (err) {
+      console.error("Business status update error:", err);
+
+      alert(
+        err.response?.data?.message ||
+          `Unable to ${action} this business.`
+      );
+    } finally {
+      setActionLoading("");
+    }
+  };
+
+  const totalBranches = salons.reduce(
+    (total, salon) =>
+      total + Number(salon.branchCount || 0),
+    0
+  );
 
   return (
     <div className="salons-page">
       {/* Page heading */}
       <div className="salons-page-heading">
         <div>
-          <span className="salons-eyebrow">PLATFORM MANAGEMENT</span>
+          <span className="salons-eyebrow">
+            PLATFORM MANAGEMENT
+          </span>
+
           <h2>Salon Management</h2>
+
           <p>
             Register, manage and monitor all salons using your platform.
           </p>
         </div>
 
-        <button className="salons-primary-btn" onClick={handleCreate}>
-          <Plus size={18} />
-          Add New Salon
+        <button
+          type="button"
+          className="salons-primary-btn"
+          onClick={loadSalons}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Refresh
         </button>
       </div>
+
+      {/* Error */}
+      {error && (
+        <div className="salons-error">
+          {error}
+          <button type="button" onClick={loadSalons}>
+            Try again
+          </button>
+        </div>
+      )}
 
       {/* Summary cards */}
       <div className="salons-summary-grid">
@@ -114,9 +213,10 @@ export default function Salons({
           <div className="salons-summary-icon">
             <Store size={20} />
           </div>
+
           <div>
             <span>Total Salons</span>
-            <strong>{salons.length}</strong>
+            <strong>{counts.total}</strong>
           </div>
         </div>
 
@@ -124,9 +224,10 @@ export default function Salons({
           <div className="salons-summary-icon success">
             <Users size={20} />
           </div>
+
           <div>
             <span>Active Salons</span>
-            <strong>{activeCount}</strong>
+            <strong>{counts.active}</strong>
           </div>
         </div>
 
@@ -134,9 +235,10 @@ export default function Salons({
           <div className="salons-summary-icon warning">
             <Building2 size={20} />
           </div>
+
           <div>
-            <span>Trial Salons</span>
-            <strong>{trialCount}</strong>
+            <span>Pending Salons</span>
+            <strong>{counts.pending}</strong>
           </div>
         </div>
 
@@ -144,9 +246,10 @@ export default function Salons({
           <div className="salons-summary-icon danger">
             <Power size={20} />
           </div>
+
           <div>
             <span>Suspended Salons</span>
-            <strong>{suspendedCount}</strong>
+            <strong>{counts.suspended}</strong>
           </div>
         </div>
 
@@ -154,8 +257,9 @@ export default function Salons({
           <div className="salons-summary-icon">
             <MapPin size={20} />
           </div>
+
           <div>
-            <span>Total Branches</span>
+            <span>Branches Loaded</span>
             <strong>{totalBranches}</strong>
           </div>
         </div>
@@ -166,11 +270,13 @@ export default function Salons({
         <div className="salons-panel-heading">
           <div>
             <h3>Registered Salons</h3>
-            <p>All salon businesses registered on the platform</p>
+            <p>
+              All salon businesses registered on the platform
+            </p>
           </div>
 
           <span className="salons-record-count">
-            {filteredSalons.length} records
+            {salons.length} records
           </span>
         </div>
 
@@ -178,17 +284,20 @@ export default function Salons({
         <div className="salons-toolbar">
           <div className="salons-search">
             <Search size={18} />
+
             <input
               type="text"
-              placeholder="Search by salon, owner, email, city or plan..."
+              placeholder="Search by salon, owner, email or city..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) =>
+                setSearch?.(event.target.value)
+              }
             />
 
             {search && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={() => setSearch?.("")}
                 aria-label="Clear search"
               >
                 Clear
@@ -214,109 +323,136 @@ export default function Salons({
             </thead>
 
             <tbody>
-              {filteredSalons.length > 0 ? (
-                filteredSalons.map((salon) => (
-                  <tr key={salon.id}>
-                    <td>
-                      <div className="salons-name-cell">
-                        <div className="salons-avatar">
-                          <Store size={18} />
+              {loading ? (
+                <tr>
+                  <td colSpan="8">
+                    <div className="salons-empty">
+                      Loading registered salons...
+                    </div>
+                  </td>
+                </tr>
+              ) : salons.length > 0 ? (
+                salons.map((salon) => {
+                  const owner = salon.owner || {};
+
+                  return (
+                    <tr key={salon._id}>
+                      <td>
+                        <div className="salons-name-cell">
+                          <div className="salons-avatar">
+                            <Store size={18} />
+                          </div>
+
+                          <div>
+                            <strong>{salon.name}</strong>
+                            <small>{salon._id}</small>
+                          </div>
                         </div>
-                        <div>
-                          <strong>{salon.name}</strong>
-                          <small>{salon.id}</small>
+                      </td>
+
+                      <td>
+                        <span className="salons-owner">
+                          {owner.name || "—"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="salons-contact">
+                          <span>
+                            {salon.email || owner.email || "—"}
+                          </span>
+
+                          <small>
+                            {salon.phone || owner.phone || "No phone"}
+                          </small>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td>
-                      <span className="salons-owner">
-                        {salon.owner || "—"}
-                      </span>
-                    </td>
+                      <td>
+                        <div className="salons-location">
+                          <MapPin size={14} />
+                          {salon.city || "—"}
+                        </div>
+                      </td>
 
-                    <td>
-                      <div className="salons-contact">
-                        <span>{salon.email || "—"}</span>
-                        <small>{salon.phone || "No phone"}</small>
-                      </div>
-                    </td>
+                      <td>
+                        <span className="salons-branch-count">
+                          {salon.branchCount || 0}
+                        </span>
+                      </td>
 
-                    <td>
-                      <div className="salons-location">
-                        <MapPin size={14} />
-                        {salon.city || "—"}
-                      </div>
-                    </td>
+                      <td>
+  <div className="salons-plan">
+    {salon.subscription?.plan?.name ? (
+      <>
+        <strong>{salon.subscription.plan.name}</strong>
+        
+      </>
+    ) : (
+      <span>Not assigned</span>
+    )}
+  </div>
+</td>
 
-                    <td>
-                      <span className="salons-branch-count">
-                        {salon.branches || 0}
-                      </span>
-                    </td>
+                      <td>
+                        <StatusBadge status={salon.status} />
+                      </td>
 
-                    <td>
-                      <span className="salons-plan">
-                        {salon.plan || "Not assigned"}
-                      </span>
-                    </td>
+                      <td>
+                        <div className="salons-actions">
+                          <button
+                            type="button"
+                            className="salons-action-btn edit"
+                            title="View salon details"
+                            onClick={() =>
+                              handleViewDetails(salon)
+                            }
+                          >
+                            <Eye size={16} />
+                          </button>
 
-                    <td>
-                      <StatusBadge status={salon.status} />
-                    </td>
-
-                    <td>
-                      <div className="salons-actions">
-                        <button
-                          type="button"
-                          className="salons-action-btn edit"
-                          title="Edit salon"
-                          onClick={() => handleEdit(salon)}
-                        >
-                          <Pencil size={16} />
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`salons-action-btn ${
-                            salon.status === "Active"
-                              ? "suspend"
-                              : "activate"
-                          }`}
-                          title={
-                            salon.status === "Active"
-                              ? "Suspend salon"
-                              : "Activate salon"
-                          }
-                          onClick={() => handleStatus(salon)}
-                        >
-                          <Power size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {(salon.status === "active" ||
+                            salon.status === "suspended") && (
+                            <button
+                              type="button"
+                              className={`salons-action-btn ${
+                                salon.status === "active"
+                                  ? "suspend"
+                                  : "activate"
+                              }`}
+                              title={
+                                salon.status === "active"
+                                  ? "Suspend salon"
+                                  : "Reactivate salon"
+                              }
+                              disabled={
+                                actionLoading === salon._id
+                              }
+                              onClick={() =>
+                                handleStatus(salon)
+                              }
+                            >
+                              <Power size={16} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan="8">
                     <div className="salons-empty">
                       <Store size={30} />
+
                       <strong>No salons found</strong>
+
                       <span>
                         {search
                           ? "Try another search term."
-                          : "Add your first salon to get started."}
+                          : "No businesses have been registered yet."}
                       </span>
-
-                      {!search && (
-                        <button
-                          className="salons-primary-btn"
-                          onClick={handleCreate}
-                        >
-                          <Plus size={16} />
-                          Add New Salon
-                        </button>
-                      )}
                     </div>
                   </td>
                 </tr>
@@ -325,6 +461,125 @@ export default function Salons({
           </table>
         </div>
       </section>
+
+      {/* Business details modal */}
+      {selectedSalon && (
+        <div
+          className="sa-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedSalon(null);
+            }
+          }}
+        >
+          <div className="sa-modal">
+            <div className="sa-modal-header">
+              <div>
+                <small>BUSINESS DETAILS</small>
+                <h2>{selectedSalon.name}</h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedSalon(null)}
+                aria-label="Close details"
+              >
+                <X />
+              </button>
+            </div>
+
+            {detailsLoading ? (
+              <p>Loading business details...</p>
+            ) : (
+              <div className="salons-details">
+                <p>
+                  <strong>Business ID:</strong>{" "}
+                  {selectedSalon._id}
+                </p>
+
+                <p>
+                  <strong>Owner:</strong>{" "}
+                  {selectedSalon.owner?.name || "—"}
+                </p>
+
+                <p>
+                  <strong>Owner Email:</strong>{" "}
+                  {selectedSalon.owner?.email || "—"}
+                </p>
+
+                <p>
+                  <strong>Business Email:</strong>{" "}
+                  {selectedSalon.email || "—"}
+                </p>
+
+                <p>
+                  <strong>Phone:</strong>{" "}
+                  {selectedSalon.phone || "—"}
+                </p>
+
+                <p>
+                  <strong>Business Type:</strong>{" "}
+                  {selectedSalon.businessType || "—"}
+                </p>
+
+                <p>
+                  <strong>Address:</strong>{" "}
+                  {[
+                    selectedSalon.address,
+                    selectedSalon.city,
+                    selectedSalon.state,
+                    selectedSalon.pincode,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "—"}
+                </p>
+
+                <p>
+                  <strong>Status:</strong>{" "}
+                  <StatusBadge status={selectedSalon.status} />
+                </p>
+
+                <p>
+                  <strong>Registered:</strong>{" "}
+                  {selectedSalon.createdAt
+                    ? new Date(
+                        selectedSalon.createdAt
+                      ).toLocaleDateString()
+                    : "—"}
+                </p>
+
+                {selectedSalon.rejectionReason && (
+                  <p>
+                    <strong>Rejection Reason:</strong>{" "}
+                    {selectedSalon.rejectionReason}
+                  </p>
+                )}
+
+                <div>
+                  <strong>Branches</strong>
+
+                  {selectedSalon.branchesList?.length ? (
+                    selectedSalon.branchesList.map((branch) => (
+                      <div
+                        className="salons-branch-detail"
+                        key={branch._id}
+                      >
+                        <strong>{branch.name}</strong>
+                        <span>
+                          {branch.city || "—"} ·{" "}
+                          {branch.status || "—"}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p>No branches registered.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -843,3 +843,390 @@
     font-size: 9px;
   }
 }
+
+
+/* =========================================
+   MEMBERSHIPS PAGE — LAYOUT & ALIGNMENT
+========================================= */
+
+.memberships-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 4px 26px 32px 46px;
+  color: #35121d;
+  font-family: inherit;
+}
+
+.memberships-page .page-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-height: 18px;
+  margin: 0 0 12px;
+  padding: 0;
+  color: #9a6877;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+}
+
+.memberships-page .page-breadcrumb strong {
+  color: #806d73;
+  font-weight: 400;
+}
+
+.memberships-page .breadcrumb-separator {
+  color: #c4a9ad;
+  font-weight: 400;
+}
+
+/* PAGE HEADER */
+
+.memberships-header {
+  width: 100%;
+  box-sizing: border-box;
+  align-items: flex-start;
+  margin: 0 0 25px;
+  gap: 20px;
+}
+
+.memberships-header > div:first-child {
+  min-width: 0;
+}
+
+.memberships-eyebrow {
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.memberships-header h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.memberships-header p {
+  margin: 9px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.memberships-header-actions {
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.membership-primary-btn,
+.membership-secondary-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* STATISTICS */
+
+.membership-stats-grid {
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.membership-stat-card {
+  min-height: 106px;
+  box-sizing: border-box;
+  padding: 19px;
+  gap: 14px;
+  border-radius: 14px;
+}
+
+.membership-stat-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.membership-stat-card > div:last-child {
+  gap: 7px;
+}
+
+.membership-stat-card span {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.membership-stat-card strong {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+/* ERROR MESSAGE */
+
+.memberships-page > .membership-form-error {
+  margin: 0 0 18px;
+}
+
+/* MAIN CONTENT */
+
+.membership-content-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 14px;
+}
+
+/* TABS */
+
+.membership-tabs {
+  min-height: 70px;
+  padding: 0 24px;
+  gap: 30px;
+  align-items: stretch;
+}
+
+.membership-tabs button {
+  min-height: 70px;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+/* SEARCH AND FILTER */
+
+.membership-toolbar {
+  padding: 16px 24px;
+  align-items: center;
+  gap: 12px;
+}
+
+.membership-search {
+  height: 43px;
+  padding: 0 14px;
+  border-radius: 9px;
+}
+
+.membership-search input {
+  font-size: 12px;
+}
+
+.membership-toolbar select {
+  min-width: 165px;
+  height: 43px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+/* PLAN SECTION */
+
+.membership-plan-section {
+  padding: 24px;
+}
+
+.membership-subheading {
+  margin-bottom: 20px;
+}
+
+.membership-subheading h2 {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.membership-subheading p {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.membership-plan-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.membership-plan-card {
+  padding: 19px;
+  border-radius: 13px;
+}
+
+.membership-plan-card h3 {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.membership-plan-price {
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.membership-plan-card > p {
+  font-size: 11px;
+}
+
+.membership-plan-benefit {
+  font-size: 11px;
+}
+
+.membership-plan-discount {
+  font-size: 11px;
+}
+
+/* CUSTOMER RECORDS */
+
+.membership-record-heading {
+  padding: 22px 24px;
+}
+
+.membership-table th {
+  padding: 15px 16px;
+  font-size: 10px;
+}
+
+.membership-table td {
+  padding: 15px 16px;
+  font-size: 11px;
+}
+
+.membership-table-footer {
+  padding: 14px 24px;
+  font-size: 11px;
+}
+
+/* MODALS */
+
+.membership-modal {
+  border-radius: 16px;
+}
+
+.membership-modal-header {
+  padding: 23px 25px 19px;
+}
+
+.membership-modal form {
+  padding: 22px 25px 24px;
+}
+
+/* TABLET */
+
+@media (max-width: 1100px) {
+  .memberships-page {
+    padding: 8px 24px 30px;
+  }
+
+  .membership-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .membership-plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+  .memberships-page {
+    padding: 16px 16px 26px;
+  }
+
+  .memberships-page .page-breadcrumb {
+    margin-bottom: 12px;
+  }
+
+  .memberships-header {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 20px;
+  }
+
+  .memberships-header h1 {
+    font-size: 25px;
+  }
+
+  .memberships-header-actions {
+    width: 100%;
+  }
+
+  .memberships-header-actions button {
+    flex: 1;
+  }
+
+  .membership-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .membership-stat-card {
+    min-height: 90px;
+    padding: 13px;
+    gap: 9px;
+  }
+
+  .membership-stat-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .membership-stat-card strong {
+    font-size: 18px;
+  }
+
+  .membership-tabs {
+    padding: 0 14px;
+    gap: 18px;
+  }
+
+  .membership-toolbar {
+    padding: 14px;
+  }
+
+  .membership-plan-section {
+    padding: 16px;
+  }
+
+  .membership-record-heading {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 440px) {
+  .memberships-page {
+    padding: 14px 12px 24px;
+  }
+
+  .membership-stats-grid {
+    gap: 8px;
+  }
+
+  .membership-stat-card {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .membership-stat-card strong {
+    font-size: 16px;
+  }
+
+  .membership-plan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .memberships-header-actions {
+    flex-direction: column;
+  }
+
+  .memberships-header-actions button {
+    width: 100%;
+  }
+}

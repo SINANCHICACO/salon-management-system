@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Plus,
@@ -18,77 +18,23 @@ import {
   Clock,
   UserRound,
   MoreVertical,
+  LockKeyhole,
+  Eye as EyeIcon,
+  EyeOff,
+  Percent,
+  Info,
+  UserPlus,
 } from "lucide-react";
+
 import { Link } from "react-router-dom";
 import "./Employees.css";
 
-const INITIAL_EMPLOYEES = [
-  {
-    id: 1,
-    name: "Priya Nair",
-    phone: "9876543210",
-    email: "priya@example.com",
-    role: "Senior Stylist",
-    department: "Hair",
-    branch: "Main Branch",
-    joiningDate: "2024-02-12",
-    salary: 25000,
-    employmentType: "Full Time",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Arjun Kumar",
-    phone: "9876543211",
-    email: "arjun@example.com",
-    role: "Hair Stylist",
-    department: "Hair",
-    branch: "Main Branch",
-    joiningDate: "2024-05-20",
-    salary: 20000,
-    employmentType: "Full Time",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Sneha Rao",
-    phone: "9876543212",
-    email: "sneha@example.com",
-    role: "Beauty Therapist",
-    department: "Beauty",
-    branch: "Main Branch",
-    joiningDate: "2023-11-08",
-    salary: 23000,
-    employmentType: "Full Time",
-    status: "Active",
-  },
-  {
-    id: 4,
-    name: "Rahul Menon",
-    phone: "9876543213",
-    email: "rahul@example.com",
-    role: "Receptionist",
-    department: "Front Desk",
-    branch: "Main Branch",
-    joiningDate: "2025-01-15",
-    salary: 18000,
-    employmentType: "Full Time",
-    status: "Active",
-  },
-  {
-    id: 5,
-    name: "Anjali Das",
-    phone: "9876543214",
-    email: "anjali@example.com",
-    role: "Nail Technician",
-    department: "Nails",
-    branch: "Main Branch",
-    joiningDate: "2024-08-01",
-    salary: 16000,
-    employmentType: "Part Time",
-    status: "Inactive",
-  },
-];
+import {
+  getEmployees,
+  createEmployee,
+  updateEmployee,
+  updateEmployeeStatus,
+} from "../../services/employeeService";
 
 const EMPTY_FORM = {
   name: "",
@@ -98,12 +44,25 @@ const EMPTY_FORM = {
   department: "Hair",
   branch: "Main Branch",
   joiningDate: "",
-  salary: "",
+  salaryType: "monthly",
+  fixedSalary: "",
+  commissionPercentage: "",
   employmentType: "Full Time",
   status: "Active",
+  enableLogin: false,
+  password: "",
+  confirmPassword: "",
 };
 
-const DEPARTMENTS = ["Hair", "Beauty", "Spa", "Nails", "Front Desk", "Management", "Other"];
+const DEPARTMENTS = [
+  "Hair",
+  "Beauty",
+  "Spa",
+  "Nails",
+  "Front Desk",
+  "Management",
+  "Other",
+];
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat("en-IN", {
@@ -123,8 +82,29 @@ function formatDate(date) {
   });
 }
 
+const normalizeEmployee = (employee) => ({
+  ...employee,
+  id: employee._id || employee.id,
+  name: employee.name || "",
+  phone: employee.phone || "",
+  email: employee.email || "",
+  role: employee.role || "",
+  department: employee.department || "Other",
+  branch: employee.branch || "Main Branch",
+  joiningDate: employee.joiningDate
+    ? String(employee.joiningDate).slice(0, 10)
+    : "",
+  salaryType: employee.salaryType || "monthly",
+  salary: Number(employee.salary) || 0,
+  fixedSalary: Number(employee.fixedSalary ?? employee.salary) || 0,
+  commissionPercentage: Number(employee.commissionPercentage) || 0,
+  employmentType: employee.employmentType || "Full Time",
+  status: employee.status || "Active",
+  loginEnabled: Boolean(employee.loginEnabled),
+});
+
 export default function Employees() {
-  const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
+  const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -132,24 +112,61 @@ export default function Employees() {
   const [showForm, setShowForm] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [editingId, setEditingId] = useState(null);
+
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
+  const [pageError, setPageError] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const loadEmployees = async () => {
+    try {
+      setPageError("");
+
+      const response = await getEmployees();
+      const employeeList =
+        response.employees ||
+        response.data?.employees ||
+        [];
+
+      setEmployees(employeeList.map(normalizeEmployee));
+    } catch (error) {
+      console.error("Load employees error:", error);
+      setPageError(
+        error.response?.data?.message ||
+          "Unable to load employees. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadEmployees();
+  }, []);
 
   const stats = useMemo(() => {
-    const active = employees.filter((employee) => employee.status === "Active").length;
-    const inactive = employees.length - active;
+    const active = employees.filter(
+      (employee) => employee.status === "Active"
+    ).length;
 
     return {
       total: employees.length,
       active,
-      inactive,
-      departments: new Set(employees.map((employee) => employee.department)).size,
+      inactive: employees.length - active,
+      departments: new Set(
+        employees.map((employee) => employee.department)
+      ).size,
     };
   }, [employees]);
 
   const filteredEmployees = useMemo(() => {
     return employees.filter((employee) => {
-      const searchText = search.toLowerCase();
+      const searchText = search.toLowerCase().trim();
 
       const matchesSearch =
         employee.name.toLowerCase().includes(searchText) ||
@@ -158,10 +175,12 @@ export default function Employees() {
         employee.role.toLowerCase().includes(searchText);
 
       const matchesDepartment =
-        departmentFilter === "All" || employee.department === departmentFilter;
+        departmentFilter === "All" ||
+        employee.department === departmentFilter;
 
       const matchesStatus =
-        statusFilter === "All" || employee.status === statusFilter;
+        statusFilter === "All" ||
+        employee.status === statusFilter;
 
       return matchesSearch && matchesDepartment && matchesStatus;
     });
@@ -171,21 +190,41 @@ export default function Employees() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFormError("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setShowForm(true);
   };
 
   const openEditForm = (employee) => {
     setEditingId(employee.id);
+
     setForm({
-      ...employee,
-      salary: String(employee.salary),
+      ...EMPTY_FORM,
+      name: employee.name,
+      phone: employee.phone,
+      email: employee.email,
+      role: employee.role,
+      department: employee.department,
+      branch: employee.branch,
+      joiningDate: employee.joiningDate,
+      salaryType: employee.salaryType,
+      fixedSalary: String(employee.fixedSalary || ""),
+      commissionPercentage: String(employee.commissionPercentage || ""),
+      employmentType: employee.employmentType,
+      status: employee.status,
+      enableLogin: employee.loginEnabled,
+      password: "",
+      confirmPassword: "",
     });
+
     setFormError("");
     setSelectedEmployee(null);
     setShowForm(true);
   };
 
   const closeForm = () => {
+    if (saving) return;
+
     setShowForm(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -193,101 +232,232 @@ export default function Employees() {
   };
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
 
     setForm((previous) => ({
       ...previous,
-      [name]: value,
+      [name]: type === "checkbox" ? checked : value,
     }));
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setFormError("");
+  const commissionPreview = useMemo(() => {
+    const percentage = Number(form.commissionPercentage) || 0;
+    return (1000 * percentage) / 100;
+  }, [form.commissionPercentage]);
 
+  const validateForm = () => {
     if (!form.name.trim() || !form.phone.trim() || !form.role.trim()) {
-      setFormError("Please fill in the employee name, phone number and role.");
-      return;
+      return "Please fill in the employee name, phone number and job role.";
     }
 
     if (!/^\d{10}$/.test(form.phone.trim())) {
-      setFormError("Enter a valid 10-digit mobile number.");
-      return;
+      return "Enter a valid 10-digit mobile number.";
     }
 
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setFormError("Enter a valid email address.");
-      return;
+    if (
+      !form.email.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ) {
+      return "A valid email address is required.";
     }
 
-    if (Number(form.salary) < 0 || form.salary === "") {
-      setFormError("Enter a valid salary amount.");
-      return;
+    if (!form.joiningDate) {
+      return "Please select the employee's joining date.";
+    }
+
+    if (form.salaryType === "monthly") {
+      if (
+        form.fixedSalary === "" ||
+        !Number.isFinite(Number(form.fixedSalary)) ||
+        Number(form.fixedSalary) <= 0
+      ) {
+        return "Enter a valid fixed monthly salary.";
+      }
+    }
+
+    if (form.salaryType === "percentage") {
+      const percentage = Number(form.commissionPercentage);
+
+      if (
+        form.commissionPercentage === "" ||
+        !Number.isFinite(percentage) ||
+        percentage <= 0 ||
+        percentage > 100
+      ) {
+        return "Enter a commission percentage between 1 and 100.";
+      }
+    }
+
+    if (form.enableLogin) {
+      if (editingId) {
+        if (form.password || form.confirmPassword) {
+          if (form.password.length < 8) {
+            return "Password must contain at least 8 characters.";
+          }
+
+          if (form.password !== form.confirmPassword) {
+            return "Passwords do not match.";
+          }
+        }
+      } else {
+        if (!form.password || form.password.length < 8) {
+          return "Create a password with at least 8 characters.";
+        }
+
+        if (form.password !== form.confirmPassword) {
+          return "Passwords do not match.";
+        }
+      }
     }
 
     const duplicatePhone = employees.some(
       (employee) =>
-        employee.phone === form.phone.trim() && employee.id !== editingId
+        employee.phone === form.phone.trim() &&
+        employee.id !== editingId
     );
 
     if (duplicatePhone) {
-      setFormError("An employee with this phone number already exists.");
+      return "An employee with this phone number already exists.";
+    }
+
+    return "";
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setFormError("");
+
+    const validationError = validateForm();
+
+    if (validationError) {
+      setFormError(validationError);
       return;
     }
 
     const employeeData = {
-      ...form,
       name: form.name.trim(),
       phone: form.phone.trim(),
       email: form.email.trim(),
       role: form.role.trim(),
-      salary: Number(form.salary),
+      department: form.department,
+      branch: form.branch,
+      joiningDate: form.joiningDate,
+      salaryType: form.salaryType,
+      salary:
+        form.salaryType === "monthly"
+          ? Number(form.fixedSalary)
+          : 0,
+      fixedSalary:
+        form.salaryType === "monthly"
+          ? Number(form.fixedSalary)
+          : 0,
+      commissionPercentage:
+        form.salaryType === "percentage"
+          ? Number(form.commissionPercentage)
+          : 0,
+      employmentType: form.employmentType,
+      status: form.status,
+      enableLogin: form.enableLogin,
+      ...(form.enableLogin && form.password
+        ? { password: form.password }
+        : {}),
     };
 
-    if (editingId) {
-      setEmployees((previous) =>
-        previous.map((employee) =>
-          employee.id === editingId
-            ? { ...employee, ...employeeData }
-            : employee
-        )
-      );
-    } else {
-      setEmployees((previous) => [
-        ...previous,
-        {
-          ...employeeData,
-          id: Date.now(),
-        },
-      ]);
-    }
+    try {
+      setSaving(true);
 
-    closeForm();
+      if (editingId) {
+        const existingEmployee = employees.find(
+          (employee) => employee.id === editingId
+        );
+
+        await updateEmployee(editingId, employeeData);
+
+        if (existingEmployee?.status !== form.status) {
+          await updateEmployeeStatus(editingId, form.status);
+        }
+      } else {
+        const response = await createEmployee(employeeData);
+
+        const createdEmployee =
+          response.employee ||
+          response.data?.employee;
+
+        if (createdEmployee && form.status === "Inactive") {
+          await updateEmployeeStatus(
+            createdEmployee._id || createdEmployee.id,
+            "Inactive"
+          );
+        }
+      }
+
+      await loadEmployees();
+      setShowForm(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
+      setFormError("");
+    } catch (error) {
+      console.error("Save employee error:", error);
+      setFormError(
+        error.response?.data?.message ||
+          "Unable to save employee. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleStatus = (employee) => {
-    const nextStatus = employee.status === "Active" ? "Inactive" : "Active";
+  const toggleStatus = async (employee) => {
+    const nextStatus =
+      employee.status === "Active" ? "Inactive" : "Active";
 
-    setEmployees((previous) =>
-      previous.map((item) =>
-        item.id === employee.id
-          ? { ...item, status: nextStatus }
-          : item
-      )
-    );
+    try {
+      setUpdatingStatus(employee.id);
+      setPageError("");
 
-    setSelectedEmployee((previous) =>
-      previous?.id === employee.id
-        ? { ...previous, status: nextStatus }
-        : previous
-    );
+      const response = await updateEmployeeStatus(
+        employee.id,
+        nextStatus
+      );
+
+      const updatedEmployee =
+        response.employee ||
+        response.data?.employee;
+
+      if (updatedEmployee) {
+        const normalized = normalizeEmployee(updatedEmployee);
+
+        setEmployees((previous) =>
+          previous.map((item) =>
+            item.id === employee.id ? normalized : item
+          )
+        );
+
+        setSelectedEmployee((previous) =>
+          previous?.id === employee.id ? normalized : previous
+        );
+      } else {
+        await loadEmployees();
+      }
+    } catch (error) {
+      console.error("Toggle employee status error:", error);
+      setPageError(
+        error.response?.data?.message ||
+          "Unable to update employee status."
+      );
+    } finally {
+      setUpdatingStatus(null);
+    }
   };
 
   return (
     <div className="employees-page">
       <div className="employees-heading">
         <div>
-          <span className="employees-eyebrow">TEAM MANAGEMENT</span>
+          <div className="page-breadcrumb">
+            Employees <span>/</span> Employee Management
+          </div>
+
           <h1>Employees</h1>
           <p>Manage your salon team, roles and employment details.</p>
         </div>
@@ -301,7 +471,10 @@ export default function Employees() {
             Employee Schedule
           </Link>
 
-          <button className="employee-primary-btn" onClick={openAddForm}>
+          <button
+            className="employee-primary-btn"
+            onClick={openAddForm}
+          >
             <Plus size={18} />
             Add Employee
           </button>
@@ -350,6 +523,10 @@ export default function Employees() {
         </div>
       </div>
 
+      {pageError && (
+        <div className="employee-form-error">{pageError}</div>
+      )}
+
       <div className="employees-content-card">
         <div className="employees-toolbar">
           <div className="employee-search">
@@ -367,10 +544,17 @@ export default function Employees() {
               <Filter size={16} />
               <select
                 value={departmentFilter}
-                onChange={(event) => setDepartmentFilter(event.target.value)}
+                onChange={(event) =>
+                  setDepartmentFilter(event.target.value)
+                }
               >
                 <option value="All">All Departments</option>
-                {DEPARTMENTS.map((department) => (
+                {[
+                  ...new Set([
+                    ...DEPARTMENTS,
+                    ...employees.map((employee) => employee.department),
+                  ]),
+                ].map((department) => (
                   <option key={department} value={department}>
                     {department}
                   </option>
@@ -398,95 +582,119 @@ export default function Employees() {
                 <th>ROLE / DEPARTMENT</th>
                 <th>PHONE</th>
                 <th>JOINING DATE</th>
-                <th>MONTHLY SALARY</th>
+                <th>SALARY</th>
                 <th>STATUS</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredEmployees.map((employee) => (
-                <tr key={employee.id}>
-                  <td>
-                    <div className="employee-name-cell">
-                      <div className="employee-avatar">
-                        {employee.name
-                          .split(" ")
-                          .map((part) => part[0])
-                          .slice(0, 2)
-                          .join("")
-                          .toUpperCase()}
-                      </div>
-                      <div>
-                        <strong>{employee.name}</strong>
-                        <span>{employee.email || "No email added"}</span>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td>
-                    <div className="employee-role-cell">
-                      <strong>{employee.role}</strong>
-                      <span>{employee.department}</span>
-                    </div>
-                  </td>
-
-                  <td>{employee.phone}</td>
-                  <td>{formatDate(employee.joiningDate)}</td>
-                  <td className="employee-salary">
-                    {formatCurrency(employee.salary)}
-                  </td>
-
-                  <td>
-                    <span
-                      className={`employee-status ${
-                        employee.status === "Active" ? "is-active" : "is-inactive"
-                      }`}
-                    >
-                      <span />
-                      {employee.status}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="employee-row-actions">
-                      <button
-                        title="View employee"
-                        onClick={() => setSelectedEmployee(employee)}
-                      >
-                        <Eye size={17} />
-                      </button>
-                      <button
-                        title="Edit employee"
-                        onClick={() => openEditForm(employee)}
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        title={
-                          employee.status === "Active"
-                            ? "Deactivate employee"
-                            : "Activate employee"
-                        }
-                        onClick={() => toggleStatus(employee)}
-                      >
-                        <MoreVertical size={17} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredEmployees.length === 0 && (
+              {loading ? (
                 <tr>
                   <td colSpan="7">
                     <div className="employees-empty-state">
-                      <Users size={30} />
-                      <strong>No employees found</strong>
-                      <span>Try changing your search or filters.</span>
+                      Loading employees...
                     </div>
                   </td>
                 </tr>
+              ) : (
+                <>
+                  {filteredEmployees.map((employee) => (
+                    <tr key={employee.id}>
+                      <td>
+                        <div className="employee-name-cell">
+                          <div className="employee-avatar">
+                            {employee.name
+                              .split(" ")
+                              .map((part) => part[0])
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase()}
+                          </div>
+                          <div>
+                            <strong>{employee.name}</strong>
+                            <span>
+                              {employee.email || "No email added"}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div className="employee-role-cell">
+                          <strong>{employee.role}</strong>
+                          <span>{employee.department}</span>
+                        </div>
+                      </td>
+
+                      <td>{employee.phone}</td>
+                      <td>{formatDate(employee.joiningDate)}</td>
+
+                      <td className="employee-salary">
+                        {employee.salaryType === "percentage"
+                          ? `${employee.commissionPercentage}% commission`
+                          : formatCurrency(employee.fixedSalary)}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`employee-status ${
+                            employee.status === "Active"
+                              ? "is-active"
+                              : "is-inactive"
+                          }`}
+                        >
+                          <span />
+                          {employee.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="employee-row-actions">
+                          <button
+                            title="View employee"
+                            onClick={() => setSelectedEmployee(employee)}
+                          >
+                            <Eye size={17} />
+                          </button>
+
+                          <button
+                            title="Edit employee"
+                            onClick={() => openEditForm(employee)}
+                          >
+                            <Pencil size={16} />
+                          </button>
+
+                          <button
+                            title={
+                              employee.status === "Active"
+                                ? "Deactivate employee"
+                                : "Activate employee"
+                            }
+                            onClick={() => toggleStatus(employee)}
+                            disabled={updatingStatus === employee.id}
+                          >
+                            <MoreVertical size={17} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {filteredEmployees.length === 0 && (
+                    <tr>
+                      <td colSpan="7">
+                        <div className="employees-empty-state">
+                          <Users size={30} />
+                          <strong>No employees found</strong>
+                          <span>
+                            Try changing your search or filters.
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
               )}
             </tbody>
           </table>
@@ -498,156 +706,387 @@ export default function Employees() {
         </div>
       </div>
 
+      {/* ADD / EDIT EMPLOYEE MODAL */}
       {showForm && (
-        <div className="employee-modal-overlay" onMouseDown={closeForm}>
+        <div
+          className="employee-modal-overlay employee-new-overlay"
+          onMouseDown={closeForm}
+        >
           <div
-            className="employee-modal employee-form-modal"
+            className="employee-new-modal"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className="employee-modal-header">
-              <div>
-                <span>TEAM MANAGEMENT</span>
-                <h2>{editingId ? "Edit Employee" : "Add New Employee"}</h2>
+            <div className="employee-new-header">
+              <div className="employee-new-heading-icon">
+                <UserPlus size={27} />
               </div>
-              <button onClick={closeForm} className="employee-modal-close">
-                <X size={20} />
+
+              <div className="employee-new-heading-text">
+                <h2>{editingId ? "Edit Employee" : "Add Employee"}</h2>
+                <p>
+                  Add a new employee and set their role, salary and login
+                  access.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="employee-new-close"
+                onClick={closeForm}
+                disabled={saving}
+              >
+                <X size={21} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div className="employee-form-grid">
-                <label>
-                  Employee Name *
-                  <input
-                    name="name"
-                    value={form.name}
-                    onChange={handleChange}
-                    placeholder="Enter full name"
-                  />
-                </label>
+              <div className="employee-new-form-body">
+                <div className="employee-new-grid">
+                  <label>
+                    Employee Name *
+                    <input
+                      name="name"
+                      value={form.name}
+                      onChange={handleChange}
+                      placeholder="Enter full name"
+                      required
+                    />
+                  </label>
 
-                <label>
-                  Mobile Number *
-                  <input
-                    name="phone"
-                    value={form.phone}
-                    onChange={handleChange}
-                    placeholder="10-digit mobile number"
-                    maxLength={10}
-                  />
-                </label>
+                  <label>
+                    Mobile Number *
+                    <input
+                      name="phone"
+                      value={form.phone}
+                      onChange={handleChange}
+                      placeholder="10-digit mobile number"
+                      maxLength={10}
+                      inputMode="numeric"
+                      required
+                    />
+                  </label>
 
-                <label>
-                  Email Address
-                  <input
-                    name="email"
-                    type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="employee@example.com"
-                  />
-                </label>
+                  <label>
+                    Email Address *
+                    <input
+                      name="email"
+                      type="email"
+                      value={form.email}
+                      onChange={handleChange}
+                      placeholder="employee@example.com"
+                      required
+                    />
+                  </label>
 
-                <label>
-                  Job Role *
-                  <input
-                    name="role"
-                    value={form.role}
-                    onChange={handleChange}
-                    placeholder="e.g. Senior Stylist"
-                  />
-                </label>
+                  <label>
+                    Job Role *
+                    <input
+                      name="role"
+                      value={form.role}
+                      onChange={handleChange}
+                      placeholder="e.g. Senior Stylist"
+                      required
+                    />
+                  </label>
 
-                <label>
-                  Department
-                  <select
-                    name="department"
-                    value={form.department}
-                    onChange={handleChange}
-                  >
-                    {DEPARTMENTS.map((department) => (
-                      <option key={department} value={department}>
-                        {department}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label>
+                    Department
+                    <select
+                      name="department"
+                      value={form.department}
+                      onChange={handleChange}
+                    >
+                      {DEPARTMENTS.map((department) => (
+                        <option key={department} value={department}>
+                          {department}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label>
-                  Branch
-                  <select
-                    name="branch"
-                    value={form.branch}
-                    onChange={handleChange}
-                  >
-                    <option>Main Branch</option>
-                    <option>City Branch</option>
-                    <option>North Branch</option>
-                  </select>
-                </label>
+                  <label>
+                    Branch
+                    <select
+                      name="branch"
+                      value={form.branch}
+                      onChange={handleChange}
+                    >
+                      <option>Main Branch</option>
+                      <option>City Branch</option>
+                      <option>North Branch</option>
+                    </select>
+                  </label>
 
-                <label>
-                  Joining Date
-                  <input
-                    name="joiningDate"
-                    type="date"
-                    value={form.joiningDate}
-                    onChange={handleChange}
-                  />
-                </label>
+                  <label>
+                    Joining Date *
+                    <input
+                      name="joiningDate"
+                      type="date"
+                      value={form.joiningDate}
+                      onChange={handleChange}
+                      required
+                    />
+                  </label>
 
-                <label>
-                  Monthly Salary (₹) *
-                  <input
-                    name="salary"
-                    type="number"
-                    min="0"
-                    value={form.salary}
-                    onChange={handleChange}
-                    placeholder="Enter salary"
-                  />
-                </label>
+                  <div className="employee-new-inline-fields">
+                    <label>
+                      Employment Type
+                      <select
+                        name="employmentType"
+                        value={form.employmentType}
+                        onChange={handleChange}
+                      >
+                        <option>Full Time</option>
+                        <option>Part Time</option>
+                        <option>Contract</option>
+                      </select>
+                    </label>
 
-                <label>
-                  Employment Type
-                  <select
-                    name="employmentType"
-                    value={form.employmentType}
-                    onChange={handleChange}
-                  >
-                    <option>Full Time</option>
-                    <option>Part Time</option>
-                    <option>Contract</option>
-                  </select>
-                </label>
+                    <label>
+                      Employment Status
+                      <select
+                        name="status"
+                        value={form.status}
+                        onChange={handleChange}
+                      >
+                        <option>Active</option>
+                        <option>Inactive</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
 
-                <label>
-                  Employment Status
-                  <select
-                    name="status"
-                    value={form.status}
-                    onChange={handleChange}
-                  >
-                    <option>Active</option>
-                    <option>Inactive</option>
-                  </select>
-                </label>
+                {/* SALARY TYPE */}
+                <section className="employee-salary-section">
+                  <h3>Salary Type *</h3>
+
+                  <div className="employee-salary-options">
+                    <button
+                      type="button"
+                      className={`employee-salary-option ${
+                        form.salaryType === "monthly" ? "selected" : ""
+                      }`}
+                      onClick={() =>
+                        setForm((previous) => ({
+                          ...previous,
+                          salaryType: "monthly",
+                        }))
+                      }
+                    >
+                      <CalendarDays size={23} />
+                      <span>
+                        <strong>Monthly Salary</strong>
+                        <small>Fixed amount per month</small>
+                      </span>
+                      <span className="employee-option-radio" />
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`employee-salary-option ${
+                        form.salaryType === "percentage" ? "selected" : ""
+                      }`}
+                      onClick={() =>
+                        setForm((previous) => ({
+                          ...previous,
+                          salaryType: "percentage",
+                        }))
+                      }
+                    >
+                      <Percent size={25} />
+                      <span>
+                        <strong>Percentage Salary</strong>
+                        <small>Commission on service revenue</small>
+                      </span>
+                      <span className="employee-option-radio" />
+                    </button>
+                  </div>
+
+                  <div className="employee-new-grid employee-salary-inputs">
+                    {form.salaryType === "monthly" ? (
+                      <label>
+                        Fixed Salary (₹) *
+                        <div className="employee-input-icon-wrap">
+                          <IndianRupee size={17} />
+                          <input
+                            name="fixedSalary"
+                            type="number"
+                            min="1"
+                            value={form.fixedSalary}
+                            onChange={handleChange}
+                            placeholder="Enter monthly salary"
+                            required
+                          />
+                        </div>
+                      </label>
+                    ) : (
+                      <label>
+                        Commission Percentage *
+                        <div className="employee-input-icon-wrap">
+                          <Percent size={17} />
+                          <input
+                            name="commissionPercentage"
+                            type="number"
+                            min="1"
+                            max="100"
+                            step="0.01"
+                            value={form.commissionPercentage}
+                            onChange={handleChange}
+                            placeholder="Enter percentage (e.g. 30)"
+                            required
+                          />
+                        </div>
+                      </label>
+                    )}
+                  </div>
+
+                  {form.salaryType === "percentage" && (
+                    <div className="employee-commission-info">
+                      <div className="employee-commission-explain">
+                        <Info size={21} />
+                        <div>
+                          <strong>How Percentage Salary Works?</strong>
+                          <p>
+                            The selected percentage will be automatically
+                            calculated from the employee's eligible service
+                            revenue.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="employee-commission-example">
+                        <span>Example</span>
+                        <p>
+                          Service Revenue: <strong>₹1,000</strong>
+                          <i />
+                          Percentage:{" "}
+                          <strong>
+                            {Number(form.commissionPercentage) || 0}%
+                          </strong>
+                        </p>
+                        <p>
+                          Added to Employee Revenue:{" "}
+                          <strong>{formatCurrency(commissionPreview)}</strong>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* LOGIN ACCESS */}
+                <section className="employee-login-section">
+                  <div className="employee-login-heading">
+                    <div className="employee-login-title">
+                      <LockKeyhole size={26} />
+                      <div>
+                        <strong>Login Access</strong>
+                        <p>
+                          Create a password for the employee to log in to
+                          their portal.
+                        </p>
+                      </div>
+                    </div>
+
+                    <label className="employee-login-toggle">
+                      <input
+                        type="checkbox"
+                        name="enableLogin"
+                        checked={form.enableLogin}
+                        onChange={handleChange}
+                      />
+                      <span />
+                      Enable Login for this Employee
+                    </label>
+                  </div>
+
+                  {form.enableLogin && (
+                    <div className="employee-new-grid employee-password-grid">
+                      <label>
+                        Password *
+                        <div className="employee-input-icon-wrap">
+                          <LockKeyhole size={17} />
+                          <input
+                            name="password"
+                            type={showPassword ? "text" : "password"}
+                            value={form.password}
+                            onChange={handleChange}
+                            placeholder="Create a password"
+                            minLength={8}
+                            required={!editingId}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((value) => !value)}
+                            aria-label="Toggle password visibility"
+                          >
+                            {showPassword ? (
+                              <EyeOff size={17} />
+                            ) : (
+                              <EyeIcon size={17} />
+                            )}
+                          </button>
+                        </div>
+                      </label>
+
+                      <label>
+                        Confirm Password *
+                        <div className="employee-input-icon-wrap">
+                          <LockKeyhole size={17} />
+                          <input
+                            name="confirmPassword"
+                            type={
+                              showConfirmPassword ? "text" : "password"
+                            }
+                            value={form.confirmPassword}
+                            onChange={handleChange}
+                            placeholder="Re-enter the password"
+                            minLength={8}
+                            required={!editingId}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowConfirmPassword((value) => !value)
+                            }
+                            aria-label="Toggle confirm password visibility"
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff size={17} />
+                            ) : (
+                              <EyeIcon size={17} />
+                            )}
+                          </button>
+                        </div>
+                      </label>
+                    </div>
+                  )}
+                </section>
+
+                {formError && (
+                  <div className="employee-form-error">{formError}</div>
+                )}
               </div>
 
-              {formError && (
-                <div className="employee-form-error">{formError}</div>
-              )}
-
-              <div className="employee-modal-actions">
+              <div className="employee-new-actions">
                 <button
                   type="button"
                   className="employee-secondary-btn"
                   onClick={closeForm}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="employee-primary-btn">
-                  {editingId ? "Save Changes" : "Add Employee"}
+
+                <button
+                  type="submit"
+                  className="employee-primary-btn"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Add Employee"}
                 </button>
               </div>
             </form>
@@ -655,6 +1094,7 @@ export default function Employees() {
         </div>
       )}
 
+      {/* EMPLOYEE DETAILS */}
       {selectedEmployee && (
         <div
           className="employee-modal-overlay"
@@ -669,6 +1109,7 @@ export default function Employees() {
                 <span>EMPLOYEE PROFILE</span>
                 <h2>Employee Details</h2>
               </div>
+
               <button
                 onClick={() => setSelectedEmployee(null)}
                 className="employee-modal-close"
@@ -686,6 +1127,7 @@ export default function Employees() {
                   .join("")
                   .toUpperCase()}
               </div>
+
               <div>
                 <h3>{selectedEmployee.name}</h3>
                 <p>{selectedEmployee.role}</p>
@@ -708,35 +1150,53 @@ export default function Employees() {
                 <span>Mobile Number</span>
                 <strong>{selectedEmployee.phone}</strong>
               </div>
+
               <div>
                 <Mail size={17} />
                 <span>Email Address</span>
                 <strong>{selectedEmployee.email || "Not provided"}</strong>
               </div>
+
               <div>
                 <BriefcaseBusiness size={17} />
                 <span>Department</span>
                 <strong>{selectedEmployee.department}</strong>
               </div>
+
               <div>
                 <UserRound size={17} />
                 <span>Employment Type</span>
                 <strong>{selectedEmployee.employmentType}</strong>
               </div>
+
               <div>
                 <CalendarDays size={17} />
                 <span>Joining Date</span>
                 <strong>{formatDate(selectedEmployee.joiningDate)}</strong>
               </div>
+
               <div>
                 <IndianRupee size={17} />
-                <span>Monthly Salary</span>
-                <strong>{formatCurrency(selectedEmployee.salary)}</strong>
+                <span>Salary Type</span>
+                <strong>
+                  {selectedEmployee.salaryType === "percentage"
+                    ? `${selectedEmployee.commissionPercentage}% Commission`
+                    : formatCurrency(selectedEmployee.fixedSalary)}
+                </strong>
               </div>
+
               <div>
                 <Clock size={17} />
                 <span>Branch</span>
                 <strong>{selectedEmployee.branch}</strong>
+              </div>
+
+              <div>
+                <LockKeyhole size={17} />
+                <span>Login Access</span>
+                <strong>
+                  {selectedEmployee.loginEnabled ? "Enabled" : "Disabled"}
+                </strong>
               </div>
             </div>
 
@@ -744,11 +1204,15 @@ export default function Employees() {
               <button
                 className="employee-secondary-btn"
                 onClick={() => toggleStatus(selectedEmployee)}
+                disabled={updatingStatus === selectedEmployee.id}
               >
-                {selectedEmployee.status === "Active"
-                  ? "Deactivate"
-                  : "Activate"}
+                {updatingStatus === selectedEmployee.id
+                  ? "Updating..."
+                  : selectedEmployee.status === "Active"
+                    ? "Deactivate"
+                    : "Activate"}
               </button>
+
               <button
                 className="employee-primary-btn"
                 onClick={() => openEditForm(selectedEmployee)}

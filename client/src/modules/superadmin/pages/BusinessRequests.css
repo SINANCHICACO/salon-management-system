@@ -711,3 +711,27 @@
     width: 100%;
   }
 }
+
+.br-error-message {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border: 1px solid #e7b8b8;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.br-loading-message {
+  padding: 20px;
+  color: #806d73;
+  text-align: center;
+}
+
+.br-action-btn:disabled,
+.br-primary-btn:disabled,
+.br-danger-btn:disabled,
+.br-secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

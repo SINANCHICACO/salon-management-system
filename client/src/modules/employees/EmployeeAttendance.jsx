@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Clock3,
@@ -13,70 +13,31 @@ import {
   ClipboardList,
   CalendarClock,
 } from "lucide-react";
+
+import {
+  getAttendance,
+  checkInEmployee,
+  checkOutEmployee,
+  markEmployeeAbsent,
+} from "../../services/employeeAttendanceService";
+
+import {
+  getLeaveRequests,
+  createLeaveRequest,
+  updateLeaveRequestStatus,
+} from "../../services/leaveRequestService";
+
 import "./EmployeeAttendance.css";
 
-const EMPLOYEES = [
-  { id: 1, name: "Priya Nair", role: "Senior Stylist" },
-  { id: 2, name: "Arjun Kumar", role: "Hair Stylist" },
-  { id: 3, name: "Sneha Rao", role: "Beauty Therapist" },
-  { id: 4, name: "Rahul Menon", role: "Receptionist" },
-  { id: 5, name: "Anjali Das", role: "Nail Technician" },
-];
-
+// Get today's date in local timezone
 const today = () => {
   const date = new Date();
   const offset = date.getTimezoneOffset();
-  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+
+  return new Date(date.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
 };
-
-const formatTime = (value) => value || "—";
-
-const formatDate = (value) => {
-  if (!value) return "—";
-  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
-const INITIAL_ATTENDANCE = [
-  {
-    employeeId: 1,
-    date: today(),
-    checkIn: "09:02",
-    checkOut: "",
-    status: "Present",
-  },
-  {
-    employeeId: 2,
-    date: today(),
-    checkIn: "09:25",
-    checkOut: "",
-    status: "Late",
-  },
-  {
-    employeeId: 3,
-    date: today(),
-    checkIn: "08:58",
-    checkOut: "",
-    status: "Present",
-  },
-  {
-    employeeId: 4,
-    date: today(),
-    checkIn: "",
-    checkOut: "",
-    status: "Not Marked",
-  },
-  {
-    employeeId: 5,
-    date: today(),
-    checkIn: "",
-    checkOut: "",
-    status: "Not Marked",
-  },
-];
 
 const EMPTY_LEAVE = {
   employeeId: "",
@@ -86,193 +47,351 @@ const EMPTY_LEAVE = {
   reason: "",
 };
 
+const formatTime = (value) => value || "—";
+
+const formatDate = (value) => {
+  if (!value) return "—";
+
+  const dateString =
+    typeof value === "string" ? value.slice(0, 10) : "";
+
+  const date = new Date(`${dateString}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
 function currentTime() {
   return new Date().toTimeString().slice(0, 5);
 }
 
 function getStatusClass(status) {
-  return status.toLowerCase().replaceAll(" ", "-");
+  return (status || "").toLowerCase().replaceAll(" ", "-");
 }
 
 export default function EmployeeAttendance() {
   const [selectedDate, setSelectedDate] = useState(today());
-  const [attendance, setAttendance] = useState(INITIAL_ATTENDANCE);
+
+  const [attendance, setAttendance] = useState([]);
+  const [leaveRequests, setLeaveRequests] = useState([]);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [activeTab, setActiveTab] = useState("attendance");
+
   const [showLeaveForm, setShowLeaveForm] = useState(false);
   const [leaveForm, setLeaveForm] = useState(EMPTY_LEAVE);
-  const [leaveRequests, setLeaveRequests] = useState([
-    {
-      id: 1,
-      employeeId: 5,
-      leaveType: "Casual Leave",
-      fromDate: today(),
-      toDate: today(),
-      reason: "Personal work",
-      status: "Pending",
-    },
-  ]);
 
-  const todayRecords = useMemo(() => {
-    return EMPLOYEES.map((employee) => {
-      const record = attendance.find(
-        (item) =>
-          item.employeeId === employee.id && item.date === selectedDate
+  const [loadingAttendance, setLoadingAttendance] = useState(true);
+  const [loadingLeaves, setLoadingLeaves] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
+
+  // Fetch attendance for selected date
+  const loadAttendance = async () => {
+    try {
+      setLoadingAttendance(true);
+      setPageError("");
+
+      const response = await getAttendance(selectedDate);
+      setAttendance(response.attendance || []);
+    } catch (error) {
+      console.error("Attendance loading error:", error);
+
+      setPageError(
+        error.response?.data?.message ||
+          "Unable to load attendance. Please try again."
       );
 
-      return {
-        ...employee,
-        checkIn: record?.checkIn || "",
-        checkOut: record?.checkOut || "",
-        status: record?.status || "Not Marked",
-      };
-    });
-  }, [attendance, selectedDate]);
+      setAttendance([]);
+    } finally {
+      setLoadingAttendance(false);
+    }
+  };
 
+  // Fetch leave requests
+  const loadLeaveRequests = async () => {
+    try {
+      setLoadingLeaves(true);
+
+      const response = await getLeaveRequests();
+      setLeaveRequests(response.requests || []);
+    } catch (error) {
+      console.error("Leave requests loading error:", error);
+
+      setPageError(
+        error.response?.data?.message ||
+          "Unable to load leave requests."
+      );
+
+      setLeaveRequests([]);
+    } finally {
+      setLoadingLeaves(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAttendance();
+  }, [selectedDate]);
+
+  useEffect(() => {
+    loadLeaveRequests();
+  }, []);
+
+  // Attendance statistics
   const stats = useMemo(() => {
-    const present = todayRecords.filter(
-      (item) => item.status === "Present" || item.status === "Late"
+    const present = attendance.filter(
+      (item) =>
+        item.status === "Present" || item.status === "Late"
     ).length;
 
-    const late = todayRecords.filter((item) => item.status === "Late").length;
-    const absent = todayRecords.filter((item) => item.status === "Absent").length;
-    const notMarked = todayRecords.filter(
+    const late = attendance.filter(
+      (item) => item.status === "Late"
+    ).length;
+
+    const absent = attendance.filter(
+      (item) => item.status === "Absent"
+    ).length;
+
+    const notMarked = attendance.filter(
       (item) => item.status === "Not Marked"
     ).length;
 
     return { present, late, absent, notMarked };
-  }, [todayRecords]);
+  }, [attendance]);
 
-  const filteredRecords = todayRecords.filter((employee) => {
-    const matchesSearch =
-      employee.name.toLowerCase().includes(search.toLowerCase()) ||
-      employee.role.toLowerCase().includes(search.toLowerCase());
+  // Search and status filtering
+  const filteredRecords = useMemo(() => {
+    return attendance.filter((employee) => {
+      const searchValue = search.toLowerCase();
 
-    const matchesStatus =
-      statusFilter === "All" || employee.status === statusFilter;
+      const matchesSearch =
+        employee.employee?.toLowerCase().includes(searchValue) ||
+        employee.role?.toLowerCase().includes(searchValue);
 
-    return matchesSearch && matchesStatus;
-  });
+      const matchesStatus =
+        statusFilter === "All" ||
+        employee.status === statusFilter;
 
-  const updateAttendance = (employeeId, updates) => {
-    setAttendance((previous) => {
-      const existing = previous.find(
-        (item) => item.employeeId === employeeId && item.date === selectedDate
+      return matchesSearch && matchesStatus;
+    });
+  }, [attendance, search, statusFilter]);
+
+  // Check in employee
+  const handleCheckIn = async (employee) => {
+    if (employee.checkIn || employee.status === "Absent") return;
+
+    try {
+      setSaving(true);
+
+      await checkInEmployee({
+        employeeId: employee.employeeId,
+        date: selectedDate,
+        checkIn: currentTime(),
+      });
+
+      await loadAttendance();
+    } catch (error) {
+      console.error("Check-in error:", error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to check in employee."
       );
-
-      if (existing) {
-        return previous.map((item) =>
-          item.employeeId === employeeId && item.date === selectedDate
-            ? { ...item, ...updates }
-            : item
-        );
-      }
-
-      return [
-        ...previous,
-        {
-          employeeId,
-          date: selectedDate,
-          checkIn: "",
-          checkOut: "",
-          status: "Not Marked",
-          ...updates,
-        },
-      ];
-    });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleCheckIn = (employee) => {
-    if (employee.checkIn) return;
-
-    const time = currentTime();
-    const status = time > "09:15" ? "Late" : "Present";
-
-    updateAttendance(employee.id, {
-      checkIn: time,
-      status,
-    });
-  };
-
-  const handleCheckOut = (employee) => {
+  // Check out employee
+  const handleCheckOut = async (employee) => {
     if (!employee.checkIn || employee.checkOut) return;
 
-    updateAttendance(employee.id, {
-      checkOut: currentTime(),
-    });
-  };
+    try {
+      setSaving(true);
 
-  const markAbsent = (employee) => {
-    if (
-      !window.confirm(`Mark ${employee.name} as absent for ${formatDate(selectedDate)}?`)
-    ) {
-      return;
+      await checkOutEmployee({
+        employeeId: employee.employeeId,
+        date: selectedDate,
+        checkOut: currentTime(),
+      });
+
+      await loadAttendance();
+    } catch (error) {
+      console.error("Check-out error:", error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to check out employee."
+      );
+    } finally {
+      setSaving(false);
     }
-
-    updateAttendance(employee.id, {
-      checkIn: "",
-      checkOut: "",
-      status: "Absent",
-    });
   };
 
+  // Mark employee absent
+  const markAbsent = async (employee) => {
+    const confirmed = window.confirm(
+      `Mark ${employee.employee} as absent for ${formatDate(
+        selectedDate
+      )}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setSaving(true);
+
+      await markEmployeeAbsent({
+        employeeId: employee.employeeId,
+        date: selectedDate,
+      });
+
+      await loadAttendance();
+    } catch (error) {
+      console.error("Mark absent error:", error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to mark employee absent."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Open leave request form
   const openLeaveForm = () => {
-    setLeaveForm(EMPTY_LEAVE);
+    setLeaveForm({
+      ...EMPTY_LEAVE,
+      fromDate: today(),
+      toDate: today(),
+    });
+
     setShowLeaveForm(true);
   };
 
-  const submitLeaveRequest = (event) => {
+  // Submit leave request
+  const submitLeaveRequest = async (event) => {
     event.preventDefault();
 
-    if (!leaveForm.employeeId || !leaveForm.reason.trim()) return;
-
-    if (leaveForm.toDate < leaveForm.fromDate) {
-      window.alert("The leave end date cannot be before the start date.");
+    if (!leaveForm.employeeId || !leaveForm.reason.trim()) {
+      window.alert("Please complete all required fields.");
       return;
     }
 
-    setLeaveRequests((previous) => [
-      {
-        ...leaveForm,
-        id: Date.now(),
-        employeeId: Number(leaveForm.employeeId),
+    if (leaveForm.toDate < leaveForm.fromDate) {
+      window.alert(
+        "The leave end date cannot be before the start date."
+      );
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      await createLeaveRequest({
+        employeeId: leaveForm.employeeId,
+        leaveType: leaveForm.leaveType,
+        fromDate: leaveForm.fromDate,
+        toDate: leaveForm.toDate,
         reason: leaveForm.reason.trim(),
-        status: "Pending",
-      },
-      ...previous,
-    ]);
+      });
 
-    setShowLeaveForm(false);
-    setActiveTab("leaves");
+      await loadLeaveRequests();
+
+      setShowLeaveForm(false);
+      setLeaveForm({
+        ...EMPTY_LEAVE,
+        fromDate: today(),
+        toDate: today(),
+      });
+      setActiveTab("leaves");
+    } catch (error) {
+      console.error("Create leave request error:", error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to submit leave request."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const updateLeaveStatus = (id, status) => {
-    setLeaveRequests((previous) =>
-      previous.map((request) =>
-        request.id === id ? { ...request, status } : request
-      )
-    );
+  // Approve or reject leave request
+  const updateLeaveStatus = async (id, status) => {
+    try {
+      setSaving(true);
+
+      await updateLeaveRequestStatus(id, status);
+      await loadLeaveRequests();
+    } catch (error) {
+      console.error("Update leave status error:", error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to update leave request."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const getEmployeeName = (id) =>
-    EMPLOYEES.find((employee) => employee.id === id)?.name || "Unknown";
+  const pendingLeaveCount = leaveRequests.filter(
+    (item) => item.status === "Pending"
+  ).length;
 
   return (
     <div className="attendance-page">
+      {/* PAGE HEADER — MATCHES EMPLOYEE SCHEDULE */}
       <div className="attendance-heading">
         <div>
-          <span className="attendance-eyebrow">TEAM MANAGEMENT</span>
+          <div className="page-breadcrumb">
+            Employees <span>/</span> Attendance & Leave
+          </div>
+
+          
+
           <h1>Attendance & Leave</h1>
-          <p>Track staff attendance, working hours and leave requests.</p>
+
+          <p>
+            Track staff attendance, working hours and leave requests.
+          </p>
         </div>
 
-        <button className="attendance-primary-btn" onClick={openLeaveForm}>
+        <button
+          className="attendance-primary-btn"
+          onClick={openLeaveForm}
+        >
           <Plus size={17} />
           Apply Leave
         </button>
       </div>
 
+      {/* ERROR MESSAGE */}
+      {pageError && (
+        <div className="attendance-error">
+          {pageError}
+
+          <button
+            type="button"
+            onClick={() => {
+              loadAttendance();
+              loadLeaveRequests();
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* ATTENDANCE STATISTICS */}
       <div className="attendance-stats">
         <div className="attendance-stat-card">
           <div className="attendance-stat-icon present">
@@ -315,6 +434,7 @@ export default function EmployeeAttendance() {
         </div>
       </div>
 
+      {/* TABS */}
       <div className="attendance-tabs">
         <button
           className={activeTab === "attendance" ? "active" : ""}
@@ -323,42 +443,52 @@ export default function EmployeeAttendance() {
           <CalendarDays size={16} />
           Daily Attendance
         </button>
+
         <button
           className={activeTab === "leaves" ? "active" : ""}
           onClick={() => setActiveTab("leaves")}
         >
           <CalendarClock size={16} />
           Leave Requests
-          {leaveRequests.filter((item) => item.status === "Pending").length > 0 && (
+
+          {pendingLeaveCount > 0 && (
             <span className="attendance-tab-count">
-              {leaveRequests.filter((item) => item.status === "Pending").length}
+              {pendingLeaveCount}
             </span>
           )}
         </button>
       </div>
 
+      {/* DAILY ATTENDANCE */}
       {activeTab === "attendance" && (
         <section className="attendance-panel">
           <div className="attendance-toolbar">
             <div>
               <h2>Daily Attendance</h2>
-              <p>Check in, check out or update employee attendance.</p>
+              <p>
+                Check in, check out or update employee attendance.
+              </p>
             </div>
 
             <label className="attendance-date-control">
               <CalendarDays size={17} />
+
               <input
                 type="date"
                 value={selectedDate}
                 max={today()}
-                onChange={(event) => setSelectedDate(event.target.value)}
+                onChange={(event) =>
+                  setSelectedDate(event.target.value)
+                }
               />
             </label>
           </div>
 
+          {/* FILTERS */}
           <div className="attendance-filters">
             <div className="attendance-search">
               <Search size={17} />
+
               <input
                 placeholder="Search employees..."
                 value={search}
@@ -368,7 +498,9 @@ export default function EmployeeAttendance() {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) =>
+                setStatusFilter(event.target.value)
+              }
             >
               <option value="All">All Status</option>
               <option value="Present">Present</option>
@@ -378,6 +510,7 @@ export default function EmployeeAttendance() {
             </select>
           </div>
 
+          {/* ATTENDANCE TABLE */}
           <div className="attendance-table-wrap">
             <table className="attendance-table">
               <thead>
@@ -389,150 +522,226 @@ export default function EmployeeAttendance() {
                   <th>ACTIONS</th>
                 </tr>
               </thead>
+
               <tbody>
-                {filteredRecords.map((employee) => (
-                  <tr key={employee.id}>
-                    <td>
-                      <div className="attendance-employee">
-                        <div className="attendance-avatar">
-                          {employee.name
-                            .split(" ")
-                            .map((part) => part[0])
-                            .slice(0, 2)
-                            .join("")}
-                        </div>
-                        <div>
-                          <strong>{employee.name}</strong>
-                          <span>{employee.role}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td>{formatTime(employee.checkIn)}</td>
-                    <td>{formatTime(employee.checkOut)}</td>
-                    <td>
-                      <span
-                        className={`attendance-status ${getStatusClass(employee.status)}`}
-                      >
-                        {employee.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="attendance-actions">
-                        <button
-                          className="attendance-checkin"
-                          disabled={Boolean(employee.checkIn) || employee.status === "Absent"}
-                          onClick={() => handleCheckIn(employee)}
-                        >
-                          <LogIn size={14} />
-                          Check In
-                        </button>
-                        <button
-                          className="attendance-checkout"
-                          disabled={!employee.checkIn || Boolean(employee.checkOut)}
-                          onClick={() => handleCheckOut(employee)}
-                        >
-                          <LogOut size={14} />
-                          Check Out
-                        </button>
-                        <button
-                          className="attendance-absent"
-                          disabled={Boolean(employee.checkIn)}
-                          onClick={() => markAbsent(employee)}
-                        >
-                          Absent
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-
-                {filteredRecords.length === 0 && (
+                {loadingAttendance ? (
                   <tr>
                     <td colSpan="5" className="attendance-empty">
-                      No employees match your search.
+                      Loading attendance...
                     </td>
                   </tr>
+                ) : (
+                  <>
+                    {filteredRecords.map((employee) => (
+                      <tr key={employee.employeeId}>
+                        <td>
+                          <div className="attendance-employee">
+                            <div className="attendance-avatar">
+                              {employee.employee
+                                ?.split(" ")
+                                .map((part) => part[0])
+                                .slice(0, 2)
+                                .join("")}
+                            </div>
+
+                            <div>
+                              <strong>{employee.employee}</strong>
+                              <span>{employee.role}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td>{formatTime(employee.checkIn)}</td>
+                        <td>{formatTime(employee.checkOut)}</td>
+
+                        <td>
+                          <span
+                            className={`attendance-status ${getStatusClass(
+                              employee.status
+                            )}`}
+                          >
+                            {employee.status}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="attendance-actions">
+                            <button
+                              className="attendance-checkin"
+                              disabled={
+                                saving ||
+                                Boolean(employee.checkIn) ||
+                                employee.status === "Absent"
+                              }
+                              onClick={() => handleCheckIn(employee)}
+                            >
+                              <LogIn size={14} />
+                              Check In
+                            </button>
+
+                            <button
+                              className="attendance-checkout"
+                              disabled={
+                                saving ||
+                                !employee.checkIn ||
+                                Boolean(employee.checkOut)
+                              }
+                              onClick={() => handleCheckOut(employee)}
+                            >
+                              <LogOut size={14} />
+                              Check Out
+                            </button>
+
+                            <button
+                              className="attendance-absent"
+                              disabled={
+                                saving ||
+                                Boolean(employee.checkIn) ||
+                                employee.status === "Absent"
+                              }
+                              onClick={() => markAbsent(employee)}
+                            >
+                              Absent
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+
+                    {filteredRecords.length === 0 && (
+                      <tr>
+                        <td colSpan="5" className="attendance-empty">
+                          No employees match your search.
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 )}
               </tbody>
             </table>
           </div>
 
           <div className="attendance-footer">
-            Attendance date: <strong>{formatDate(selectedDate)}</strong>
-            <span>Check-in after 9:15 AM is marked late in this demo.</span>
+            <div>
+              Attendance date:{" "}
+              <strong>{formatDate(selectedDate)}</strong>
+            </div>
+
+            <span>
+              Late status is calculated using each employee's saved shift.
+            </span>
           </div>
         </section>
       )}
 
+      {/* LEAVE REQUESTS */}
       {activeTab === "leaves" && (
         <section className="attendance-panel">
           <div className="attendance-toolbar">
             <div>
               <h2>Leave Requests</h2>
-              <p>Review and manage employee leave applications.</p>
+              <p>
+                Review and manage employee leave applications.
+              </p>
             </div>
-            <button className="attendance-primary-btn" onClick={openLeaveForm}>
+
+            <button
+              className="attendance-primary-btn"
+              onClick={openLeaveForm}
+            >
               <Plus size={16} />
               New Request
             </button>
           </div>
 
           <div className="leave-list">
-            {leaveRequests.map((request) => (
-              <div className="leave-card" key={request.id}>
-                <div className="leave-card-main">
-                  <div className="attendance-avatar">
-                    {getEmployeeName(request.employeeId)
-                      .split(" ")
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </div>
-                  <div>
-                    <strong>{getEmployeeName(request.employeeId)}</strong>
-                    <span>{request.leaveType}</span>
-                    <p>
-                      {formatDate(request.fromDate)} – {formatDate(request.toDate)}
-                    </p>
-                    <small>{request.reason}</small>
-                  </div>
-                </div>
-
-                <div className="leave-card-actions">
-                  <span
-                    className={`attendance-status ${getStatusClass(request.status)}`}
-                  >
-                    {request.status}
-                  </span>
-
-                  {request.status === "Pending" && (
-                    <>
-                      <button
-                        className="leave-approve"
-                        onClick={() => updateLeaveStatus(request.id, "Approved")}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        className="leave-reject"
-                        onClick={() => updateLeaveStatus(request.id, "Rejected")}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-                </div>
+            {loadingLeaves ? (
+              <div className="attendance-empty">
+                Loading leave requests...
               </div>
-            ))}
+            ) : (
+              <>
+                {leaveRequests.map((request) => (
+                  <div className="leave-card" key={request._id}>
+                    <div className="leave-card-main">
+                      <div className="attendance-avatar">
+                        {(request.employee || "Unknown")
+                          .split(" ")
+                          .map((part) => part[0])
+                          .slice(0, 2)
+                          .join("")}
+                      </div>
 
-            {leaveRequests.length === 0 && (
-              <div className="attendance-empty">No leave requests yet.</div>
+                      <div>
+                        <strong>
+                          {request.employee || "Unknown Employee"}
+                        </strong>
+
+                        <span>{request.leaveType}</span>
+
+                        <p>
+                          {formatDate(request.fromDate)} –{" "}
+                          {formatDate(request.toDate)}
+                        </p>
+
+                        <small>{request.reason}</small>
+                      </div>
+                    </div>
+
+                    <div className="leave-card-actions">
+                      <span
+                        className={`attendance-status ${getStatusClass(
+                          request.status
+                        )}`}
+                      >
+                        {request.status}
+                      </span>
+
+                      {request.status === "Pending" && (
+                        <>
+                          <button
+                            className="leave-approve"
+                            disabled={saving}
+                            onClick={() =>
+                              updateLeaveStatus(
+                                request._id,
+                                "Approved"
+                              )
+                            }
+                          >
+                            Approve
+                          </button>
+
+                          <button
+                            className="leave-reject"
+                            disabled={saving}
+                            onClick={() =>
+                              updateLeaveStatus(
+                                request._id,
+                                "Rejected"
+                              )
+                            }
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {leaveRequests.length === 0 && (
+                  <div className="attendance-empty">
+                    No leave requests yet.
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>
       )}
 
+      {/* NEW LEAVE REQUEST MODAL */}
       {showLeaveForm && (
         <div
           className="attendance-modal-overlay"
@@ -547,7 +756,11 @@ export default function EmployeeAttendance() {
                 <span>LEAVE MANAGEMENT</span>
                 <h2>New Leave Request</h2>
               </div>
-              <button onClick={() => setShowLeaveForm(false)}>
+
+              <button
+                type="button"
+                onClick={() => setShowLeaveForm(false)}
+              >
                 <X size={20} />
               </button>
             </div>
@@ -555,17 +768,25 @@ export default function EmployeeAttendance() {
             <form onSubmit={submitLeaveRequest}>
               <label>
                 Employee *
+
                 <select
                   required
                   value={leaveForm.employeeId}
                   onChange={(event) =>
-                    setLeaveForm({ ...leaveForm, employeeId: event.target.value })
+                    setLeaveForm({
+                      ...leaveForm,
+                      employeeId: event.target.value,
+                    })
                   }
                 >
                   <option value="">Select employee</option>
-                  {EMPLOYEES.map((employee) => (
-                    <option key={employee.id} value={employee.id}>
-                      {employee.name}
+
+                  {attendance.map((employee) => (
+                    <option
+                      key={employee.employeeId}
+                      value={employee.employeeId}
+                    >
+                      {employee.employee}
                     </option>
                   ))}
                 </select>
@@ -573,10 +794,14 @@ export default function EmployeeAttendance() {
 
               <label>
                 Leave Type
+
                 <select
                   value={leaveForm.leaveType}
                   onChange={(event) =>
-                    setLeaveForm({ ...leaveForm, leaveType: event.target.value })
+                    setLeaveForm({
+                      ...leaveForm,
+                      leaveType: event.target.value,
+                    })
                   }
                 >
                   <option>Casual Leave</option>
@@ -590,24 +815,37 @@ export default function EmployeeAttendance() {
               <div className="leave-date-grid">
                 <label>
                   From Date *
+
                   <input
                     type="date"
                     required
                     value={leaveForm.fromDate}
                     onChange={(event) =>
-                      setLeaveForm({ ...leaveForm, fromDate: event.target.value })
+                      setLeaveForm({
+                        ...leaveForm,
+                        fromDate: event.target.value,
+                        toDate:
+                          leaveForm.toDate < event.target.value
+                            ? event.target.value
+                            : leaveForm.toDate,
+                      })
                     }
                   />
                 </label>
+
                 <label>
                   To Date *
+
                   <input
                     type="date"
                     required
                     min={leaveForm.fromDate}
                     value={leaveForm.toDate}
                     onChange={(event) =>
-                      setLeaveForm({ ...leaveForm, toDate: event.target.value })
+                      setLeaveForm({
+                        ...leaveForm,
+                        toDate: event.target.value,
+                      })
                     }
                   />
                 </label>
@@ -615,13 +853,17 @@ export default function EmployeeAttendance() {
 
               <label>
                 Reason *
+
                 <textarea
                   required
                   rows="3"
                   placeholder="Enter reason for leave..."
                   value={leaveForm.reason}
                   onChange={(event) =>
-                    setLeaveForm({ ...leaveForm, reason: event.target.value })
+                    setLeaveForm({
+                      ...leaveForm,
+                      reason: event.target.value,
+                    })
                   }
                 />
               </label>
@@ -634,8 +876,13 @@ export default function EmployeeAttendance() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="attendance-primary-btn">
-                  Submit Request
+
+                <button
+                  type="submit"
+                  className="attendance-primary-btn"
+                  disabled={saving || attendance.length === 0}
+                >
+                  {saving ? "Submitting..." : "Submit Request"}
                 </button>
               </div>
             </form>

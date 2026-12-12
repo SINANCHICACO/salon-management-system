@@ -1,91 +1,147 @@
 
+/* =========================================
+   APPOINTMENT CALENDAR
+   FUTURISTIC SALON THEME
+   Cream · Maroon · Warm Beige
+========================================= */
+
 .visual-calendar {
+  position: relative;
   margin: 0 22px 22px;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 18px;
   background: var(--surface);
+  box-shadow: 0 8px 28px rgba(72, 18, 31, 0.045);
 }
+
+/* =========================================
+   CALENDAR HEADER
+========================================= */
 
 .visual-calendar-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 15px;
-  padding: 17px 18px;
+  gap: 18px;
+  padding: 20px 22px;
   border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(100, 27, 43, 0.045),
+      transparent 45%
+    ),
+    #fffaf2;
 }
 
 .visual-calendar-title {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 13px;
+  min-width: 0;
 }
 
 .visual-calendar-icon {
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  flex-shrink: 0;
+  border: 1px solid rgba(100, 27, 43, 0.1);
+  border-radius: 14px;
   color: var(--primary);
-  background: var(--surface-secondary);
+  background: linear-gradient(145deg, #f5e8dd, #ead6c9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .visual-calendar-title h3 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
 }
 
 .visual-calendar-title p {
   margin: 5px 0 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
+
+/* =========================================
+   CALENDAR NAVIGATION
+========================================= */
 
 .calendar-navigation {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .calendar-navigation button {
-  min-width: 34px;
-  height: 34px;
+  min-width: 39px;
+  height: 39px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
+  border-radius: 11px;
+  background: #fffaf2;
   color: var(--text-secondary);
   cursor: pointer;
+  transition: all 0.22s ease;
 }
 
 .calendar-navigation button:hover {
-  background: var(--surface-secondary);
+  border-color: rgba(100, 27, 43, 0.35);
+  background: #f2e3d8;
   color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(72, 18, 31, 0.07);
+}
+
+.calendar-navigation button:active {
+  transform: translateY(0);
 }
 
 .calendar-navigation .calendar-today-button {
-  padding: 0 11px;
-  font-size: 10px;
-  font-weight: 650;
+  min-width: 67px;
+  padding: 0 13px;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 750;
+  background: #f3e5da;
+  border-color: #ead6c9;
 }
 
-/* DAY VIEW */
+.calendar-navigation .calendar-today-button:hover {
+  color: #fff8ec;
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* =========================================
+   DAY VIEW
+========================================= */
 
 .day-calendar {
-  padding: 5px 18px;
+  padding: 8px 22px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(100, 27, 43, 0.018),
+      transparent 16%
+    );
 }
 
 .day-calendar-row {
   display: grid;
-  grid-template-columns: 75px minmax(0, 1fr);
-  min-height: 68px;
-  border-bottom: 1px solid var(--border);
+  grid-template-columns: 76px minmax(0, 1fr);
+  min-height: 76px;
+  border-bottom: 1px solid rgba(233, 220, 203, 0.75);
 }
 
 .day-calendar-row:last-child {
@@ -93,19 +149,33 @@
 }
 
 .day-calendar-time {
-  padding-top: 17px;
+  padding-top: 19px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
 }
 
 .day-calendar-events {
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 9px 0;
+  gap: 9px;
+  padding: 10px 0 10px 15px;
   border-left: 1px solid var(--border);
-  padding-left: 13px;
+}
+
+.day-calendar-events::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c5a99a;
+  transform: translateY(-50%);
 }
 
 .calendar-empty-slot {
@@ -113,81 +183,117 @@
   font-size: 10px;
 }
 
+/* =========================================
+   APPOINTMENT CARDS
+========================================= */
+
 .calendar-appointment {
-  min-width: 150px;
+  position: relative;
+  min-width: 165px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 9px 11px;
-  border: none;
-  border-left: 3px solid currentColor;
-  border-radius: 5px;
-  background: var(--surface-secondary);
+  gap: 5px;
+  padding: 11px 13px;
+  overflow: hidden;
+  border: 1px solid rgba(100, 27, 43, 0.09);
+  border-left: 4px solid currentColor;
+  border-radius: 11px;
   color: var(--primary);
+  background: #f5e9df;
   text-align: left;
   cursor: pointer;
+  transition: all 0.22s ease;
 }
 
 .calendar-appointment:hover {
-  filter: brightness(0.97);
+  filter: brightness(0.985);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(72, 18, 31, 0.09);
 }
 
 .calendar-appointment strong {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .calendar-appointment span {
   color: var(--text-primary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .calendar-appointment small {
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: 10px;
 }
+
+/* Appointment status colours */
 
 .calendar-status-booked {
   color: #4777bd;
-  background: #e8eef8;
+  background: #eaf0f8;
+  border-color: #dbe5f2;
+  border-left-color: #4777bd;
 }
 
 .calendar-status-checked-in {
   color: #a36c1d;
   background: #f8efd9;
+  border-color: #efe2bf;
+  border-left-color: #a36c1d;
 }
 
 .calendar-status-in-service {
   color: #7951a6;
   background: #eee7f6;
+  border-color: #e3d7ef;
+  border-left-color: #7951a6;
 }
 
 .calendar-status-completed {
-  color: #23845a;
-  background: #e3f1e8;
+  color: #47775c;
+  background: #e8f0e7;
+  border-color: #d6e5d5;
+  border-left-color: #47775c;
 }
 
 .calendar-status-cancelled,
 .calendar-status-no-show {
-  color: #c14b4b;
-  background: #f8e6e3;
+  color: #b64d4d;
+  background: #f8e9e5;
+  border-color: #efd8d2;
+  border-left-color: #b64d4d;
 }
 
-/* WEEK VIEW */
+/* =========================================
+   WEEK VIEW
+========================================= */
 
 .week-calendar-wrapper {
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6bfb0 transparent;
+}
+
+.week-calendar-wrapper::-webkit-scrollbar {
+  height: 6px;
+}
+
+.week-calendar-wrapper::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #d6bfb0;
 }
 
 .week-calendar {
   min-width: 700px;
   display: grid;
   grid-template-columns: repeat(7, minmax(100px, 1fr));
+  background: var(--surface);
 }
 
 .week-calendar-column {
-  min-height: 270px;
+  min-height: 300px;
   border-right: 1px solid var(--border);
 }
 
@@ -196,48 +302,66 @@
 }
 
 .week-calendar-day {
+  position: relative;
   width: 100%;
-  min-height: 66px;
+  min-height: 75px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   border: none;
   border-bottom: 1px solid var(--border);
-  background: var(--background);
+  background: #fbf4e9;
   cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.week-calendar-day:hover {
+  background: #f4e7dc;
 }
 
 .week-calendar-day span {
   color: var(--text-muted);
   font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
 }
 
 .week-calendar-day strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 10px;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 14px;
+  transition: all 0.2s ease;
 }
 
 .week-calendar-day.selected {
-  background: #f0dfd4;
+  background: #f1e2d6;
 }
 
 .week-calendar-day.selected strong {
-  color: var(--primary);
+  color: #fff8ec;
+  background: var(--primary);
+  box-shadow: 0 4px 10px rgba(100, 27, 43, 0.2);
 }
 
 .week-calendar-events {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 8px 6px;
+  gap: 8px;
+  padding: 10px 7px;
 }
 
 .calendar-appointment.compact {
-  min-width: 0;
   width: 100%;
-  padding: 7px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
 }
 
 .calendar-appointment.compact strong {
@@ -245,21 +369,27 @@
 }
 
 .calendar-appointment.compact span {
+  width: 100%;
+  overflow: hidden;
   font-size: 9px;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
 
 .week-empty {
-  padding-top: 10px;
+  display: block;
+  padding-top: 12px;
   color: var(--text-muted);
   font-size: 9px;
   text-align: center;
 }
 
-/* MONTH VIEW */
+/* =========================================
+   MONTH VIEW
+========================================= */
 
 .month-calendar {
-  padding: 12px;
+  padding: 16px;
+  background: #fffaf2;
 }
 
 .month-calendar-weekdays,
@@ -269,58 +399,77 @@
 }
 
 .month-calendar-weekdays > div {
-  padding: 10px 4px;
+  padding: 12px 4px;
   color: var(--text-muted);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 750;
+  letter-spacing: 0.5px;
   text-align: center;
+  text-transform: uppercase;
 }
 
 .month-calendar-cell {
+  position: relative;
   min-width: 0;
-  min-height: 75px;
+  min-height: 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 9px 3px;
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 11px 4px;
+  border: 1px solid rgba(233, 220, 203, 0.85);
   margin: -0.5px;
-  background: var(--surface);
+  background: #fffaf2;
   cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .month-calendar-cell:hover {
-  background: var(--background);
+  z-index: 1;
+  background: #f7ebdf;
+  border-color: #d8bdb0;
 }
 
 .month-calendar-cell.selected {
-  position: relative;
-  z-index: 1;
+  z-index: 2;
   border: 1px solid var(--primary);
-  background: var(--surface-secondary);
+  background: #f2e3d8;
+  box-shadow: inset 0 0 0 1px rgba(100, 27, 43, 0.06);
 }
 
 .month-calendar-cell.outside-month {
-  background: var(--background);
-  opacity: 0.45;
+  background: #f8f1e8;
+  opacity: 0.42;
 }
 
 .month-date-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
   color: var(--text-primary);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 700;
+}
+
+.month-calendar-cell.selected .month-date-number {
+  color: #fff8ec;
+  background: var(--primary);
 }
 
 .month-booking-count {
   min-height: 12px;
   color: var(--text-secondary);
   font-size: 8px;
+  font-weight: 600;
   text-align: center;
 }
 
 .month-booking-dots {
   display: flex;
+  justify-content: center;
   gap: 4px;
 }
 
@@ -330,36 +479,78 @@
   border-radius: 50%;
 }
 
-/* FOOTER */
+/* =========================================
+   CALENDAR FOOTER
+========================================= */
 
 .visual-calendar-footer {
-  min-height: 40px;
+  min-height: 48px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 10px 17px;
+  gap: 12px;
+  padding: 12px 21px;
   border-top: 1px solid var(--border);
   color: var(--text-muted);
+  background: #fbf4e9;
   font-size: 10px;
 }
 
 .visual-calendar-footer span:first-child {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-/* RESPONSIVE */
+.visual-calendar-footer svg {
+  color: var(--primary);
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+.calendar-navigation button:focus-visible,
+.calendar-appointment:focus-visible,
+.week-calendar-day:focus-visible,
+.month-calendar-cell:focus-visible {
+  outline: 3px solid rgba(100, 27, 43, 0.25);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .visual-calendar {
+    margin: 0 17px 20px;
+  }
+
+  .visual-calendar-header {
+    padding: 18px;
+  }
+
+  .day-calendar {
+    padding: 7px 16px;
+  }
+}
 
 @media (max-width: 768px) {
   .visual-calendar {
-    margin: 0 15px 17px;
+    margin: 0 14px 17px;
+    border-radius: 14px;
   }
 
   .visual-calendar-header {
     align-items: flex-start;
     flex-direction: column;
+    gap: 15px;
+  }
+
+  .calendar-navigation {
+    align-self: flex-end;
   }
 
   .day-calendar {
@@ -368,23 +559,41 @@
 
   .day-calendar-row {
     grid-template-columns: 55px minmax(0, 1fr);
+    min-height: 68px;
+  }
+
+  .day-calendar-time {
+    padding-top: 17px;
+    font-size: 10px;
   }
 
   .day-calendar-events {
-    padding-left: 8px;
+    gap: 7px;
+    padding-left: 9px;
   }
 
   .calendar-appointment {
     min-width: 130px;
+    padding: 9px 10px;
+  }
+
+  .week-calendar {
+    min-width: 680px;
   }
 
   .month-calendar {
-    padding: 7px;
+    padding: 8px;
   }
 
   .month-calendar-cell {
-    min-height: 58px;
+    min-height: 65px;
     gap: 5px;
+    padding: 7px 2px;
+  }
+
+  .month-calendar-weekdays > div {
+    padding: 9px 2px;
+    font-size: 8px;
   }
 
   .month-booking-count {
@@ -392,6 +601,79 @@
   }
 
   .visual-calendar-footer {
+    padding: 11px 13px;
     font-size: 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .visual-calendar-header {
+    padding: 15px;
+  }
+
+  .visual-calendar-title h3 {
+    font-size: 14px;
+  }
+
+  .visual-calendar-title p {
+    font-size: 10px;
+  }
+
+  .visual-calendar-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .calendar-navigation button {
+    min-width: 35px;
+    height: 35px;
+  }
+
+  .calendar-navigation .calendar-today-button {
+    min-width: 58px;
+  }
+
+  .month-calendar {
+    padding: 5px;
+  }
+
+  .month-calendar-cell {
+    min-height: 54px;
+    gap: 3px;
+    padding: 5px 1px;
+  }
+
+  .month-date-number {
+    width: 23px;
+    height: 23px;
+    font-size: 10px;
+  }
+
+  .month-booking-count {
+    font-size: 6px;
+  }
+
+  .month-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .visual-calendar-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-calendar *,
+  .visual-calendar *::before,
+  .visual-calendar *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

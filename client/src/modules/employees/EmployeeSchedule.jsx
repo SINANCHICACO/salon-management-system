@@ -10,7 +10,13 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+
 import "./EmployeeSchedule.css";
+
+import {
+  getEmployeeSchedules,
+  saveEmployeeSchedule,
+} from "../../services/employeeScheduleService";
 
 const DAYS = [
   "Sunday",
@@ -22,68 +28,115 @@ const DAYS = [
   "Saturday",
 ];
 
-const DEFAULT_SCHEDULES = {
-  "Priya Nair": {
-    workingDays: [1, 2, 3, 4, 5, 6],
-    start: "09:00",
-    end: "17:00",
-    breakStart: "13:00",
-    breakEnd: "14:00",
-    unavailableDates: [],
-  },
-  "Arjun Kumar": {
-    workingDays: [0, 2, 3, 4, 5, 6],
-    start: "10:00",
-    end: "19:00",
-    breakStart: "14:00",
-    breakEnd: "15:00",
-    unavailableDates: [],
-  },
-  "Sneha Rao": {
-    workingDays: [1, 2, 3, 4, 5, 6],
-    start: "09:00",
-    end: "18:00",
-    breakStart: "13:00",
-    breakEnd: "14:00",
-    unavailableDates: [],
-  },
+const DEFAULT_SCHEDULE = {
+  workingDays: [1, 2, 3, 4, 5, 6],
+  start: "09:00",
+  end: "18:00",
+  breakStart: "13:00",
+  breakEnd: "14:00",
+  unavailableDates: [],
 };
 
-function loadSchedules() {
-  try {
-    const saved = localStorage.getItem("salonEmployeeSchedules");
-    return saved ? JSON.parse(saved) : DEFAULT_SCHEDULES;
-  } catch {
-    return DEFAULT_SCHEDULES;
-  }
-}
+// Normalize schedule data received from backend
+const normalizeSchedule = (schedule) => ({
+  workingDays: schedule?.workingDays || [1, 2, 3, 4, 5, 6],
+  start: schedule?.start || "09:00",
+  end: schedule?.end || "18:00",
+  breakStart: schedule?.breakStart || "13:00",
+  breakEnd: schedule?.breakEnd || "14:00",
+  unavailableDates: schedule?.unavailableDates || [],
+});
 
 export default function EmployeeSchedule() {
-  const [schedules, setSchedules] = useState(loadSchedules);
-  const [selectedEmployee, setSelectedEmployee] = useState("Priya Nair");
+  const [employees, setEmployees] = useState([]);
+  const [schedules, setSchedules] = useState({});
+
+  const [selectedEmployee, setSelectedEmployee] = useState("");
+
   const [leaveDate, setLeaveDate] = useState("");
   const [message, setMessage] = useState("");
 
-  const schedule = schedules[selectedEmployee];
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Load employees and their schedules
+  const loadSchedules = async () => {
+    try {
+      setMessage("");
+
+      const response = await getEmployeeSchedules();
+
+      const scheduleList =
+        response.schedules ||
+        response.data?.schedules ||
+        [];
+
+      const employeeList = scheduleList.map((item) => ({
+        id: item.employee.id || item.employee._id,
+        name: item.employee.name,
+        role: item.employee.role,
+        department: item.employee.department,
+      }));
+
+      const scheduleData = {};
+
+      scheduleList.forEach((item) => {
+        const employeeId =
+          item.employee.id || item.employee._id;
+
+        scheduleData[employeeId] = normalizeSchedule(
+          item.schedule
+        );
+      });
+
+      setEmployees(employeeList);
+      setSchedules(scheduleData);
+
+      // Keep the currently selected employee if still available
+      setSelectedEmployee((previous) => {
+        const stillExists = employeeList.some(
+          (employee) => employee.id === previous
+        );
+
+        if (stillExists) return previous;
+
+        return employeeList.length > 0
+          ? employeeList[0].id
+          : "";
+      });
+    } catch (error) {
+      console.error("Load employee schedules error:", error);
+
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to load employee schedules. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem(
-      "salonEmployeeSchedules",
-      JSON.stringify(schedules)
-    );
-  }, [schedules]);
+    loadSchedules();
+  }, []);
 
+  // Currently selected employee's schedule
+  const schedule = schedules[selectedEmployee] || DEFAULT_SCHEDULE;
+
+  // Update schedule locally before saving
   const updateSchedule = (field, value) => {
     setSchedules((previous) => ({
       ...previous,
       [selectedEmployee]: {
-        ...previous[selectedEmployee],
+        ...(previous[selectedEmployee] || DEFAULT_SCHEDULE),
         [field]: value,
       },
     }));
+
     setMessage("");
   };
 
+  // Toggle working days
   const toggleWorkingDay = (dayIndex) => {
     const currentDays = schedule.workingDays;
 
@@ -94,6 +147,7 @@ export default function EmployeeSchedule() {
     updateSchedule("workingDays", updatedDays);
   };
 
+  // Add unavailable date
   const addLeaveDate = () => {
     if (!leaveDate) {
       setMessage("Please select a leave date.");
@@ -111,19 +165,30 @@ export default function EmployeeSchedule() {
     ]);
 
     setLeaveDate("");
-    setMessage("Unavailable date added.");
+    setMessage("Unavailable date added. Save the schedule to apply changes.");
   };
 
+  // Remove unavailable date
   const removeLeaveDate = (date) => {
     updateSchedule(
       "unavailableDates",
-      schedule.unavailableDates.filter((item) => item !== date)
+      schedule.unavailableDates.filter(
+        (item) => item !== date
+      )
     );
   };
 
-  const saveSchedule = () => {
+  // Save schedule to MongoDB
+  const saveSchedule = async () => {
+    if (!selectedEmployee) {
+      setMessage("Please select an employee.");
+      return;
+    }
+
     if (schedule.start >= schedule.end) {
-      setMessage("Shift end time must be later than start time.");
+      setMessage(
+        "Shift end time must be later than start time."
+      );
       return;
     }
 
@@ -132,7 +197,9 @@ export default function EmployeeSchedule() {
       schedule.breakStart < schedule.start ||
       schedule.breakEnd > schedule.end
     ) {
-      setMessage("Please enter a valid break within the employee shift.");
+      setMessage(
+        "Please enter a valid break within the employee shift."
+      );
       return;
     }
 
@@ -141,13 +208,93 @@ export default function EmployeeSchedule() {
       return;
     }
 
-    localStorage.setItem(
-      "salonEmployeeSchedules",
-      JSON.stringify(schedules)
-    );
+    try {
+      setSaving(true);
+      setMessage("");
 
-    setMessage("Employee schedule saved successfully.");
+      const scheduleData = {
+        workingDays: schedule.workingDays,
+        start: schedule.start,
+        end: schedule.end,
+        breakStart: schedule.breakStart,
+        breakEnd: schedule.breakEnd,
+        unavailableDates: schedule.unavailableDates,
+      };
+
+      await saveEmployeeSchedule(
+        selectedEmployee,
+        scheduleData
+      );
+
+      setMessage("Employee schedule saved successfully.");
+    } catch (error) {
+      console.error("Save employee schedule error:", error);
+
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to save employee schedule. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="employee-schedule-page">
+        <div className="employee-schedule-header">
+          <div>
+            <div className="page-breadcrumb">
+              Employees <span>/</span> Schedule Management
+            </div>
+
+            <h1>Employee Schedule</h1>
+            <p>Loading employee schedules...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // No employees available
+  if (employees.length === 0) {
+    return (
+      <div className="employee-schedule-page">
+        <div className="employee-schedule-header">
+          <div>
+            <div className="page-breadcrumb">
+              Employees <span>/</span> Schedule Management
+            </div>
+
+            <h1>Employee Schedule</h1>
+
+            <p>
+              Manage employee shifts, breaks and unavailable dates.
+            </p>
+          </div>
+        </div>
+
+        <section className="employee-schedule-panel">
+          <div className="schedule-section-heading">
+            <UserRound size={19} />
+            <h2>No Employees Available</h2>
+          </div>
+
+          <p className="schedule-description">
+            Add an active employee in Employee Management before
+            creating their schedule.
+          </p>
+
+          {message && (
+            <div className="schedule-message">
+              {message}
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="employee-schedule-page">
@@ -156,38 +303,47 @@ export default function EmployeeSchedule() {
           <div className="page-breadcrumb">
             Employees <span>/</span> Schedule Management
           </div>
+
           <h1>Employee Schedule</h1>
-          <p>Manage employee shifts, breaks and unavailable dates.</p>
+
+          <p>
+            Manage employee shifts, breaks and unavailable dates.
+          </p>
         </div>
       </div>
 
       <div className="employee-schedule-layout">
+        {/* Employee Selector */}
         <section className="employee-schedule-panel employee-selector-panel">
           <div className="schedule-section-heading">
             <UserRound size={19} />
             <h2>Select Employee</h2>
           </div>
 
-          {Object.keys(schedules).map((employee) => (
+          {employees.map((employee) => (
             <button
-              key={employee}
+              key={employee.id}
               className={`employee-select-item ${
-                selectedEmployee === employee ? "active" : ""
+                selectedEmployee === employee.id ? "active" : ""
               }`}
               onClick={() => {
-                setSelectedEmployee(employee);
+                setSelectedEmployee(employee.id);
+                setLeaveDate("");
                 setMessage("");
               }}
             >
               <span className="employee-avatar">
-                {employee.charAt(0)}
+                {employee.name.charAt(0)}
               </span>
-              <span>{employee}</span>
+
+              <span>{employee.name}</span>
             </button>
           ))}
         </section>
 
+        {/* Schedule Settings */}
         <div className="employee-schedule-main">
+          {/* Working Days */}
           <section className="employee-schedule-panel">
             <div className="schedule-section-heading">
               <CalendarDays size={19} />
@@ -202,12 +358,16 @@ export default function EmployeeSchedule() {
               {DAYS.map((day, index) => (
                 <button
                   key={day}
+                  type="button"
                   className={`working-day-button ${
-                    schedule.workingDays.includes(index) ? "active" : ""
+                    schedule.workingDays.includes(index)
+                      ? "active"
+                      : ""
                   }`}
                   onClick={() => toggleWorkingDay(index)}
                 >
                   <span>{day.slice(0, 3)}</span>
+
                   <small>
                     {schedule.workingDays.includes(index)
                       ? "Working"
@@ -218,6 +378,7 @@ export default function EmployeeSchedule() {
             </div>
           </section>
 
+          {/* Shift Timings */}
           <section className="employee-schedule-panel">
             <div className="schedule-section-heading">
               <Clock size={19} />
@@ -227,6 +388,7 @@ export default function EmployeeSchedule() {
             <div className="schedule-time-grid">
               <label>
                 Shift Start
+
                 <input
                   type="time"
                   value={schedule.start}
@@ -238,6 +400,7 @@ export default function EmployeeSchedule() {
 
               <label>
                 Shift End
+
                 <input
                   type="time"
                   value={schedule.end}
@@ -249,6 +412,7 @@ export default function EmployeeSchedule() {
             </div>
           </section>
 
+          {/* Break Timings */}
           <section className="employee-schedule-panel">
             <div className="schedule-section-heading">
               <Coffee size={19} />
@@ -258,6 +422,7 @@ export default function EmployeeSchedule() {
             <div className="schedule-time-grid">
               <label>
                 Break Start
+
                 <input
                   type="time"
                   value={schedule.breakStart}
@@ -269,6 +434,7 @@ export default function EmployeeSchedule() {
 
               <label>
                 Break End
+
                 <input
                   type="time"
                   value={schedule.breakEnd}
@@ -280,6 +446,7 @@ export default function EmployeeSchedule() {
             </div>
           </section>
 
+          {/* Leave and Unavailable Dates */}
           <section className="employee-schedule-panel">
             <div className="schedule-section-heading">
               <CalendarX size={19} />
@@ -294,10 +461,12 @@ export default function EmployeeSchedule() {
               <input
                 type="date"
                 value={leaveDate}
-                onChange={(event) => setLeaveDate(event.target.value)}
+                onChange={(event) =>
+                  setLeaveDate(event.target.value)
+                }
               />
 
-              <button onClick={addLeaveDate}>
+              <button type="button" onClick={addLeaveDate}>
                 <Plus size={16} />
                 Add Date
               </button>
@@ -315,7 +484,9 @@ export default function EmployeeSchedule() {
                   .map((date) => (
                     <div className="leave-date-item" key={date}>
                       <span>{date}</span>
+
                       <button
+                        type="button"
                         onClick={() => removeLeaveDate(date)}
                         title="Remove date"
                       >
@@ -327,14 +498,22 @@ export default function EmployeeSchedule() {
             </div>
           </section>
 
+          {/* Save Message */}
           {message && (
-            <div className="schedule-message">{message}</div>
+            <div className="schedule-message">
+              {message}
+            </div>
           )}
 
+          {/* Save Button */}
           <div className="schedule-save-row">
-            <button className="schedule-save-button" onClick={saveSchedule}>
+            <button
+              className="schedule-save-button"
+              onClick={saveSchedule}
+              disabled={saving}
+            >
               <Save size={17} />
-              Save Schedule
+              {saving ? "Saving..." : "Save Schedule"}
             </button>
           </div>
         </div>

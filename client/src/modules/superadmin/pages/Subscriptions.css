@@ -435,3 +435,489 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ================================
+   SUBSCRIPTION ACTIONS
+================================ */
+
+.subscriptions-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.subscriptions-edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================================
+   ERROR MESSAGE
+================================ */
+
+.subscriptions-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+  padding: 12px 14px;
+  color: #a83238;
+  background: #fbe5e3;
+  border: 1px solid #f1c9c6;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ================================
+   MODAL OVERLAY
+================================ */
+
+.subscriptions-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(35, 12, 21, 0.58);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+  animation: subscriptionsFadeIn 0.2s ease;
+}
+
+/* ================================
+   MODAL
+================================ */
+
+.subscriptions-modal {
+  width: 100%;
+  max-width: 590px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  border-radius: 16px;
+  box-shadow: 0 20px 65px rgba(35, 12, 21, 0.22);
+  overflow: hidden;
+  animation: subscriptionsModalEnter 0.25s ease;
+}
+
+.subscriptions-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 23px 25px 19px;
+  border-bottom: 1px solid #e9dccb;
+}
+
+.subscriptions-modal-header h3 {
+  margin: 7px 0 5px;
+  color: #35101c;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.subscriptions-modal-header p {
+  margin: 0;
+  color: #806d73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.subscriptions-modal-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  color: #806d73;
+  background: #f5ecdf;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.subscriptions-modal-close:hover {
+  color: #fff8ec;
+  background: #641b2b;
+  border-color: #641b2b;
+}
+
+.subscriptions-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================================
+   MODAL BODY
+================================ */
+
+.subscriptions-modal form {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.subscriptions-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 23px 25px;
+  overflow-y: auto;
+}
+
+.subscriptions-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.subscriptions-form-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.subscriptions-form-group label {
+  color: #35101c;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.subscriptions-form-group input,
+.subscriptions-form-group select,
+.subscriptions-form-group textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  color: #35121d;
+  background: #fffdf8;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.subscriptions-form-group input:focus,
+.subscriptions-form-group select:focus,
+.subscriptions-form-group textarea:focus {
+  border-color: #956b76;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.07);
+}
+
+.subscriptions-form-group input::placeholder,
+.subscriptions-form-group textarea::placeholder {
+  color: #a18e95;
+}
+
+.subscriptions-form-group textarea {
+  min-height: 85px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.subscriptions-form-group select {
+  cursor: pointer;
+}
+
+/* ================================
+   SELECTED SUBSCRIPTION DETAILS
+================================ */
+
+.subscriptions-selected-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: #f5ecdf;
+  border: 1px solid #e9dccb;
+  border-radius: 10px;
+}
+
+.subscriptions-selected-info > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subscriptions-selected-info span {
+  color: #806d73;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.subscriptions-selected-info strong {
+  color: #35101c;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* ================================
+   MODAL FOOTER
+================================ */
+
+.subscriptions-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 17px 25px;
+  background: #fffdf8;
+  border-top: 1px solid #e9dccb;
+}
+
+.subscriptions-cancel-btn {
+  padding: 10px 17px;
+  color: #641b2b;
+  background: transparent;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.subscriptions-cancel-btn:hover {
+  background: #f0dfd4;
+}
+
+.subscriptions-cancel-btn:disabled,
+.subscriptions-modal-actions .subscriptions-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ================================
+   ANIMATIONS
+================================ */
+
+@keyframes subscriptionsFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes subscriptionsModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ================================
+   RESPONSIVE MODAL
+================================ */
+
+@media (max-width: 650px) {
+  .subscriptions-modal-overlay {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .subscriptions-modal {
+    max-height: calc(100vh - 24px);
+    margin: auto 0;
+    border-radius: 13px;
+  }
+
+  .subscriptions-modal-header {
+    padding: 19px;
+  }
+
+  .subscriptions-modal-body {
+    padding: 19px;
+    gap: 15px;
+  }
+
+  .subscriptions-modal-actions {
+    padding: 15px 19px;
+  }
+}
+
+@media (max-width: 450px) {
+  .subscriptions-form-row,
+  .subscriptions-selected-info {
+    grid-template-columns: 1fr;
+  }
+
+  .subscriptions-modal-header h3 {
+    font-size: 17px;
+  }
+
+  .subscriptions-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .subscriptions-modal-actions button {
+    width: 100%;
+  }
+}
+
+.subscriptions-delete-btn {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: #b13f42;
+  background: transparent;
+  border: 1px solid #e9dccb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.subscriptions-delete-btn:hover {
+  color: #fff;
+  background: #b13f42;
+  border-color: #b13f42;
+}
+
+.subscriptions-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Allow the subscriptions table to scroll horizontally */
+.subscriptions-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  scrollbar-width: thin;
+  scrollbar-color: #9b6b78 #f5eadc;
+}
+
+/* Keep enough space for all columns */
+.subscriptions-table {
+  min-width: 1150px;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Keep action buttons visible */
+.subscriptions-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: 120px;
+}
+
+.subscriptions-table th:last-child,
+.subscriptions-table td:last-child {
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+/* Visible scrollbar */
+.subscriptions-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.subscriptions-table-wrap::-webkit-scrollbar-track {
+  background: #f5eadc;
+  border-radius: 10px;
+}
+
+.subscriptions-table-wrap::-webkit-scrollbar-thumb {
+  background: #9b6b78;
+  border-radius: 10px;
+}
+
+.subscriptions-owner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 150px;
+}
+
+.subscriptions-owner > svg {
+  flex-shrink: 0;
+  color: #641b2b;
+  margin-top: 2px;
+}
+
+.subscriptions-owner > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subscriptions-owner strong {
+  color: #35121d;
+  font-size: 13px;
+}
+
+.subscriptions-owner small {
+  color: #806d73;
+  font-size: 11px;
+}
+
+.subscriptions-business-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 150px;
+}
+
+.subscriptions-no-business {
+  color: #806d73;
+  font-size: 12px;
+}
+
+.subscriptions-owner-hint {
+  display: block;
+  margin-top: 7px;
+  color: #806d73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.subscriptions-table {
+  min-width: 1250px;
+}
+
+.subscriptions-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  scrollbar-color: #9b6b78 #f5eadc;
+}
+
+.subscriptions-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.subscriptions-table-wrap::-webkit-scrollbar-track {
+  background: #f5eadc;
+  border-radius: 10px;
+}
+
+.subscriptions-table-wrap::-webkit-scrollbar-thumb {
+  background: #9b6b78;
+  border-radius: 10px;
+}

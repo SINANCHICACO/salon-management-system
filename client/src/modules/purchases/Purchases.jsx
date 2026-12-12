@@ -1,5 +1,8 @@
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getSuppliers, createSupplier, updateSupplier, toggleSupplierStatus as toggleSupplierStatusApi } from "../../services/supplierService";
+import { getPurchases, createPurchase, receivePurchase, recordPurchasePayment } from "../../services/purchaseService";
+import { getInventory } from "../../services/inventoryService";
 import {
   Search,
   Plus,
@@ -17,78 +20,6 @@ import {
   CalendarDays,
 } from "lucide-react";
 import "./Purchases.css";
-
-const INITIAL_SUPPLIERS = [
-  {
-    id: 1,
-    name: "Salon Pro Distributors",
-    contactPerson: "Amit Sharma",
-    phone: "9876543210",
-    email: "sales@salonpro.example",
-    address: "Commercial Street, Bengaluru",
-    gstNumber: "29ABCDE1234F1Z5",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Beauty Essentials India",
-    contactPerson: "Neha Kapoor",
-    phone: "9876543211",
-    email: "orders@beautyessentials.example",
-    address: "Indiranagar, Bengaluru",
-    gstNumber: "29FGHIJ5678K1Z2",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Professional Tools Hub",
-    contactPerson: "Raj Mehta",
-    phone: "9876543212",
-    email: "contact@toolshub.example",
-    address: "Jayanagar, Bengaluru",
-    gstNumber: "",
-    status: "Active",
-  },
-];
-
-const INITIAL_PRODUCTS = [
-  { id: 1, name: "Professional Shampoo", sku: "HAIR-001", unit: "Bottle", costPrice: 350, stock: 24 },
-  { id: 2, name: "Keratin Hair Mask", sku: "HAIR-002", unit: "Jar", costPrice: 600, stock: 5 },
-  { id: 3, name: "Vitamin C Facial Serum", sku: "SKIN-001", unit: "Bottle", costPrice: 420, stock: 18 },
-  { id: 4, name: "Hair Color - Natural Black", sku: "COL-001", unit: "Tube", costPrice: 180, stock: 3 },
-  { id: 5, name: "Nail Polish - Red", sku: "NAIL-001", unit: "Bottle", costPrice: 90, stock: 32 },
-];
-
-const INITIAL_ORDERS = [
-  {
-    id: "PO-1001",
-    supplierId: 1,
-    date: "2026-11-20",
-    expectedDate: "2026-11-27",
-    items: [
-      { productId: 1, quantity: 10, unitCost: 350 },
-      { productId: 2, quantity: 5, unitCost: 600 },
-    ],
-    status: "Received",
-    paymentStatus: "Paid",
-    paidAmount: 6500,
-    notes: "Monthly hair care stock",
-  },
-  {
-    id: "PO-1002",
-    supplierId: 2,
-    date: "2026-11-23",
-    expectedDate: "2026-11-29",
-    items: [
-      { productId: 3, quantity: 8, unitCost: 420 },
-      { productId: 5, quantity: 12, unitCost: 90 },
-    ],
-    status: "Ordered",
-    paymentStatus: "Pending",
-    paidAmount: 0,
-    notes: "",
-  },
-];
 
 const EMPTY_SUPPLIER = {
   name: "",
@@ -125,16 +56,19 @@ const dateLabel = (value) => {
 };
 
 const orderTotal = (order) =>
-  order.items.reduce(
+  Number(order.totalAmount) || order.items.reduce(
     (sum, item) => sum + Number(item.quantity) * Number(item.unitCost),
     0
   );
 
 export default function Purchases() {
   const [activeTab, setActiveTab] = useState("orders");
-  const [suppliers, setSuppliers] = useState(INITIAL_SUPPLIERS);
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [suppliers, setSuppliers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   const [search, setSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
@@ -152,11 +86,82 @@ export default function Purchases() {
   const [paymentOrder, setPaymentOrder] = useState(null);
   const [paymentAmount, setPaymentAmount] = useState("");
 
+  const normalizeSupplier = (supplier) => ({
+    ...supplier,
+    id: supplier._id || supplier.id,
+    name: supplier.name || "",
+    contactPerson: supplier.contactPerson || "",
+    phone: supplier.phone || "",
+    email: supplier.email || "",
+    address: supplier.address || "",
+    gstNumber: supplier.gstNumber || "",
+    status: supplier.status || "Active",
+  });
+
+  const normalizeProduct = (product) => ({
+    ...product,
+    id: product._id || product.id,
+    name: product.name || "",
+    sku: product.sku || "",
+    unit: product.unit || "Unit",
+    costPrice: Number(product.costPrice) || 0,
+    stock: Number(product.quantity ?? product.stock) || 0,
+  });
+
+  const normalizeOrder = (order) => ({
+    ...order,
+    id: order.id || order.invoiceNumber || `PO-${String(order._id || "").slice(-7)}`,
+    _id: order._id,
+    supplierId: String(order.supplierId?._id || order.supplierId || order.supplier?._id || order.supplier || ""),
+    supplierName: order.supplier?.name || order.supplierName || "Unknown supplier",
+    date: order.date || (order.purchaseDate ? new Date(order.purchaseDate).toISOString().slice(0, 10) : ""),
+    expectedDate: order.expectedDate ? String(order.expectedDate).slice(0, 10) : "",
+    items: (order.items || []).map((item) => ({
+      ...item,
+      productId: String(item.productId?._id || item.productId || item.product?._id || item.product || ""),
+      productName: item.productName || item.product?.name || "Product",
+      quantity: Number(item.quantity) || 0,
+      unitCost: Number(item.unitCost ?? item.costPrice) || 0,
+    })),
+    status: order.status || order.purchaseStatus || "Ordered",
+    paymentStatus: order.paymentStatus === "Partial" ? "Partially Paid" : (order.paymentStatus || "Unpaid"),
+    paidAmount: Number(order.paidAmount) || 0,
+    totalAmount: Number(order.totalAmount) || 0,
+    notes: order.notes || "",
+  });
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setPageError("");
+    try {
+      const [supplierResult, purchaseResult, inventoryResult] = await Promise.all([
+        getSuppliers(),
+        getPurchases(),
+        getInventory(),
+      ]);
+      const supplierRows = supplierResult?.suppliers || supplierResult?.data?.suppliers || [];
+      const purchaseRows = purchaseResult?.purchases || purchaseResult?.data?.purchases || [];
+      const productRows = inventoryResult?.inventory || inventoryResult?.items || inventoryResult?.data?.inventory || inventoryResult?.data?.items || (Array.isArray(inventoryResult) ? inventoryResult : []);
+      setSuppliers(supplierRows.map(normalizeSupplier));
+      setOrders(purchaseRows.map(normalizeOrder));
+      setProducts(productRows.map(normalizeProduct));
+    } catch (error) {
+      console.error("Load purchases page error:", error);
+      setPageError(error.response?.data?.message || error.message || "Failed to load purchases.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
   const getSupplier = (id) =>
-    suppliers.find((supplier) => supplier.id === Number(id));
+    suppliers.find((supplier) => String(supplier.id) === String(id));
 
   const getProduct = (id) =>
-    products.find((product) => product.id === Number(id));
+    products.find((product) => String(product.id) === String(id));
 
   const stats = useMemo(() => {
     const totalPurchases = orders.reduce(
@@ -179,9 +184,9 @@ export default function Purchases() {
   }, [suppliers, orders]);
 
   const filteredOrders = orders.filter((order) => {
-    const supplierName = getSupplier(order.supplierId)?.name || "";
+    const supplierName = getSupplier(order.supplierId)?.name || order.supplierName || "";
     const matchesSearch =
-      order.id.toLowerCase().includes(search.toLowerCase()) ||
+      String(order.id || "").toLowerCase().includes(search.toLowerCase()) ||
       supplierName.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus =
@@ -194,8 +199,8 @@ export default function Purchases() {
     const text = search.toLowerCase();
     return (
       supplier.name.toLowerCase().includes(text) ||
-      supplier.contactPerson.toLowerCase().includes(text) ||
-      supplier.phone.includes(text)
+      (supplier.contactPerson || "").toLowerCase().includes(text) ||
+      (supplier.phone || "").includes(text)
     );
   });
 
@@ -213,7 +218,7 @@ export default function Purchases() {
     setShowSupplierForm(true);
   };
 
-  const saveSupplier = (event) => {
+  const saveSupplier = async (event) => {
     event.preventDefault();
     setSupplierError("");
 
@@ -221,20 +226,8 @@ export default function Purchases() {
       setSupplierError("Supplier name and phone number are required.");
       return;
     }
-
     if (!/^\d{10}$/.test(supplierForm.phone.trim())) {
       setSupplierError("Enter a valid 10-digit mobile number.");
-      return;
-    }
-
-    const duplicatePhone = suppliers.some(
-      (supplier) =>
-        supplier.phone === supplierForm.phone.trim() &&
-        supplier.id !== editingSupplierId
-    );
-
-    if (duplicatePhone) {
-      setSupplierError("A supplier with this phone number already exists.");
       return;
     }
 
@@ -248,22 +241,20 @@ export default function Purchases() {
       gstNumber: supplierForm.gstNumber.trim(),
     };
 
-    if (editingSupplierId) {
-      setSuppliers((previous) =>
-        previous.map((supplier) =>
-          supplier.id === editingSupplierId
-            ? { ...supplier, ...data }
-            : supplier
-        )
-      );
-    } else {
-      setSuppliers((previous) => [
-        ...previous,
-        { ...data, id: Date.now() },
-      ]);
+    setSaving(true);
+    try {
+      if (editingSupplierId) {
+        await updateSupplier(editingSupplierId, data);
+      } else {
+        await createSupplier(data);
+      }
+      await loadData();
+      setShowSupplierForm(false);
+    } catch (error) {
+      setSupplierError(error.response?.data?.message || error.message || "Unable to save supplier.");
+    } finally {
+      setSaving(false);
     }
-
-    setShowSupplierForm(false);
   };
 
   const openNewOrder = () => {
@@ -319,7 +310,7 @@ export default function Purchases() {
     0
   );
 
-  const saveOrder = (event) => {
+  const saveOrder = async (event) => {
     event.preventDefault();
     setOrderError("");
 
@@ -327,81 +318,59 @@ export default function Purchases() {
       setOrderError("Please select a supplier.");
       return;
     }
-
     if (orderForm.expectedDate && orderForm.expectedDate < orderForm.date) {
       setOrderError("Expected delivery cannot be before the order date.");
       return;
     }
-
-    if (orderForm.items.length === 0) {
-      setOrderError("Add at least one product to the purchase order.");
-      return;
-    }
-
-    const validItems = orderForm.items.every((item) => {
-      return (
-        item.productId &&
-        getProduct(item.productId) &&
-        Number.isInteger(Number(item.quantity)) &&
-        Number(item.quantity) > 0 &&
-        Number.isFinite(Number(item.unitCost)) &&
-        Number(item.unitCost) >= 0
-      );
-    });
-
+    const validItems = orderForm.items.length > 0 && orderForm.items.every((item) =>
+      item.productId && getProduct(item.productId) &&
+      Number.isInteger(Number(item.quantity)) && Number(item.quantity) > 0 &&
+      Number.isFinite(Number(item.unitCost)) && Number(item.unitCost) >= 0
+    );
     if (!validItems) {
       setOrderError("Choose a product and enter a valid quantity and unit cost for every item.");
       return;
     }
 
-    const order = {
-      id: `PO-${Date.now().toString().slice(-7)}`,
-      supplierId: Number(orderForm.supplierId),
+    const data = {
+      supplierId: orderForm.supplierId,
       date: orderForm.date,
-      expectedDate: orderForm.expectedDate,
+      expectedDate: orderForm.expectedDate || null,
       items: orderForm.items.map((item) => ({
-        productId: Number(item.productId),
+        productId: item.productId,
         quantity: Number(item.quantity),
         unitCost: Number(item.unitCost),
       })),
-      status: "Ordered",
-      paymentStatus: "Pending",
-      paidAmount: 0,
       notes: orderForm.notes.trim(),
     };
 
-    setOrders((previous) => [order, ...previous]);
-    setShowOrderForm(false);
+    setSaving(true);
+    try {
+      await createPurchase(data);
+      await loadData();
+      setShowOrderForm(false);
+    } catch (error) {
+      setOrderError(error.response?.data?.message || error.message || "Unable to create purchase order.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const receiveOrder = (order) => {
+  const receiveOrder = async (order) => {
     if (order.status === "Received") return;
-
-    const confirmed = window.confirm(
-      `Receive ${order.id}? This will add its quantities to the demo stock records.`
-    );
-
+    const confirmed = window.confirm(`Receive ${order.id}? This will update the actual inventory stock.`);
     if (!confirmed) return;
 
-    setProducts((previous) =>
-      previous.map((product) => {
-        const receivedItem = order.items.find(
-          (item) => item.productId === product.id
-        );
-
-        return receivedItem
-          ? { ...product, stock: product.stock + receivedItem.quantity }
-          : product;
-      })
-    );
-
-    setOrders((previous) =>
-      previous.map((item) =>
-        item.id === order.id ? { ...item, status: "Received" } : item
-      )
-    );
-
-    setSelectedOrder(null);
+    setSaving(true);
+    try {
+      await receivePurchase(order._id);
+      await loadData();
+      setSelectedOrder(null);
+    } catch (error) {
+      window.alert(error.response?.data?.message || error.message || "Unable to receive purchase.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openPayment = (order) => {
@@ -409,9 +378,8 @@ export default function Purchases() {
     setPaymentAmount(String(Math.max(0, orderTotal(order) - order.paidAmount)));
   };
 
-  const savePayment = (event) => {
+  const savePayment = async (event) => {
     event.preventDefault();
-
     const amount = Number(paymentAmount);
     const remaining = orderTotal(paymentOrder) - paymentOrder.paidAmount;
 
@@ -420,35 +388,28 @@ export default function Purchases() {
       return;
     }
 
-    setOrders((previous) =>
-      previous.map((order) => {
-        if (order.id !== paymentOrder.id) return order;
-
-        const paidAmount = order.paidAmount + amount;
-
-        return {
-          ...order,
-          paidAmount,
-          paymentStatus:
-            paidAmount >= orderTotal(order) ? "Paid" : "Partially Paid",
-        };
-      })
-    );
-
-    setPaymentOrder(null);
+    setSaving(true);
+    try {
+      await recordPurchasePayment(paymentOrder._id, { amount });
+      await loadData();
+      setPaymentOrder(null);
+    } catch (error) {
+      window.alert(error.response?.data?.message || error.message || "Unable to record payment.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleSupplierStatus = (supplier) => {
-    setSuppliers((previous) =>
-      previous.map((item) =>
-        item.id === supplier.id
-          ? {
-              ...item,
-              status: item.status === "Active" ? "Inactive" : "Active",
-            }
-          : item
-      )
-    );
+  const toggleSupplierStatus = async (supplier) => {
+    setSaving(true);
+    try {
+      await toggleSupplierStatusApi(supplier.id);
+      await loadData();
+    } catch (error) {
+      window.alert(error.response?.data?.message || error.message || "Unable to update supplier.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const orderStatusClass = (status) =>
@@ -456,12 +417,17 @@ export default function Purchases() {
 
   return (
     <div className="purchases-page">
-      <div className="purchases-heading">
-        <div>
-          <span className="purchases-eyebrow">PROCUREMENT MANAGEMENT</span>
-          <h1>Suppliers & Purchases</h1>
-          <p>Manage supplier relationships, purchase orders and incoming stock.</p>
-        </div>
+      <div className="purchases-breadcrumb">
+  <span>Business Management</span>
+  <span className="breadcrumb-separator">/</span>
+  <span className="current">Suppliers & Purchases</span>
+</div>
+
+<div className="purchases-heading">
+  <div className="purchases-title-group">
+    <h1>Suppliers & Purchases</h1>
+    <p>Manage supplier relationships, purchase orders and incoming stock.</p>
+  </div>
 
         <div className="purchases-heading-actions">
           {activeTab === "orders" ? (
@@ -543,6 +509,8 @@ export default function Purchases() {
         </button>
       </div>
 
+      {pageError && <div className="purchase-form-error">{pageError} <button type="button" onClick={loadData}>Retry</button></div>}
+
       <section className="purchases-panel">
         <div className="purchases-panel-heading">
           <div>
@@ -598,10 +566,10 @@ export default function Purchases() {
                 </tr>
               </thead>
               <tbody>
-                {filteredOrders.map((order) => (
+                {!loading && filteredOrders.map((order) => (
                   <tr key={order.id}>
                     <td className="purchase-order-id">{order.id}</td>
-                    <td>{getSupplier(order.supplierId)?.name || "Unknown supplier"}</td>
+                    <td>{getSupplier(order.supplierId)?.name || order.supplierName || "Unknown supplier"}</td>
                     <td>{dateLabel(order.date)}</td>
                     <td>{dateLabel(order.expectedDate)}</td>
                     <td className="purchase-total">{money(orderTotal(order))}</td>
@@ -669,7 +637,7 @@ export default function Purchases() {
                 </tr>
               </thead>
               <tbody>
-                {filteredSuppliers.map((supplier) => (
+                {!loading && filteredSuppliers.map((supplier) => (
                   <tr key={supplier.id}>
                     <td>
                       <div className="supplier-name-cell">
@@ -684,7 +652,7 @@ export default function Purchases() {
                     <td>{supplier.email || "—"}</td>
                     <td>{supplier.gstNumber || "—"}</td>
                     <td>
-                      <span className={`purchase-status ${supplier.status.toLowerCase()}`}>
+                      <span className={`purchase-status ${(supplier.status || "inactive").toLowerCase()}`}>
                         {supplier.status}
                       </span>
                     </td>
@@ -725,7 +693,7 @@ export default function Purchases() {
           ) : (
             <>Showing <strong>{filteredSuppliers.length}</strong> suppliers</>
           )}
-          <span>Sample data for frontend demonstration.</span>
+          <span>{loading ? "Loading records..." : "Live business records"}</span>
         </div>
       </section>
 
@@ -848,7 +816,7 @@ export default function Purchases() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="purchases-primary-btn">
+                <button type="submit" className="purchases-primary-btn" disabled={saving}>
                   {editingSupplierId ? "Save Changes" : "Add Supplier"}
                 </button>
               </div>
@@ -1022,7 +990,7 @@ export default function Purchases() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="purchases-primary-btn">
+                <button type="submit" className="purchases-primary-btn" disabled={saving}>
                   Create Purchase Order
                 </button>
               </div>
@@ -1044,7 +1012,7 @@ export default function Purchases() {
               <div>
                 <span>PURCHASE DETAILS</span>
                 <h2>{selectedOrder.id}</h2>
-                <p>{getSupplier(selectedOrder.supplierId)?.name}</p>
+                <p>{getSupplier(selectedOrder.supplierId)?.name || selectedOrder.supplierName || "Unknown supplier"}</p>
               </div>
               <button onClick={() => setSelectedOrder(null)}>
                 <X size={20} />
@@ -1070,7 +1038,7 @@ export default function Purchases() {
                 const product = getProduct(item.productId);
                 return (
                   <div key={index}>
-                    <span>{product?.name || "Product"}</span>
+                    <span>{product?.name || item.productName || "Product"}</span>
                     <span>
                       {item.quantity} × {money(item.unitCost)}
                     </span>
@@ -1183,7 +1151,7 @@ export default function Purchases() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="purchases-primary-btn">
+                <button type="submit" className="purchases-primary-btn" disabled={saving}>
                   Save Payment
                 </button>
               </div>

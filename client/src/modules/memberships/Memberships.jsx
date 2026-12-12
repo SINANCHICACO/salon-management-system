@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -16,191 +16,154 @@ import {
   Gift,
   Minus,
 } from "lucide-react";
+
+import api from "../../services/api";
+
+import {
+  getMembershipPlans,
+  createMembershipPlan,
+  updateMembershipPlan,
+  updateMembershipPlanStatus,
+  getServicePackagePlans,
+  createServicePackagePlan,
+  updateServicePackagePlan,
+  updateServicePackagePlanStatus,
+  getCustomerMemberships,
+  createCustomerMembership,
+  updateCustomerMembershipStatus,
+  getCustomerPackages,
+  createCustomerPackage,
+  useCustomerPackageVisit,
+  updateCustomerPackageStatus,
+} from "../../services/membershipService";
+
 import "./Memberships.css";
+
+// --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
 
 const today = new Date().toLocaleDateString("en-CA");
 
-const addDays = (date, days) => {
-  const result = new Date(`${date}T00:00:00`);
-  result.setDate(result.getDate() + days);
-  return result.toLocaleDateString("en-CA");
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount || 0);
+
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  const value = String(date).split("T")[0];
+  const parsed = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(parsed.getTime())) return "—";
+
+  return parsed.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
-const MEMBERSHIP_PLANS = [
-  {
-    id: 1,
-    name: "Silver Membership",
-    price: 2999,
-    duration: 3,
-    durationUnit: "Months",
-    discount: 5,
-    benefits: "5% discount on salon services",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Gold Membership",
-    price: 5999,
-    duration: 6,
-    durationUnit: "Months",
-    discount: 10,
-    benefits: "10% discount and priority booking",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Platinum Membership",
-    price: 9999,
-    duration: 12,
-    durationUnit: "Months",
-    discount: 15,
-    benefits: "15% discount and exclusive benefits",
-    status: "Active",
-  },
-];
+const getDateInputValue = (date) => {
+  if (!date) return today;
+  return String(date).split("T")[0];
+};
 
-const PACKAGE_PLANS = [
-  {
-    id: 1,
-    name: "Hair Spa Package",
-    service: "Hair Spa",
-    visits: 5,
-    price: 4500,
-    validity: 90,
-    description: "Five hair spa sessions",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Facial Package",
-    service: "Facial Treatment",
-    visits: 3,
-    price: 6000,
-    validity: 60,
-    description: "Three facial sessions",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Haircut Package",
-    service: "Haircut",
-    visits: 6,
-    price: 3000,
-    validity: 120,
-    description: "Six haircut sessions",
-    status: "Active",
-  },
-];
+const extractList = (response, keys = []) => {
+  if (Array.isArray(response)) return response;
 
-const INITIAL_CUSTOMERS = [
-  {
-    id: 1,
-    name: "Ananya Sharma",
-    phone: "9876543210",
-  },
-  {
-    id: 2,
-    name: "Meera Nair",
-    phone: "9876543211",
-  },
-  {
-    id: 3,
-    name: "Riya Menon",
-    phone: "9876543212",
-  },
-  {
-    id: 4,
-    name: "Aisha Khan",
-    phone: "9876543213",
-  },
-];
+  for (const key of keys) {
+    if (Array.isArray(response?.[key])) {
+      return response[key];
+    }
+  }
 
-const INITIAL_MEMBERSHIPS = [
-  {
-    id: 1,
-    customerId: 1,
-    customer: "Ananya Sharma",
-    planId: 2,
-    plan: "Gold Membership",
-    price: 5999,
-    startDate: addDays(today, -35),
-    expiryDate: addDays(today, 145),
-    status: "Active",
-    paymentStatus: "Paid",
-  },
-  {
-    id: 2,
-    customerId: 2,
-    customer: "Meera Nair",
-    planId: 1,
-    plan: "Silver Membership",
-    price: 2999,
-    startDate: addDays(today, -100),
-    expiryDate: addDays(today, -10),
-    status: "Expired",
-    paymentStatus: "Paid",
-  },
-  {
-    id: 3,
-    customerId: 3,
-    customer: "Riya Menon",
-    planId: 3,
-    plan: "Platinum Membership",
-    price: 9999,
-    startDate: addDays(today, -10),
-    expiryDate: addDays(today, 355),
-    status: "Active",
-    paymentStatus: "Paid",
-  },
-];
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
 
-const INITIAL_PACKAGES = [
-  {
-    id: 1,
-    customerId: 1,
-    customer: "Ananya Sharma",
-    packageId: 1,
-    name: "Hair Spa Package",
-    service: "Hair Spa",
-    totalVisits: 5,
-    usedVisits: 2,
-    price: 4500,
-    purchaseDate: addDays(today, -25),
-    expiryDate: addDays(today, 65),
-    paymentStatus: "Paid",
-    status: "Active",
-  },
-  {
-    id: 2,
-    customerId: 2,
-    customer: "Meera Nair",
-    packageId: 2,
-    name: "Facial Package",
-    service: "Facial Treatment",
-    totalVisits: 3,
-    usedVisits: 1,
-    price: 6000,
-    purchaseDate: addDays(today, -20),
-    expiryDate: addDays(today, 40),
-    paymentStatus: "Paid",
-    status: "Active",
-  },
-  {
-    id: 3,
-    customerId: 4,
-    customer: "Aisha Khan",
-    packageId: 3,
-    name: "Haircut Package",
-    service: "Haircut",
-    totalVisits: 6,
-    usedVisits: 6,
-    price: 3000,
-    purchaseDate: addDays(today, -140),
-    expiryDate: addDays(today, -20),
-    paymentStatus: "Paid",
-    status: "Completed",
-  },
-];
+  return [];
+};
+
+const getId = (item) => item?._id || item?.id;
+
+const getMembershipStatus = (membership) => {
+  if (membership.status === "Cancelled") return "Cancelled";
+
+  if (new Date(membership.expiryDate) < new Date(today)) {
+    return "Expired";
+  }
+
+  return membership.status || "Active";
+};
+
+const getPackageStatus = (item) => {
+  if (item.status === "Cancelled") return "Cancelled";
+
+  if (
+    Number(item.remainingVisits) <= 0 ||
+    Number(item.usedVisits) >= Number(item.totalVisits)
+  ) {
+    return "Completed";
+  }
+
+  if (new Date(item.expiryDate) < new Date(today)) {
+    return "Expired";
+  }
+
+  return item.status || "Active";
+};
+
+const normalizeMembership = (item) => ({
+  ...item,
+  id: getId(item),
+  customerId: item.customerId?._id || item.customerId,
+  customer:
+    item.customerId?.name ||
+    item.customer ||
+    "Unknown Customer",
+  phone: item.customerId?.phone || item.phone || "",
+  planId: item.planId?._id || item.planId,
+  plan: item.planId?.name || item.plan || "Membership",
+  price: Number(item.price || 0),
+  startDate: getDateInputValue(item.startDate),
+  expiryDate: getDateInputValue(item.expiryDate),
+});
+
+const normalizePackage = (item) => {
+  const totalVisits = Number(item.totalVisits || 0);
+  const usedVisits = Number(item.usedVisits || 0);
+
+  return {
+    ...item,
+    id: getId(item),
+    customerId: item.customerId?._id || item.customerId,
+    customer:
+      item.customerId?.name ||
+      item.customer ||
+      "Unknown Customer",
+    phone: item.customerId?.phone || item.phone || "",
+    packageId: item.planId?._id || item.planId,
+    name: item.packageName || item.name || item.planId?.name || "Package",
+    service: item.service || item.planId?.service || "",
+    totalVisits,
+    usedVisits,
+    remainingVisits:
+      item.remainingVisits !== undefined
+        ? Number(item.remainingVisits)
+        : Math.max(0, totalVisits - usedVisits),
+    price: Number(item.price || 0),
+    purchaseDate: getDateInputValue(item.purchaseDate),
+    expiryDate: getDateInputValue(item.expiryDate),
+  };
+};
+
+// --------------------------------------------------
+// INITIAL FORM VALUES
+// --------------------------------------------------
 
 const EMPTY_MEMBERSHIP_PLAN = {
   name: "",
@@ -236,46 +199,18 @@ const EMPTY_PACKAGE_PURCHASE = {
   paymentStatus: "Paid",
 };
 
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount || 0);
-
-const formatDate = (date) =>
-  date
-    ? new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
-
-function isExpired(date) {
-  return date < today;
-}
-
-function getMembershipStatus(membership) {
-  if (membership.status === "Cancelled") return "Cancelled";
-  return isExpired(membership.expiryDate) ? "Expired" : "Active";
-}
-
-function getPackageStatus(item) {
-  if (item.status === "Cancelled") return "Cancelled";
-  if (item.usedVisits >= item.totalVisits) return "Completed";
-  if (isExpired(item.expiryDate)) return "Expired";
-  return "Active";
-}
+// --------------------------------------------------
+// COMPONENT
+// --------------------------------------------------
 
 export default function Memberships() {
   const [activeTab, setActiveTab] = useState("memberships");
 
-  const [membershipPlans, setMembershipPlans] = useState(MEMBERSHIP_PLANS);
-  const [packagePlans, setPackagePlans] = useState(PACKAGE_PLANS);
-  const [memberships, setMemberships] = useState(INITIAL_MEMBERSHIPS);
-  const [customerPackages, setCustomerPackages] = useState(INITIAL_PACKAGES);
-  const [customers] = useState(INITIAL_CUSTOMERS);
+  const [membershipPlans, setMembershipPlans] = useState([]);
+  const [packagePlans, setPackagePlans] = useState([]);
+  const [memberships, setMemberships] = useState([]);
+  const [customerPackages, setCustomerPackages] = useState([]);
+  const [customers, setCustomers] = useState([]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -287,6 +222,82 @@ export default function Memberships() {
 
   const [usageItem, setUsageItem] = useState(null);
   const [usageCount, setUsageCount] = useState("1");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [usageSaving, setUsageSaving] = useState(false);
+  const [pageError, setPageError] = useState("");
+
+  // --------------------------------------------------
+  // LOAD DATA
+  // --------------------------------------------------
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setPageError("");
+
+      const [
+        membershipPlanResponse,
+        packagePlanResponse,
+        membershipResponse,
+        customerPackageResponse,
+        customerResponse,
+      ] = await Promise.all([
+        getMembershipPlans(),
+        getServicePackagePlans(),
+        getCustomerMemberships(),
+        getCustomerPackages(),
+        api.get("/customers"),
+      ]);
+
+      setMembershipPlans(
+        extractList(membershipPlanResponse, ["data", "plans"])
+      );
+
+      setPackagePlans(
+        extractList(packagePlanResponse, ["data", "packages", "plans"])
+      );
+
+      const membershipList = extractList(membershipResponse, [
+        "memberships",
+        "data",
+      ]);
+
+      setMemberships(membershipList.map(normalizeMembership));
+
+      const packageList = extractList(customerPackageResponse, [
+        "packages",
+        "data",
+      ]);
+
+      setCustomerPackages(packageList.map(normalizePackage));
+
+      const customerList = extractList(customerResponse.data, [
+        "customers",
+        "data",
+      ]);
+
+      setCustomers(customerList);
+    } catch (error) {
+      console.error("Membership loading error:", error);
+
+      setPageError(
+        error.response?.data?.message ||
+          "Unable to load membership data. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // --------------------------------------------------
+  // CURRENT RECORDS AND STATISTICS
+  // --------------------------------------------------
 
   const currentMemberships = useMemo(
     () =>
@@ -302,7 +313,10 @@ export default function Memberships() {
       customerPackages.map((item) => ({
         ...item,
         displayStatus: getPackageStatus(item),
-        remainingVisits: Math.max(0, item.totalVisits - item.usedVisits),
+        remainingVisits: Math.max(
+          0,
+          Number(item.remainingVisits ?? item.totalVisits - item.usedVisits)
+        ),
       })),
     [customerPackages]
   );
@@ -317,42 +331,51 @@ export default function Memberships() {
 
   const membershipRevenue = memberships
     .filter((item) => item.paymentStatus === "Paid")
-    .reduce((sum, item) => sum + item.price, 0);
+    .reduce((sum, item) => sum + Number(item.price || 0), 0);
 
   const packageRevenue = customerPackages
     .filter((item) => item.paymentStatus === "Paid")
-    .reduce((sum, item) => sum + item.price, 0);
+    .reduce((sum, item) => sum + Number(item.price || 0), 0);
+
+  // --------------------------------------------------
+  // SEARCH AND FILTER
+  // --------------------------------------------------
 
   const filteredMemberships = currentMemberships.filter((item) => {
-    const matchesSearch = [
-      item.customer,
-      item.plan,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const term = search.toLowerCase().trim();
+
+    const matchesSearch =
+      !term ||
+      `${item.customer} ${item.plan} ${item.phone}`
+        .toLowerCase()
+        .includes(term);
 
     return (
       matchesSearch &&
-      (statusFilter === "All" || item.displayStatus === statusFilter)
+      (statusFilter === "All" ||
+        item.displayStatus === statusFilter)
     );
   });
 
   const filteredPackages = currentPackages.filter((item) => {
-    const matchesSearch = [
-      item.customer,
-      item.name,
-      item.service,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const term = search.toLowerCase().trim();
+
+    const matchesSearch =
+      !term ||
+      `${item.customer} ${item.name} ${item.service} ${item.phone}`
+        .toLowerCase()
+        .includes(term);
 
     return (
       matchesSearch &&
-      (statusFilter === "All" || item.displayStatus === statusFilter)
+      (statusFilter === "All" ||
+        item.displayStatus === statusFilter)
     );
   });
+
+  // --------------------------------------------------
+  // FORM HELPERS
+  // --------------------------------------------------
 
   const updateForm = (field, value) => {
     setForm((previous) => ({
@@ -396,223 +419,237 @@ export default function Memberships() {
   };
 
   const closeModal = () => {
+    if (saving) return;
+
     setModalType("");
     setEditingItem(null);
     setForm({});
     setFormError("");
   };
 
-  const handleSave = (event) => {
+  // --------------------------------------------------
+  // SAVE FORM
+  // --------------------------------------------------
+
+  const handleSave = async (event) => {
     event.preventDefault();
 
-    if (modalType === "membershipPlan") {
-      const price = Number(form.price);
-      const duration = Number(form.duration);
-      const discount = Number(form.discount);
+    if (saving) return;
 
-      if (!form.name.trim()) {
-        setFormError("Enter a membership plan name.");
-        return;
+    setFormError("");
+
+    try {
+      setSaving(true);
+
+      // ----------------------------------------------
+      // MEMBERSHIP PLAN
+      // ----------------------------------------------
+
+      if (modalType === "membershipPlan") {
+        const price = Number(form.price);
+        const duration = Number(form.duration);
+        const discount = Number(form.discount);
+
+        if (!form.name?.trim()) {
+          setFormError("Enter a membership plan name.");
+          return;
+        }
+
+        if (!Number.isFinite(price) || price <= 0) {
+          setFormError("Enter a valid plan price.");
+          return;
+        }
+
+        if (!Number.isInteger(duration) || duration <= 0) {
+          setFormError("Enter a valid plan duration.");
+          return;
+        }
+
+        if (
+          !Number.isFinite(discount) ||
+          discount < 0 ||
+          discount > 100
+        ) {
+          setFormError("Discount must be between 0 and 100.");
+          return;
+        }
+
+        const payload = {
+          name: form.name.trim(),
+          price,
+          duration,
+          durationUnit: form.durationUnit,
+          discount,
+          benefits: (form.benefits || "").trim(),
+          status: form.status,
+        };
+
+        if (editingItem) {
+          await updateMembershipPlan(
+            editingItem._id,
+            payload
+          );
+        } else {
+          await createMembershipPlan(payload);
+        }
       }
 
-      if (!Number.isFinite(price) || price <= 0) {
-        setFormError("Enter a valid plan price.");
-        return;
+      // ----------------------------------------------
+      // SERVICE PACKAGE PLAN
+      // ----------------------------------------------
+
+      if (modalType === "packagePlan") {
+        const price = Number(form.price);
+        const visits = Number(form.visits);
+        const validity = Number(form.validity);
+
+        if (!form.name?.trim() || !form.service?.trim()) {
+          setFormError("Enter the package name and service.");
+          return;
+        }
+
+        if (!Number.isInteger(visits) || visits <= 0) {
+          setFormError("Enter a valid number of visits.");
+          return;
+        }
+
+        if (!Number.isFinite(price) || price <= 0) {
+          setFormError("Enter a valid package price.");
+          return;
+        }
+
+        if (!Number.isInteger(validity) || validity <= 0) {
+          setFormError("Enter a valid package validity in days.");
+          return;
+        }
+
+        const payload = {
+          name: form.name.trim(),
+          service: form.service.trim(),
+          visits,
+          price,
+          validity,
+          description: (form.description || "").trim(),
+          status: form.status,
+        };
+
+        if (editingItem) {
+          await updateServicePackagePlan(
+            editingItem._id,
+            payload
+          );
+        } else {
+          await createServicePackagePlan(payload);
+        }
       }
 
-      if (!Number.isInteger(duration) || duration <= 0) {
-        setFormError("Enter a valid plan duration.");
-        return;
-      }
+      // ----------------------------------------------
+      // CUSTOMER MEMBERSHIP ENROLLMENT
+      // ----------------------------------------------
 
-      if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
-        setFormError("Discount must be between 0 and 100.");
-        return;
-      }
+      if (modalType === "enrollment") {
+        if (!form.customerId || !form.planId) {
+          setFormError("Select a customer and membership plan.");
+          return;
+        }
 
-      const item = {
-        ...form,
-        name: form.name.trim(),
-        price,
-        duration,
-        discount,
-        benefits: form.benefits.trim(),
-      };
+        if (!form.startDate) {
+          setFormError("Select a membership start date.");
+          return;
+        }
 
-      if (editingItem) {
-        setMembershipPlans((previous) =>
-          previous.map((plan) =>
-            plan.id === editingItem.id ? { ...plan, ...item } : plan
-          )
-        );
-      } else {
-        setMembershipPlans((previous) => [
-          ...previous,
-          { ...item, id: Date.now() },
-        ]);
-      }
-    }
-
-    if (modalType === "packagePlan") {
-      const price = Number(form.price);
-      const visits = Number(form.visits);
-      const validity = Number(form.validity);
-
-      if (!form.name.trim() || !form.service.trim()) {
-        setFormError("Enter the package name and service.");
-        return;
-      }
-
-      if (!Number.isInteger(visits) || visits <= 0) {
-        setFormError("Enter a valid number of visits.");
-        return;
-      }
-
-      if (!Number.isFinite(price) || price <= 0) {
-        setFormError("Enter a valid package price.");
-        return;
-      }
-
-      if (!Number.isInteger(validity) || validity <= 0) {
-        setFormError("Enter a valid package validity in days.");
-        return;
-      }
-
-      const item = {
-        ...form,
-        name: form.name.trim(),
-        service: form.service.trim(),
-        description: form.description.trim(),
-        visits,
-        price,
-        validity,
-      };
-
-      if (editingItem) {
-        setPackagePlans((previous) =>
-          previous.map((plan) =>
-            plan.id === editingItem.id ? { ...plan, ...item } : plan
-          )
-        );
-      } else {
-        setPackagePlans((previous) => [
-          ...previous,
-          { ...item, id: Date.now() },
-        ]);
-      }
-    }
-
-    if (modalType === "enrollment") {
-      const customer = customers.find(
-        (item) => String(item.id) === String(form.customerId)
-      );
-      const plan = membershipPlans.find(
-        (item) => String(item.id) === String(form.planId)
-      );
-
-      if (!customer || !plan) {
-        setFormError("Select a customer and membership plan.");
-        return;
-      }
-
-      if (!form.startDate) {
-        setFormError("Select a membership start date.");
-        return;
-      }
-
-      const start = new Date(`${form.startDate}T00:00:00`);
-      const expiry = new Date(start);
-      const amount = Number(plan.duration);
-
-      if (plan.durationUnit === "Days") {
-        expiry.setDate(expiry.getDate() + amount);
-      } else if (plan.durationUnit === "Months") {
-        expiry.setMonth(expiry.getMonth() + amount);
-      } else {
-        expiry.setFullYear(expiry.getFullYear() + amount);
-      }
-
-      setMemberships((previous) => [
-        {
-          id: Date.now(),
-          customerId: customer.id,
-          customer: customer.name,
-          planId: plan.id,
-          plan: plan.name,
-          price: plan.price,
+        await createCustomerMembership({
+          customerId: form.customerId,
+          planId: form.planId,
           startDate: form.startDate,
-          expiryDate: expiry.toLocaleDateString("en-CA"),
-          status: "Active",
           paymentStatus: form.paymentStatus,
-        },
-        ...previous,
-      ]);
-    }
-
-    if (modalType === "packagePurchase") {
-      const customer = customers.find(
-        (item) => String(item.id) === String(form.customerId)
-      );
-      const plan = packagePlans.find(
-        (item) => String(item.id) === String(form.packageId)
-      );
-
-      if (!customer || !plan) {
-        setFormError("Select a customer and service package.");
-        return;
+        });
       }
 
-      if (!form.purchaseDate) {
-        setFormError("Select a purchase date.");
-        return;
-      }
+      // ----------------------------------------------
+      // CUSTOMER PACKAGE PURCHASE
+      // ----------------------------------------------
 
-      setCustomerPackages((previous) => [
-        {
-          id: Date.now(),
-          customerId: customer.id,
-          customer: customer.name,
-          packageId: plan.id,
-          name: plan.name,
-          service: plan.service,
-          totalVisits: plan.visits,
-          usedVisits: 0,
-          price: plan.price,
+      if (modalType === "packagePurchase") {
+        if (!form.customerId || !form.packageId) {
+          setFormError("Select a customer and service package.");
+          return;
+        }
+
+        if (!form.purchaseDate) {
+          setFormError("Select a purchase date.");
+          return;
+        }
+
+        await createCustomerPackage({
+          customerId: form.customerId,
+          planId: form.packageId,
           purchaseDate: form.purchaseDate,
-          expiryDate: addDays(form.purchaseDate, plan.validity),
           paymentStatus: form.paymentStatus,
-          status: "Active",
-        },
-        ...previous,
-      ]);
-    }
+        });
+      }
 
-    closeModal();
+      await loadData();
+      closeModal();
+    } catch (error) {
+      console.error("Membership save error:", error);
+
+      setFormError(
+        error.response?.data?.message ||
+          error.response?.data?.error ||
+          "Unable to save. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const deletePlan = (type, id) => {
+  // --------------------------------------------------
+  // DEACTIVATE PLANS
+  // --------------------------------------------------
+
+  const deletePlan = async (type, id) => {
     const confirmed = window.confirm(
-      "Delete this plan? Existing customer enrollments will not be deleted."
+      "Deactivate this plan? Existing customer enrollments will not be deleted."
     );
 
     if (!confirmed) return;
 
-    if (type === "membership") {
-      setMembershipPlans((previous) =>
-        previous.map((item) =>
-          item.id === id ? { ...item, status: "Inactive" } : item
-        )
-      );
-    } else {
-      setPackagePlans((previous) =>
-        previous.map((item) =>
-          item.id === id ? { ...item, status: "Inactive" } : item
-        )
+    try {
+      if (type === "membership") {
+        await updateMembershipPlanStatus(id, "Inactive");
+      } else {
+        await updateServicePackagePlanStatus(id, "Inactive");
+      }
+
+      await loadData();
+    } catch (error) {
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to deactivate this plan."
       );
     }
   };
 
-  const recordUsage = (event) => {
+  // --------------------------------------------------
+  // RECORD PACKAGE USAGE
+  // --------------------------------------------------
+
+  const openUsage = (item) => {
+    setUsageItem(item);
+    setUsageCount("1");
+    setFormError("");
+  };
+
+  const closeUsage = () => {
+    if (usageSaving) return;
+
+    setUsageItem(null);
+    setUsageCount("1");
+    setFormError("");
+  };
+
+  const recordUsage = async (event) => {
     event.preventDefault();
 
     const count = Number(usageCount);
@@ -627,67 +664,118 @@ export default function Memberships() {
       return;
     }
 
-    setCustomerPackages((previous) =>
-      previous.map((item) =>
-        item.id === usageItem.id
-          ? {
-              ...item,
-              usedVisits: item.usedVisits + count,
-            }
-          : item
-      )
-    );
+    try {
+      setUsageSaving(true);
+      setFormError("");
 
-    setUsageItem(null);
-    setUsageCount("1");
-    setFormError("");
+      // The backend endpoint deducts one visit per request.
+      // Call it once for each visit requested.
+      for (let index = 0; index < count; index += 1) {
+        await useCustomerPackageVisit(usageItem._id);
+      }
+
+      setUsageItem(null);
+      setUsageCount("1");
+
+      await loadData();
+    } catch (error) {
+      console.error("Package usage error:", error);
+
+      setFormError(
+        error.response?.data?.message ||
+          "Unable to record package usage. Refresh the page to check the remaining visits."
+      );
+
+      await loadData();
+    } finally {
+      setUsageSaving(false);
+    }
   };
 
-  const openUsage = (item) => {
-    setUsageItem(item);
-    setUsageCount("1");
-    setFormError("");
+  // --------------------------------------------------
+  // UPDATE CUSTOMER MEMBERSHIP STATUS
+  // --------------------------------------------------
+
+  const updateEnrollmentStatus = async (id, status) => {
+    if (status === "Cancelled") {
+      const confirmed = window.confirm(
+        "Are you sure you want to cancel this membership?"
+      );
+
+      if (!confirmed) return;
+    }
+
+    try {
+      await updateCustomerMembershipStatus(id, status);
+      await loadData();
+    } catch (error) {
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to update membership status."
+      );
+    }
   };
 
-  const closeUsage = () => {
-    setUsageItem(null);
-    setFormError("");
+  // --------------------------------------------------
+  // UPDATE CUSTOMER PACKAGE STATUS
+  // --------------------------------------------------
+
+  const updatePackageStatus = async (id, status) => {
+    if (status === "Cancelled") {
+      const confirmed = window.confirm(
+        "Are you sure you want to cancel this package?"
+      );
+
+      if (!confirmed) return;
+    }
+
+    try {
+      await updateCustomerPackageStatus(id, status);
+      await loadData();
+    } catch (error) {
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to update package status."
+      );
+    }
   };
 
-  const updateEnrollmentStatus = (id, status) => {
-    setMemberships((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, status } : item
-      )
-    );
-  };
-
-  const updatePackageStatus = (id, status) => {
-    setCustomerPackages((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, status } : item
-      )
-    );
-  };
+  // --------------------------------------------------
+  // MODAL TITLES
+  // --------------------------------------------------
 
   const modalTitle = {
     membershipPlan: editingItem
       ? "Edit Membership Plan"
       : "Create Membership Plan",
+
     packagePlan: editingItem
       ? "Edit Service Package"
       : "Create Service Package",
+
     enrollment: "Enroll Customer",
     packagePurchase: "Sell Service Package",
   };
 
-  return (
-    <div className="memberships-page">
-      <div className="memberships-header">
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
+return (
+  <div className="memberships-page">
+    <div className="page-breadcrumb">
+      <span>Customer Growth</span>
+      <span className="breadcrumb-separator">/</span>
+      <strong>Memberships & Packages</strong>
+    </div>
+
+    <div className="memberships-header">
         <div>
-          <span className="memberships-eyebrow">CUSTOMER RETENTION</span>
           <h1>Memberships & Packages</h1>
-          <p>Manage customer plans, prepaid services and usage.</p>
+
+          <p>
+            Manage customer plans, prepaid services and usage.
+          </p>
         </div>
 
         <div className="memberships-header-actions">
@@ -701,6 +789,7 @@ export default function Memberships() {
                 <Plus size={16} />
                 Create Plan
               </button>
+
               <button
                 type="button"
                 className="membership-primary-btn"
@@ -720,6 +809,7 @@ export default function Memberships() {
                 <Plus size={16} />
                 Create Package
               </button>
+
               <button
                 type="button"
                 className="membership-primary-btn"
@@ -733,11 +823,14 @@ export default function Memberships() {
         </div>
       </div>
 
+      {/* STATISTICS */}
+
       <div className="membership-stats-grid">
         <div className="membership-stat-card">
           <div className="membership-stat-icon maroon">
             <Crown size={19} />
           </div>
+
           <div>
             <span>Active Memberships</span>
             <strong>{activeMembershipCount}</strong>
@@ -748,6 +841,7 @@ export default function Memberships() {
           <div className="membership-stat-icon purple">
             <Package size={19} />
           </div>
+
           <div>
             <span>Active Packages</span>
             <strong>{activePackageCount}</strong>
@@ -758,6 +852,7 @@ export default function Memberships() {
           <div className="membership-stat-icon green">
             <IndianRupee size={19} />
           </div>
+
           <div>
             <span>Membership Revenue</span>
             <strong>{formatCurrency(membershipRevenue)}</strong>
@@ -768,6 +863,7 @@ export default function Memberships() {
           <div className="membership-stat-icon orange">
             <Gift size={19} />
           </div>
+
           <div>
             <span>Package Revenue</span>
             <strong>{formatCurrency(packageRevenue)}</strong>
@@ -775,7 +871,18 @@ export default function Memberships() {
         </div>
       </div>
 
+      {pageError && (
+        <div className="membership-form-error">
+          {pageError}
+          <button type="button" onClick={loadData}>
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="membership-content-card">
+        {/* TABS */}
+
         <div className="membership-tabs">
           <button
             type="button"
@@ -804,9 +911,12 @@ export default function Memberships() {
           </button>
         </div>
 
+        {/* TOOLBAR */}
+
         <div className="membership-toolbar">
           <div className="membership-search">
             <Search size={16} />
+
             <input
               type="text"
               placeholder={
@@ -827,50 +937,68 @@ export default function Memberships() {
             <option value="All">All Statuses</option>
             <option value="Active">Active</option>
             <option value="Expired">Expired</option>
+
             {activeTab === "packages" && (
               <option value="Completed">Completed</option>
             )}
+
             <option value="Cancelled">Cancelled</option>
           </select>
         </div>
 
-        {activeTab === "memberships" ? (
+        {loading ? (
+          <div className="membership-empty">
+            Loading membership data...
+          </div>
+        ) : activeTab === "memberships" ? (
           <>
+            {/* MEMBERSHIP PLANS */}
+
             <div className="membership-plan-section">
               <div className="membership-subheading">
                 <div>
                   <h2>Membership Plans</h2>
-                  <p>Plans available for customer enrollment.</p>
+                  <p>
+                    Plans available for customer enrollment.
+                  </p>
                 </div>
               </div>
 
               <div className="membership-plan-grid">
                 {membershipPlans.map((plan) => (
-                  <div className="membership-plan-card" key={plan.id}>
+                  <div
+                    className="membership-plan-card"
+                    key={plan._id}
+                  >
                     <div className="membership-plan-card-top">
                       <span className="membership-plan-symbol">
                         <Crown size={18} />
                       </span>
+
                       <span
-                        className={`membership-plan-status ${
-                          plan.status.toLowerCase()
-                        }`}
+                        className={`membership-plan-status ${(
+                          plan.status || "Active"
+                        ).toLowerCase()}`}
                       >
                         {plan.status}
                       </span>
                     </div>
 
                     <h3>{plan.name}</h3>
+
                     <div className="membership-plan-price">
                       {formatCurrency(plan.price)}
                     </div>
+
                     <p>
                       {plan.duration} {plan.durationUnit}
                     </p>
 
                     <div className="membership-plan-benefit">
                       <Gift size={15} />
-                      <span>{plan.benefits || "No benefits specified"}</span>
+                      <span>
+                        {plan.benefits || "No benefits specified"}
+                      </span>
                     </div>
 
                     <div className="membership-plan-discount">
@@ -880,29 +1008,46 @@ export default function Memberships() {
                     <div className="membership-plan-actions">
                       <button
                         type="button"
-                        onClick={() => openModal("membershipPlan", plan)}
+                        onClick={() =>
+                          openModal("membershipPlan", plan)
+                        }
                       >
                         <Pencil size={14} />
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className="delete"
-                        onClick={() => deletePlan("membership", plan.id)}
-                      >
-                        <Trash2 size={14} />
-                        Deactivate
-                      </button>
+
+                      {plan.status === "Active" && (
+                        <button
+                          type="button"
+                          className="delete"
+                          onClick={() =>
+                            deletePlan("membership", plan._id)
+                          }
+                        >
+                          <Trash2 size={14} />
+                          Deactivate
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
+
+                {membershipPlans.length === 0 && (
+                  <div className="membership-empty">
+                    No membership plans created yet.
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* CUSTOMER MEMBERSHIPS */}
 
             <div className="membership-subheading membership-record-heading">
               <div>
                 <h2>Customer Memberships</h2>
-                <p>Customer enrollment and membership validity.</p>
+                <p>
+                  Customer enrollment and membership validity.
+                </p>
               </div>
             </div>
 
@@ -920,30 +1065,37 @@ export default function Memberships() {
                     <th>Actions</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {filteredMemberships.length ? (
                     filteredMemberships.map((item) => (
-                      <tr key={item.id}>
+                      <tr key={item._id}>
                         <td>
                           <strong className="membership-customer-name">
                             {item.customer}
                           </strong>
                         </td>
+
                         <td>{item.plan}</td>
+
                         <td>{formatDate(item.startDate)}</td>
+
                         <td>{formatDate(item.expiryDate)}</td>
+
                         <td className="membership-money">
                           {formatCurrency(item.price)}
                         </td>
+
                         <td>
                           <span
-                            className={`membership-payment ${
-                              item.paymentStatus.toLowerCase()
-                            }`}
+                            className={`membership-payment ${(
+                              item.paymentStatus || "Pending"
+                            ).toLowerCase()}`}
                           >
                             {item.paymentStatus}
                           </span>
                         </td>
+
                         <td>
                           <span
                             className={`membership-status ${item.displayStatus.toLowerCase()}`}
@@ -951,6 +1103,7 @@ export default function Memberships() {
                             {item.displayStatus}
                           </span>
                         </td>
+
                         <td>
                           <div className="membership-row-actions">
                             {item.status !== "Cancelled" && (
@@ -959,7 +1112,7 @@ export default function Memberships() {
                                 title="Cancel membership"
                                 onClick={() =>
                                   updateEnrollmentStatus(
-                                    item.id,
+                                    item._id,
                                     "Cancelled"
                                   )
                                 }
@@ -986,34 +1139,44 @@ export default function Memberships() {
           </>
         ) : (
           <>
+            {/* SERVICE PACKAGE PLANS */}
+
             <div className="membership-plan-section">
               <div className="membership-subheading">
                 <div>
                   <h2>Service Package Plans</h2>
-                  <p>Prepaid services customers can purchase.</p>
+                  <p>
+                    Prepaid services customers can purchase.
+                  </p>
                 </div>
               </div>
 
               <div className="membership-plan-grid">
                 {packagePlans.map((plan) => (
-                  <div className="membership-plan-card package-plan-card" key={plan.id}>
+                  <div
+                    className="membership-plan-card package-plan-card"
+                    key={plan._id}
+                  >
                     <div className="membership-plan-card-top">
                       <span className="membership-plan-symbol package">
                         <Package size={18} />
                       </span>
+
                       <span
-                        className={`membership-plan-status ${
-                          plan.status.toLowerCase()
-                        }`}
+                        className={`membership-plan-status ${(
+                          plan.status || "Active"
+                        ).toLowerCase()}`}
                       >
                         {plan.status}
                       </span>
                     </div>
 
                     <h3>{plan.name}</h3>
+
                     <div className="membership-plan-price">
                       {formatCurrency(plan.price)}
                     </div>
+
                     <p>{plan.service}</p>
 
                     <div className="package-plan-details">
@@ -1021,6 +1184,7 @@ export default function Memberships() {
                         <strong>{plan.visits}</strong>
                         <span>Visits</span>
                       </div>
+
                       <div>
                         <strong>{plan.validity}</strong>
                         <span>Validity days</span>
@@ -1029,35 +1193,54 @@ export default function Memberships() {
 
                     <div className="membership-plan-benefit">
                       <Gift size={15} />
-                      <span>{plan.description || "Prepaid service package"}</span>
+                      <span>
+                        {plan.description || "Prepaid service package"}
+                      </span>
                     </div>
 
                     <div className="membership-plan-actions">
                       <button
                         type="button"
-                        onClick={() => openModal("packagePlan", plan)}
+                        onClick={() =>
+                          openModal("packagePlan", plan)
+                        }
                       >
                         <Pencil size={14} />
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className="delete"
-                        onClick={() => deletePlan("package", plan.id)}
-                      >
-                        <Trash2 size={14} />
-                        Deactivate
-                      </button>
+
+                      {plan.status === "Active" && (
+                        <button
+                          type="button"
+                          className="delete"
+                          onClick={() =>
+                            deletePlan("package", plan._id)
+                          }
+                        >
+                          <Trash2 size={14} />
+                          Deactivate
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
+
+                {packagePlans.length === 0 && (
+                  <div className="membership-empty">
+                    No service package plans created yet.
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* CUSTOMER PACKAGES */}
 
             <div className="membership-subheading membership-record-heading">
               <div>
                 <h2>Customer Packages</h2>
-                <p>Track purchased visits and remaining usage.</p>
+                <p>
+                  Track purchased visits and remaining usage.
+                </p>
               </div>
             </div>
 
@@ -1076,40 +1259,48 @@ export default function Memberships() {
                     <th>Actions</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {filteredPackages.length ? (
                     filteredPackages.map((item) => (
-                      <tr key={item.id}>
+                      <tr key={item._id}>
                         <td>
                           <strong className="membership-customer-name">
                             {item.customer}
                           </strong>
                         </td>
+
                         <td>
                           <div className="membership-package-name">
                             <strong>{item.name}</strong>
                             <span>{item.service}</span>
                           </div>
                         </td>
+
                         <td>
                           {item.usedVisits} / {item.totalVisits}
                         </td>
+
                         <td>
                           <strong className="package-remaining">
                             {item.remainingVisits}
                           </strong>
                         </td>
+
                         <td>{formatDate(item.purchaseDate)}</td>
+
                         <td>{formatDate(item.expiryDate)}</td>
+
                         <td>
                           <span
-                            className={`membership-payment ${
-                              item.paymentStatus.toLowerCase()
-                            }`}
+                            className={`membership-payment ${(
+                              item.paymentStatus || "Pending"
+                            ).toLowerCase()}`}
                           >
                             {item.paymentStatus}
                           </span>
                         </td>
+
                         <td>
                           <span
                             className={`membership-status ${item.displayStatus.toLowerCase()}`}
@@ -1117,6 +1308,7 @@ export default function Memberships() {
                             {item.displayStatus}
                           </span>
                         </td>
+
                         <td>
                           <div className="membership-row-actions">
                             {item.displayStatus === "Active" && (
@@ -1128,12 +1320,16 @@ export default function Memberships() {
                                 <Minus size={15} />
                               </button>
                             )}
+
                             {item.status !== "Cancelled" && (
                               <button
                                 type="button"
                                 title="Cancel package"
                                 onClick={() =>
-                                  updatePackageStatus(item.id, "Cancelled")
+                                  updatePackageStatus(
+                                    item._id,
+                                    "Cancelled"
+                                  )
                                 }
                               >
                                 <X size={15} />
@@ -1159,9 +1355,11 @@ export default function Memberships() {
         )}
 
         <div className="membership-table-footer">
-          Customer records are sample data for this frontend demonstration.
+          Membership and package records are saved in your database.
         </div>
       </div>
+
+      {/* CREATE / EDIT / PURCHASE MODAL */}
 
       {modalType && (
         <div
@@ -1170,30 +1368,41 @@ export default function Memberships() {
             if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div className="membership-modal" role="dialog" aria-modal="true">
+          <div
+            className="membership-modal"
+            role="dialog"
+            aria-modal="true"
+          >
             <div className="membership-modal-header">
               <div>
                 <span className="memberships-eyebrow">
                   MEMBERSHIP MANAGEMENT
                 </span>
+
                 <h2>{modalTitle[modalType]}</h2>
+
                 <p>Complete the details below.</p>
               </div>
+
               <button
                 type="button"
                 className="membership-modal-close"
                 onClick={closeModal}
                 aria-label="Close"
+                disabled={saving}
               >
                 <X size={19} />
               </button>
             </div>
 
             <form onSubmit={handleSave}>
+              {/* MEMBERSHIP PLAN FORM */}
+
               {modalType === "membershipPlan" && (
                 <div className="membership-form-grid">
                   <label className="membership-field full">
                     <span>Plan Name *</span>
+
                     <input
                       value={form.name || ""}
                       onChange={(event) =>
@@ -1205,6 +1414,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Price (₹) *</span>
+
                     <input
                       type="number"
                       min="0.01"
@@ -1218,6 +1428,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Duration *</span>
+
                     <input
                       type="number"
                       min="1"
@@ -1231,6 +1442,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Duration Unit</span>
+
                     <select
                       value={form.durationUnit || "Months"}
                       onChange={(event) =>
@@ -1245,11 +1457,12 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Service Discount (%)</span>
+
                     <input
                       type="number"
                       min="0"
                       max="100"
-                      value={form.discount || ""}
+                      value={form.discount ?? "0"}
                       onChange={(event) =>
                         updateForm("discount", event.target.value)
                       }
@@ -1258,6 +1471,7 @@ export default function Memberships() {
 
                   <label className="membership-field full">
                     <span>Benefits</span>
+
                     <textarea
                       rows="3"
                       value={form.benefits || ""}
@@ -1270,6 +1484,7 @@ export default function Memberships() {
 
                   <label className="membership-field full">
                     <span>Plan Status</span>
+
                     <select
                       value={form.status || "Active"}
                       onChange={(event) =>
@@ -1283,10 +1498,13 @@ export default function Memberships() {
                 </div>
               )}
 
+              {/* SERVICE PACKAGE PLAN FORM */}
+
               {modalType === "packagePlan" && (
                 <div className="membership-form-grid">
                   <label className="membership-field full">
                     <span>Package Name *</span>
+
                     <input
                       value={form.name || ""}
                       onChange={(event) =>
@@ -1298,6 +1516,7 @@ export default function Memberships() {
 
                   <label className="membership-field full">
                     <span>Service *</span>
+
                     <input
                       value={form.service || ""}
                       onChange={(event) =>
@@ -1309,6 +1528,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Number of Visits *</span>
+
                     <input
                       type="number"
                       min="1"
@@ -1322,6 +1542,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Price (₹) *</span>
+
                     <input
                       type="number"
                       min="0.01"
@@ -1335,6 +1556,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Validity (Days) *</span>
+
                     <input
                       type="number"
                       min="1"
@@ -1348,6 +1570,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Plan Status</span>
+
                     <select
                       value={form.status || "Active"}
                       onChange={(event) =>
@@ -1361,6 +1584,7 @@ export default function Memberships() {
 
                   <label className="membership-field full">
                     <span>Description</span>
+
                     <textarea
                       rows="3"
                       value={form.description || ""}
@@ -1373,11 +1597,14 @@ export default function Memberships() {
                 </div>
               )}
 
+              {/* CUSTOMER ENROLLMENT / PACKAGE PURCHASE */}
+
               {(modalType === "enrollment" ||
                 modalType === "packagePurchase") && (
                 <div className="membership-form-grid">
                   <label className="membership-field full">
                     <span>Customer *</span>
+
                     <select
                       value={form.customerId || ""}
                       onChange={(event) =>
@@ -1385,8 +1612,12 @@ export default function Memberships() {
                       }
                     >
                       <option value="">Select customer</option>
+
                       {customers.map((customer) => (
-                        <option key={customer.id} value={customer.id}>
+                        <option
+                          key={getId(customer)}
+                          value={getId(customer)}
+                        >
                           {customer.name} — {customer.phone}
                         </option>
                       ))}
@@ -1399,6 +1630,7 @@ export default function Memberships() {
                         ? "Membership Plan *"
                         : "Service Package *"}
                     </span>
+
                     <select
                       value={
                         modalType === "enrollment"
@@ -1407,19 +1639,25 @@ export default function Memberships() {
                       }
                       onChange={(event) =>
                         updateForm(
-                          modalType === "enrollment" ? "planId" : "packageId",
+                          modalType === "enrollment"
+                            ? "planId"
+                            : "packageId",
                           event.target.value
                         )
                       }
                     >
                       <option value="">Select plan</option>
+
                       {(modalType === "enrollment"
                         ? membershipPlans
                         : packagePlans
                       )
                         .filter((plan) => plan.status === "Active")
                         .map((plan) => (
-                          <option key={plan.id} value={plan.id}>
+                          <option
+                            key={plan._id}
+                            value={plan._id}
+                          >
                             {plan.name} — {formatCurrency(plan.price)}
                           </option>
                         ))}
@@ -1432,6 +1670,7 @@ export default function Memberships() {
                         ? "Start Date *"
                         : "Purchase Date *"}
                     </span>
+
                     <input
                       type="date"
                       value={
@@ -1452,6 +1691,7 @@ export default function Memberships() {
 
                   <label className="membership-field">
                     <span>Payment Status</span>
+
                     <select
                       value={form.paymentStatus || "Paid"}
                       onChange={(event) =>
@@ -1460,13 +1700,16 @@ export default function Memberships() {
                     >
                       <option>Paid</option>
                       <option>Pending</option>
+                      <option>Partial</option>
                     </select>
                   </label>
                 </div>
               )}
 
               {formError && (
-                <div className="membership-form-error">{formError}</div>
+                <div className="membership-form-error">
+                  {formError}
+                </div>
               )}
 
               <div className="membership-modal-footer">
@@ -1474,17 +1717,29 @@ export default function Memberships() {
                   type="button"
                   className="membership-cancel-btn"
                   onClick={closeModal}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="membership-primary-btn">
-                  {editingItem ? "Save Changes" : "Save"}
+
+                <button
+                  type="submit"
+                  className="membership-primary-btn"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingItem
+                      ? "Save Changes"
+                      : "Save"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* PACKAGE USAGE MODAL */}
 
       {usageItem && (
         <div
@@ -1493,18 +1748,30 @@ export default function Memberships() {
             if (event.target === event.currentTarget) closeUsage();
           }}
         >
-          <div className="membership-modal usage-modal" role="dialog" aria-modal="true">
+          <div
+            className="membership-modal usage-modal"
+            role="dialog"
+            aria-modal="true"
+          >
             <div className="membership-modal-header">
               <div>
-                <span className="memberships-eyebrow">PACKAGE USAGE</span>
+                <span className="memberships-eyebrow">
+                  PACKAGE USAGE
+                </span>
+
                 <h2>Record Service Usage</h2>
-                <p>{usageItem.customer} — {usageItem.name}</p>
+
+                <p>
+                  {usageItem.customer} — {usageItem.name}
+                </p>
               </div>
+
               <button
                 type="button"
                 className="membership-modal-close"
                 onClick={closeUsage}
                 aria-label="Close"
+                disabled={usageSaving}
               >
                 <X size={19} />
               </button>
@@ -1516,10 +1783,12 @@ export default function Memberships() {
                   <span>Total Visits</span>
                   <strong>{usageItem.totalVisits}</strong>
                 </div>
+
                 <div>
                   <span>Already Used</span>
                   <strong>{usageItem.usedVisits}</strong>
                 </div>
+
                 <div>
                   <span>Remaining</span>
                   <strong>{usageItem.remainingVisits}</strong>
@@ -1528,6 +1797,7 @@ export default function Memberships() {
 
               <label className="membership-field">
                 <span>Visits to Use *</span>
+
                 <input
                   type="number"
                   min="1"
@@ -1542,7 +1812,9 @@ export default function Memberships() {
               </label>
 
               {formError && (
-                <div className="membership-form-error">{formError}</div>
+                <div className="membership-form-error">
+                  {formError}
+                </div>
               )}
 
               <div className="membership-modal-footer">
@@ -1550,11 +1822,17 @@ export default function Memberships() {
                   type="button"
                   className="membership-cancel-btn"
                   onClick={closeUsage}
+                  disabled={usageSaving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="membership-primary-btn">
-                  Confirm Usage
+
+                <button
+                  type="submit"
+                  className="membership-primary-btn"
+                  disabled={usageSaving}
+                >
+                  {usageSaving ? "Recording..." : "Confirm Usage"}
                 </button>
               </div>
             </form>
