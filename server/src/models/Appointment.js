@@ -11,6 +11,13 @@ const appointmentSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Optional customer reference for future integration
+    customerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+      default: null,
+    },
+
     customer: {
       type: String,
       required: true,
@@ -23,6 +30,7 @@ const appointmentSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Keep existing string fields for reception compatibility
     service: {
       type: String,
       required: true,
@@ -33,6 +41,19 @@ const appointmentSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+    },
+
+    // New optional database references
+    serviceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Service",
+      default: null,
+    },
+
+    employeeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Employee",
+      default: null,
     },
 
     date: {
@@ -75,6 +96,13 @@ const appointmentSchema = new mongoose.Schema(
       enum: ["Appointment", "Walk-in"],
       default: "Appointment",
     },
+
+    // Identifies bookings submitted through the public website
+    source: {
+      type: String,
+      enum: ["Reception", "Online"],
+      default: "Reception",
+    },
   },
   {
     timestamps: true,
@@ -86,6 +114,13 @@ appointmentSchema.index({
   business: 1,
   date: 1,
   employee: 1,
+});
+
+// Efficient lookup using employee database ID
+appointmentSchema.index({
+  business: 1,
+  date: 1,
+  employeeId: 1,
 });
 
 const Appointment = mongoose.model(

@@ -1113,3 +1113,26 @@
     transition: none;
   }
 }
+
+
+/* Main Business indicator */
+.branch-business-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.main-business-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(255, 248, 236, 0.12);
+  color: #f5dfbd;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.2px;
+}

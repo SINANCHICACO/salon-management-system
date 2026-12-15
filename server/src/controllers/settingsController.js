@@ -1,4 +1,11 @@
+
 import SalonSettings from "../models/SalonSettings.js";
+import Business from "../models/Business.js";
+import fs from "fs";
+
+// ==========================================
+// DEFAULT SETTINGS
+// ==========================================
 
 const DEFAULT_SETTINGS = {
   business: {
@@ -13,6 +20,21 @@ const DEFAULT_SETTINGS = {
     pinCode: "",
     description: "",
     logo: "",
+  },
+
+  publicWebsite: {
+    enabled: false,
+    tagline: "",
+    description: "",
+    coverImage: "",
+    coverImagePosition: {
+      x: 50,
+      y: 50,
+      zoom: 100,
+    },
+    whatsapp: "",
+    instagram: "",
+    facebook: "",
   },
 
   hours: {
@@ -66,8 +88,65 @@ const DEFAULT_SETTINGS = {
   },
 };
 
-const toFrontendSettings = (settings) => {
-  if (!settings) return DEFAULT_SETTINGS;
+// ==========================================
+// SLUG GENERATION
+// ==========================================
+
+const createSlug = (value) => {
+  return String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+};
+
+const generateUniqueSlug = async (name, businessId) => {
+  const baseSlug = createSlug(name);
+
+  if (!baseSlug) {
+    throw new Error("Unable to generate a valid website URL.");
+  }
+
+  let slug = baseSlug;
+  let counter = 2;
+
+  while (
+    await Business.exists({
+      slug,
+      _id: { $ne: businessId },
+    })
+  ) {
+    slug = `${baseSlug}-${counter}`;
+    counter++;
+  }
+
+  return slug;
+};
+
+// ==========================================
+// FRONTEND SETTINGS CONVERTER
+// ==========================================
+
+const toFrontendSettings = (settings, businessName = "") => {
+  if (!settings) {
+    return {
+      ...DEFAULT_SETTINGS,
+      business: {
+        ...DEFAULT_SETTINGS.business,
+        name: businessName,
+      },
+    };
+  }
+
+  const publicWebsite =
+    settings.publicWebsite?.toObject?.() ||
+    settings.publicWebsite ||
+    {};
+
+  const coverImagePosition =
+    publicWebsite.coverImagePosition?.toObject?.() ||
+    publicWebsite.coverImagePosition ||
+    {};
 
   return {
     business: {
@@ -75,27 +154,42 @@ const toFrontendSettings = (settings) => {
       ...(settings.businessProfile?.toObject?.() ||
         settings.businessProfile ||
         {}),
+      name: businessName || settings.businessProfile?.name || "",
     },
+
+    publicWebsite: {
+      ...DEFAULT_SETTINGS.publicWebsite,
+      ...publicWebsite,
+      coverImagePosition: {
+        ...DEFAULT_SETTINGS.publicWebsite.coverImagePosition,
+        ...coverImagePosition,
+      },
+    },
+
     hours: {
       ...DEFAULT_SETTINGS.hours,
       ...(settings.hours?.toObject?.() || settings.hours || {}),
     },
+
     appointments: {
       ...DEFAULT_SETTINGS.appointments,
       ...(settings.appointments?.toObject?.() ||
         settings.appointments ||
         {}),
     },
+
     tax: {
       ...DEFAULT_SETTINGS.tax,
       ...(settings.tax?.toObject?.() || settings.tax || {}),
     },
+
     notifications: {
       ...DEFAULT_SETTINGS.notifications,
       ...(settings.notifications?.toObject?.() ||
         settings.notifications ||
         {}),
     },
+
     preferences: {
       ...DEFAULT_SETTINGS.preferences,
       ...(settings.preferences?.toObject?.() ||
@@ -105,11 +199,16 @@ const toFrontendSettings = (settings) => {
   };
 };
 
+// ==========================================
+// VALIDATION
+// ==========================================
+
 const validateSettings = (settings) => {
   if (!settings || typeof settings !== "object") {
     return "Invalid settings data.";
   }
 
+  // Business validation
   if (settings.business !== undefined) {
     const business = settings.business;
 
@@ -139,7 +238,9 @@ const validateSettings = (settings) => {
     if (
       business.email !== undefined &&
       business.email !== "" &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(business.email))
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        String(business.email)
+      )
     ) {
       return "Please enter a valid email address.";
     }
@@ -153,6 +254,76 @@ const validateSettings = (settings) => {
     }
   }
 
+  // Public Website validation
+  if (settings.publicWebsite !== undefined) {
+    const website = settings.publicWebsite;
+
+    if (
+      !website ||
+      typeof website !== "object" ||
+      Array.isArray(website)
+    ) {
+      return "Invalid public website settings.";
+    }
+
+    if (
+      website.enabled !== undefined &&
+      typeof website.enabled !== "boolean"
+    ) {
+      return "Website visibility must be enabled or disabled.";
+    }
+
+    const textFields = [
+      "tagline",
+      "description",
+      "coverImage",
+      "whatsapp",
+      "instagram",
+      "facebook",
+    ];
+
+    for (const field of textFields) {
+      if (
+        website[field] !== undefined &&
+        typeof website[field] !== "string"
+      ) {
+        return `Invalid public website ${field}.`;
+      }
+    }
+
+    // Cover image position validation
+    if (website.coverImagePosition !== undefined) {
+      const position = website.coverImagePosition;
+
+      if (
+        !position ||
+        typeof position !== "object" ||
+        Array.isArray(position)
+      ) {
+        return "Invalid cover image position.";
+      }
+
+      const x = Number(position.x);
+      const y = Number(position.y);
+      const zoom = Number(position.zoom);
+
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(zoom) ||
+        x < 0 ||
+        x > 100 ||
+        y < 0 ||
+        y > 100 ||
+        zoom < 100 ||
+        zoom > 160
+      ) {
+        return "Invalid cover image position or zoom.";
+      }
+    }
+  }
+
+  // Working hours validation
   if (settings.hours !== undefined) {
     if (
       !settings.hours ||
@@ -180,6 +351,7 @@ const validateSettings = (settings) => {
     }
   }
 
+  // Appointment validation
   if (settings.appointments !== undefined) {
     const value = settings.appointments;
 
@@ -194,6 +366,7 @@ const validateSettings = (settings) => {
     }
   }
 
+  // Tax validation
   if (settings.tax !== undefined) {
     const value = settings.tax;
     const rate = Number(value?.taxRate);
@@ -216,6 +389,7 @@ const validateSettings = (settings) => {
     }
   }
 
+  // Notification validation
   if (
     settings.notifications !== undefined &&
     (!settings.notifications ||
@@ -225,6 +399,7 @@ const validateSettings = (settings) => {
     return "Invalid notification settings.";
   }
 
+  // Preferences validation
   if (settings.preferences !== undefined) {
     const preferences = settings.preferences;
 
@@ -247,34 +422,37 @@ const validateSettings = (settings) => {
   return null;
 };
 
-// GET /api/settings
+// ==========================================
+// GET SETTINGS
+// ==========================================
+
 export const getSettings = async (req, res) => {
   try {
-    let settings = await SalonSettings.findOne({
+    const settings = await SalonSettings.findOne({
       business: req.business._id,
     });
 
-    if (!settings) {
-      return res.status(200).json({
-        success: true,
-        settings: DEFAULT_SETTINGS,
-      });
-    }
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      settings: toFrontendSettings(settings),
+      settings: toFrontendSettings(
+        settings,
+        req.business.name
+      ),
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get settings error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to fetch settings.",
-      error: error.message,
     });
   }
 };
 
-// PUT /api/settings
+// ==========================================
+// UPDATE SETTINGS
+// ==========================================
+
 export const updateSettings = async (req, res) => {
   try {
     const settings = req.body;
@@ -290,54 +468,151 @@ export const updateSettings = async (req, res) => {
 
     const updateData = {};
 
+    let businessName = req.business.name;
+    let businessSlug = req.business.slug;
+
+    // Update Business Name only.
+// Never change the permanent website slug here.
+if (settings.business?.name !== undefined) {
+  const updatedBusiness = await Business.findOneAndUpdate(
+    {
+      _id: req.business._id,
+      owner: req.user._id,
+    },
+    {
+      $set: {
+        name: String(settings.business.name).trim(),
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  if (!updatedBusiness) {
+    return res.status(404).json({
+      success: false,
+      message: "Business not found or you do not have permission to update it.",
+    });
+  }
+
+  businessName = updatedBusiness.name;
+  req.business.name = updatedBusiness.name;
+}
+
+    // Save Business Profile
     if (settings.business !== undefined) {
       updateData.businessProfile = {
         ...settings.business,
-        name: String(settings.business.name || "").trim(),
+
+        name: businessName,
         owner: String(settings.business.owner || "").trim(),
+
         email: String(settings.business.email || "")
           .trim()
           .toLowerCase(),
+
         phone: String(settings.business.phone || "").trim(),
         website: String(settings.business.website || "").trim(),
         address: String(settings.business.address || "").trim(),
         city: String(settings.business.city || "").trim(),
         state: String(settings.business.state || "").trim(),
         pinCode: String(settings.business.pinCode || "").trim(),
-        description: String(settings.business.description || "").trim(),
+
+        description: String(
+          settings.business.description || ""
+        ).trim(),
       };
     }
 
+    // Save Public Website settings
+    if (settings.publicWebsite !== undefined) {
+      const position =
+        settings.publicWebsite.coverImagePosition || {};
+
+      updateData.publicWebsite = {
+        enabled: settings.publicWebsite.enabled ?? false,
+
+        tagline: String(
+          settings.publicWebsite.tagline || ""
+        ).trim(),
+
+        description: String(
+          settings.publicWebsite.description || ""
+        ).trim(),
+
+        coverImage: String(
+          settings.publicWebsite.coverImage || ""
+        ).trim(),
+
+        coverImagePosition: {
+          x: Number(position.x ?? 50),
+          y: Number(position.y ?? 50),
+          zoom: Number(position.zoom ?? 100),
+        },
+
+        whatsapp: String(
+          settings.publicWebsite.whatsapp || ""
+        ).trim(),
+
+        instagram: String(
+          settings.publicWebsite.instagram || ""
+        ).trim(),
+
+        facebook: String(
+          settings.publicWebsite.facebook || ""
+        ).trim(),
+      };
+    }
+
+    // Save Working Hours
     if (settings.hours !== undefined) {
       updateData.hours = settings.hours;
     }
 
+    // Save Appointment Settings
     if (settings.appointments !== undefined) {
       updateData.appointments = {
         ...settings.appointments,
-        slotDuration: Number(settings.appointments.slotDuration),
-        bufferTime: Number(settings.appointments.bufferTime),
+
+        slotDuration: Number(
+          settings.appointments.slotDuration
+        ),
+
+        bufferTime: Number(
+          settings.appointments.bufferTime
+        ),
+
         advanceBookingDays: Number(
           settings.appointments.advanceBookingDays
         ),
+
         cancellationHours: Number(
           settings.appointments.cancellationHours
         ),
       };
     }
 
+    // Save Tax Settings
     if (settings.tax !== undefined) {
       updateData.tax = {
         ...settings.tax,
+
         taxRate: Number(settings.tax.taxRate),
-        nextInvoiceNumber: Number(settings.tax.nextInvoiceNumber),
+
+        nextInvoiceNumber: Number(
+          settings.tax.nextInvoiceNumber
+        ),
       };
     }
 
+    // Save Notifications
     if (settings.notifications !== undefined) {
       updateData.notifications = settings.notifications;
     }
 
+    // Save Preferences
     if (settings.preferences !== undefined) {
       updateData.preferences = {
         ...settings.preferences,
@@ -351,6 +626,7 @@ export const updateSettings = async (req, res) => {
       },
       {
         $set: updateData,
+
         $setOnInsert: {
           business: req.business._id,
         },
@@ -363,16 +639,105 @@ export const updateSettings = async (req, res) => {
       }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Settings saved successfully.",
-      settings: toFrontendSettings(updatedSettings),
+
+      settings: toFrontendSettings(
+        updatedSettings,
+        businessName
+      ),
+
+      // Return updated slug to the frontend
+      businessSlug,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Update settings error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to save settings.",
       error: error.message,
+    });
+  }
+};
+
+// ==========================================
+// UPLOAD SETTINGS IMAGES
+// ==========================================
+
+export const uploadSettingsImage = async (req, res) => {
+  try {
+    const { type } = req.params;
+
+    const imageFields = {
+      logo: "businessProfile.logo",
+      cover: "publicWebsite.coverImage",
+    };
+
+    if (!imageFields[type]) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid image type. Use logo or cover.",
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an image to upload.",
+      });
+    }
+
+    const imagePath =
+      `/uploads/businesses/${req.business._id}/${req.file.filename}`;
+
+    const updatedSettings = await SalonSettings.findOneAndUpdate(
+      {
+        business: req.business._id,
+      },
+      {
+        $set: {
+          [imageFields[type]]: imagePath,
+        },
+
+        $setOnInsert: {
+          business: req.business._id,
+        },
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+
+      message:
+        type === "logo"
+          ? "Salon logo uploaded successfully."
+          : "Website cover image uploaded successfully.",
+
+      image: imagePath,
+
+      settings: toFrontendSettings(
+        updatedSettings,
+        req.business.name
+      ),
+    });
+  } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    console.error("Settings image upload error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to upload image.",
     });
   }
 };

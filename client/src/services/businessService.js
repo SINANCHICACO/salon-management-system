@@ -17,3 +17,12 @@ export const dismissBusinessCard = async (businessId) => {
   );
   return response.data;
 };
+
+export const updateBusinessName = async (businessId, name) => {
+  const response = await api.patch(
+    `/businesses/${businessId}/name`,
+    { name }
+  );
+
+  return response.data;
+};

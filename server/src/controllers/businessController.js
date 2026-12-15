@@ -5,26 +5,21 @@ import createNotification from "../utils/createNotification.js";
 
 // Convert business name into a URL-friendly slug
 const createSlug = (name) => {
-  return name
+  return String(name)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/^-+|-+$/g, "");
 };
 
-// Generate a unique business slug
-const generateUniqueSlug = async (name) => {
-  const baseSlug = createSlug(name) || "business";
-
-  let slug = baseSlug;
-  let counter = 1;
-
-  while (await Business.exists({ slug })) {
-    slug = `${baseSlug}-${counter}`;
-    counter++;
-  }
-
-  return slug;
+// Find the earliest registered business belonging to an owner
+const getMainBusiness = async (ownerId) => {
+  return Business.findOne({
+    owner: ownerId,
+  }).sort({
+    createdAt: 1,
+    _id: 1,
+  });
 };
 
 // REGISTER A NEW BUSINESS
@@ -39,6 +34,7 @@ export const registerBusiness = async (req, res) => {
       city,
       state,
       pincode,
+      slugSuffix,
     } = req.body;
 
     if (!name?.trim() || !businessType) {
@@ -65,12 +61,75 @@ export const registerBusiness = async (req, res) => {
       });
     }
 
-    const slug = await generateUniqueSlug(name);
+    const baseSlug = createSlug(name) || "business";
 
+    // Check whether the automatically generated slug is already used
+    const existingBusiness = await Business.findOne({
+      slug: baseSlug,
+    }).select("_id");
+
+    let finalSlug = baseSlug;
+    let customized = false;
+    let finalSuffix = "";
+
+    // If the base slug is already taken, request a suffix
+    if (existingBusiness) {
+      if (slugSuffix === undefined || slugSuffix === "") {
+        return res.status(409).json({
+          success: false,
+          requiresSuffix: true,
+          baseSlug,
+          message:
+            "This website address is already taken. Please add a unique suffix of up to 6 letters.",
+        });
+      }
+
+      // Validate suffix: 1 to 6 English letters only
+      if (
+        typeof slugSuffix !== "string" ||
+        !/^[a-zA-Z]{1,6}$/.test(slugSuffix.trim())
+      ) {
+        return res.status(400).json({
+          success: false,
+          requiresSuffix: true,
+          message: "Your suffix must contain 1 to 6 letters only.",
+        });
+      }
+
+      finalSuffix = slugSuffix.trim().toLowerCase();
+      finalSlug = `${baseSlug}-${finalSuffix}`;
+
+      const duplicateFinalSlug = await Business.exists({
+        slug: finalSlug,
+      });
+
+      if (duplicateFinalSlug) {
+        return res.status(409).json({
+          success: false,
+          requiresSuffix: true,
+          suffixTaken: true,
+          baseSlug,
+          message:
+            "This website address is also taken. Please try another suffix.",
+        });
+      }
+
+      customized = true;
+    } else if (slugSuffix !== undefined && slugSuffix !== "") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "A suffix is only required when the generated website address is already taken.",
+      });
+    }
+
+    // Create the business
     const business = await Business.create({
       owner: req.user._id,
       name: name.trim(),
-      slug,
+      slug: finalSlug,
+      slugCustomized: customized,
+      slugSuffix: finalSuffix,
       businessType,
       email: email?.trim().toLowerCase() || "",
       phone: phone?.trim() || "",
@@ -82,10 +141,10 @@ export const registerBusiness = async (req, res) => {
       ownerDashboardDismissed: false,
     });
 
-    // ==========================================
-    // NOTIFY ALL ACTIVE SUPER ADMINS
-    // ==========================================
+    // Find the earliest registered business
+    const mainBusiness = await getMainBusiness(req.user._id);
 
+    // Notify all active super admins
     const superAdmins = await User.find({
       role: "super_admin",
       status: "active",
@@ -120,14 +179,28 @@ export const registerBusiness = async (req, res) => {
         id: business._id,
         name: business.name,
         slug: business.slug,
+        slugCustomized: business.slugCustomized,
+        slugSuffix: business.slugSuffix,
         businessType: business.businessType,
         status: business.status,
         city: business.city,
         createdAt: business.createdAt,
+        isMainBusiness:
+          mainBusiness?._id.toString() === business._id.toString(),
         ownerDashboardDismissed: business.ownerDashboardDismissed,
       },
     });
   } catch (error) {
+    // Handle duplicate slug race conditions
+    if (error.code === 11000 && error.keyPattern?.slug) {
+      return res.status(409).json({
+        success: false,
+        requiresSuffix: true,
+        message:
+          "This website address was just taken. Please choose a suffix of up to 6 letters.",
+      });
+    }
+
     console.error("Business registration error:", error);
 
     return res.status(500).json({
@@ -140,16 +213,32 @@ export const registerBusiness = async (req, res) => {
 // GET ALL BUSINESSES BELONGING TO THE LOGGED-IN OWNER
 export const getMyBusinesses = async (req, res) => {
   try {
-    const businesses = await Business.find({
-      owner: req.user._id,
-    })
-      .select("-__v")
-      .sort({ createdAt: -1 });
+    const ownerId = req.user._id;
+
+    const [businesses, mainBusiness] = await Promise.all([
+      Business.find({
+        owner: ownerId,
+      })
+        .select("-__v")
+        .sort({ createdAt: 1, _id: 1 })
+        .lean(),
+
+      getMainBusiness(ownerId),
+    ]);
+
+    const mainBusinessId = mainBusiness?._id.toString();
+
+    const formattedBusinesses = businesses.map((business) => ({
+      ...business,
+      isMainBusiness:
+        business._id.toString() === mainBusinessId,
+    }));
 
     return res.status(200).json({
       success: true,
-      count: businesses.length,
-      businesses,
+      count: formattedBusinesses.length,
+      mainBusinessId: mainBusinessId || null,
+      businesses: formattedBusinesses,
     });
   } catch (error) {
     console.error("Fetch businesses error:", error);
@@ -157,6 +246,66 @@ export const getMyBusinesses = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to retrieve your businesses.",
+    });
+  }
+};
+
+// UPDATE BUSINESS NAME
+// Changing the name must NOT change the permanent website slug.
+export const updateBusinessName = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name } = req.body;
+
+    if (!name || typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid business name.",
+      });
+    }
+
+    const business = await Business.findOneAndUpdate(
+      {
+        _id: id,
+        owner: req.user._id,
+      },
+      {
+        $set: {
+          name: name.trim(),
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message:
+          "Business not found or you do not have permission to edit it.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Business name updated successfully.",
+      business: {
+        id: business._id,
+        name: business.name,
+        slug: business.slug,
+        slugCustomized: business.slugCustomized,
+        businessType: business.businessType,
+        status: business.status,
+      },
+    });
+  } catch (error) {
+    console.error("Update business name error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update business name.",
     });
   }
 };
@@ -173,9 +322,13 @@ export const dismissBusinessCard = async (req, res) => {
         status: "pending",
       },
       {
-        $set: { ownerDashboardDismissed: true },
+        $set: {
+          ownerDashboardDismissed: true,
+        },
       },
-      { returnDocument: "after" }
+      {
+        returnDocument: "after",
+      }
     );
 
     if (!business) {

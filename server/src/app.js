@@ -54,6 +54,10 @@ import supportRoutes from "./routes/supportRoutes.js";
 import branchRoutes from "./routes/branchRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
+import publicRoutes from "./routes/publicRoutes.js";
+
+
+import path from "path";
 
 const app = express();
 
@@ -80,6 +84,18 @@ app.use(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+
+// Serve uploaded salon images
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), "uploads"), {
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  })
+);
+
 
 // ==========================================
 // COOKIES
@@ -108,6 +124,12 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
+
+// ==========================================
+// PUBLIC WEBSITE
+// ==========================================
+
+app.use("/api/public", publicRoutes);
 
 // ==========================================
 // AUTHENTICATION RATE LIMITER

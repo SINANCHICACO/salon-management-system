@@ -9,7 +9,6 @@ import {
   Package,
   Receipt,
   Wallet,
-  Building2,
   Settings,
   ChevronDown,
   ChevronLeft,
@@ -34,7 +33,7 @@ const menuGroups = [
   {
     title: "OVERVIEW",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, path: "/" },
+      { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     ],
   },
   {
@@ -102,11 +101,6 @@ const menuGroups = [
         label: "Reports & Analytics",
         icon: BarChart3,
         path: "/reports",
-      },
-      {
-        label: "Branch Management",
-        icon: Building2,
-        path: "/branches",
       },
     ],
   },
@@ -303,13 +297,15 @@ export default function Sidebar({
                     : activeBusiness?.name || "Select Business"}
                 </strong>
 
-                <span>
-                  {businessLoading
-                    ? "Please wait"
-                    : activeBusiness
-                      ? "Active Business"
-                      : "No business selected"}
-                </span>
+                <span className="branch-business-status">
+  {businessLoading
+    ? "Please wait"
+    : activeBusiness
+      ? activeBusiness.isMainBusiness
+        ? "Main Business"
+        : "Active Business"
+      : "No business selected"}
+</span>
               </div>
 
               <ChevronDown
@@ -351,8 +347,11 @@ export default function Sidebar({
                       </span>
 
                       <span className="branch-option-name">
-                        {business.name}
-                      </span>
+  {business.name}
+  {business.isMainBusiness && (
+    <small className="main-business-tag">Main Business</small>
+  )}
+</span>
 
                       {selected && (
                         <Check

@@ -16,7 +16,11 @@ import {
   createService,
   updateService,
   updateServiceStatus,
+  uploadServiceImage,
 } from "../controllers/serviceController.js";
+
+import settingsImageUpload from "../middleware/settingsImageUpload.js";
+
 
 const router = express.Router();
 
@@ -32,6 +36,12 @@ router.use(requireActiveBusiness);
 router.get("/", getServices);
 
 router.post("/", createService);
+
+router.post(
+  "/:id/image",
+  settingsImageUpload.single("image"),
+  uploadServiceImage
+);
 
 router.patch("/:id", updateService);
 

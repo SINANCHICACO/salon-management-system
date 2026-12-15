@@ -1,248 +1,264 @@
-
 import { useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
-
+import { Navigate, useNavigate } from "react-router-dom";
 import {
+  Activity,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
   Eye,
   EyeOff,
+  Fingerprint,
   LockKeyhole,
   Mail,
   Scissors,
+  ShieldCheck,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
+const getRedirectPath = (currentUser) => {
+  if (currentUser?.role === "super_admin") return "/super-admin";
+  if (currentUser?.role === "salon_owner") return "/dashboard";
+  if (currentUser?.role === "employee") return "/employee";
+  return "/login";
+};
+
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
   const { login, user, loading } = useAuth();
 
-const getRedirectPath = (currentUser) => {
-  if (currentUser.role === "super_admin") {
-    return "/super-admin";
-  }
-
-  if (currentUser.role === "salon_owner") {
-    return "/";
-  }
-
-  if (currentUser.role === "employee") {
-    return "/employee";
-  }
-
-  return "/login";
-};
-
-  // Redirect already logged-in users
   if (!loading && user) {
-    return (
-      <Navigate
-        to={getRedirectPath(user)}
-        replace
-      />
-    );
+    return <Navigate to={getRedirectPath(user)} replace />;
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
 
     setError("");
 
     if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+      setError("Enter your email address and password to continue.");
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const loggedInUser = await login(
-        email.trim(),
-        password
-      );
+      // Keep the existing AuthContext login contract unchanged.
+      const loggedInUser = await login(email.trim(), password);
 
-      if (
-        !["super_admin", "salon_owner", "employee"].includes(
-          loggedInUser.role
-        )
-      ) {
-        setError("Your account does not have a valid role.");
+      if (!["super_admin", "salon_owner", "employee"].includes(loggedInUser?.role)) {
+        setError("This account does not have permission to access the platform.");
         return;
       }
 
-      navigate(getRedirectPath(loggedInUser), {
-        replace: true,
-      });
+      navigate(getRedirectPath(loggedInUser), { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to log in. Please try again."
+        err.message ||
+        "We couldn't sign you in. Check your details and try again."
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="login-page">
-      <div className="login-brand-panel">
-        <div className="login-brand">
-          <div className="login-brand-icon">
-            <Scissors size={25} />
-          </div>
-          <div>
-            <h2>Salon</h2>
-            <span>MANAGEMENT SYSTEM</span>
-          </div>
-        </div>
-
-        <div className="login-brand-content">
-          <span className="login-eyebrow">
-            SALON MANAGEMENT PLATFORM
-          </span>
-
-          <h1>
-            Manage your salon.
-            <br />
-            Grow your business.
-          </h1>
-
-          <p>
-            One platform to manage appointments, customers, employees,
-            billing, inventory and your entire salon operation.
-          </p>
-
-          <div className="login-feature-list">
-            <div>✓ Complete salon management</div>
-            <div>✓ Customer relationship management</div>
-            <div>✓ Business reports and analytics</div>
-          </div>
-        </div>
-
-        <span className="login-copyright">
-          © 2026 Salon Management System
-        </span>
+  if (loading) {
+    return (
+      <div className="login-boot-screen" role="status" aria-live="polite">
+        <div className="login-boot-mark"><Scissors size={25} /></div>
+        <span className="login-boot-spinner" />
+        <p>Preparing your workspace</p>
       </div>
+    );
+  }
 
-      <div className="login-form-panel">
-        <div className="login-form-container">
+  return (
+    <main className="login-page">
+      <div className="login-backdrop-grid" aria-hidden="true" />
+      <div className="login-orb login-orb-one" aria-hidden="true" />
+      <div className="login-orb login-orb-two" aria-hidden="true" />
+
+      <section className="login-showcase">
+        <div className="login-showcase-inner">
+          <a className="login-brand" href="/" aria-label="Salon Management System home">
+            <span className="login-brand-symbol"><Scissors size={22} strokeWidth={1.8} /></span>
+            <span className="login-brand-copy">
+              <strong>SALON</strong>
+              <small>MANAGEMENT SYSTEM</small>
+            </span>
+          </a>
+
+          <div className="login-showcase-copy">
+            <span className="login-overline"><i /> THE CONTROL ROOM FOR YOUR SALON</span>
+            <h1>
+              Your salon.
+              <br />
+              <span>Your rhythm.</span>
+              <br />
+              Your next level.
+            </h1>
+            <p>
+              One thoughtful workspace for the people, appointments and
+              details that keep your business moving.
+            </p>
+
+            <div className="login-showcase-points">
+              <div><span><Check size={14} /></span> Keep every operation connected</div>
+              <div><span><Check size={14} /></span> Give your team a clearer day</div>
+              <div><span><Check size={14} /></span> Make confident business decisions</div>
+            </div>
+          </div>
+
+          <div className="login-showcase-bottom">
+            <span><Activity size={14} /> YOUR BUSINESS, IN SYNC</span>
+            <span>© 2026 SALON MANAGEMENT SYSTEM</span>
+          </div>
+        </div>
+
+        <div className="login-visual-orbit login-visual-orbit-a" aria-hidden="true" />
+        <div className="login-visual-orbit login-visual-orbit-b" aria-hidden="true" />
+
+        <div className="login-floating-panel login-floating-panel-top" aria-hidden="true">
+          <span className="login-floating-icon"><Zap size={16} /></span>
+          <span><strong>Everything connected</strong><small>One salon workspace</small></span>
+          <i />
+        </div>
+
+        <div className="login-floating-panel login-floating-panel-bottom" aria-hidden="true">
+          <span className="login-floating-icon"><ShieldCheck size={16} /></span>
+          <span><strong>Secure access</strong><small>Your workspace stays yours</small></span>
+        </div>
+      </section>
+
+      <section className="login-access">
+        <div className="login-access-glow" aria-hidden="true" />
+        <div className="login-form-shell">
           <div className="login-mobile-brand">
-            <div className="login-brand-icon">
-              <Scissors size={23} />
-            </div>
-            <div>
-              <h2>Salon</h2>
-              <span>MANAGEMENT SYSTEM</span>
-            </div>
+            <span className="login-brand-symbol"><Scissors size={21} /></span>
+            <span className="login-brand-copy"><strong>SALON</strong><small>MANAGEMENT SYSTEM</small></span>
           </div>
 
           <div className="login-heading">
-            <span>WELCOME BACK</span>
-            <h1>Sign in to your account</h1>
-            <p>
-              Enter your credentials to access your dashboard.
-            </p>
+            <span className="login-heading-kicker"><Sparkles size={14} /> WELCOME BACK</span>
+            <h2>Good to see you<span>.</span></h2>
+            <p>Sign in to step back into your workspace.</p>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form className="login-form" onSubmit={handleSubmit} noValidate>
             <div className="login-field">
-              <label>Email Address</label>
-
-              <div className="login-input-wrapper">
-                <Mail size={18} />
-
+              <label htmlFor="login-email">Email address</label>
+              <div className="login-input-wrap">
+                <Mail size={18} aria-hidden="true" />
                 <input
+                  id="login-email"
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder="you@yourbusiness.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (error) setError("");
+                  }}
+                  autoComplete="username"
+                  autoFocus
                   required
+                  disabled={submitting}
                 />
+                {email.trim() && <CheckCircle2 className="login-input-check" size={16} aria-hidden="true" />}
               </div>
             </div>
 
             <div className="login-field">
-              <label>Password</label>
-
-              <div className="login-input-wrapper">
-                <LockKeyhole size={18} />
-
+              <label htmlFor="login-password">Password</label>
+              <div className="login-input-wrap">
+                <LockKeyhole size={18} aria-hidden="true" />
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (error) setError("");
+                  }}
                   autoComplete="current-password"
                   required
+                  disabled={submitting}
                 />
-
                 <button
                   type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  className="login-password-toggle"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  disabled={submitting}
                 >
-                  {showPassword ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <Eye size={18} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div
-                role="alert"
-                style={{
-                  color: "#d04b4b",
-                  fontSize: "13px",
-                  marginTop: "10px",
-                }}
-              >
-                {error}
+              <div className="login-error" role="alert" aria-live="assertive">
+                <span className="login-error-symbol">!</span>
+                <span>{error}</span>
               </div>
             )}
 
-            <div className="login-options">
-              <label className="remember-option">
-                <input type="checkbox" />
+            <div className="login-form-options">
+              <label className="login-remember">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(event) => setRememberMe(event.target.checked)}
+                  disabled={submitting}
+                />
+                <span className="login-custom-checkbox"><Check size={12} /></span>
                 Remember me
               </label>
 
-              <button
-                type="button"
-                className="forgot-password"
-                disabled
-                title="Password recovery will be added later"
-              >
-                Forgot password?
-              </button>
+              <span className="login-recovery-note" title="Password recovery is not enabled yet">
+                Need help signing in?
+              </span>
             </div>
 
-            <button
-              type="submit"
-              className="login-submit"
-              disabled={submitting || loading}
-            >
-              {submitting ? "Signing In..." : "Sign In"}
+            <button className={`login-submit ${submitting ? "is-loading" : ""}`} type="submit" disabled={submitting}>
+              {submitting ? (
+                <>
+                  <span className="login-button-spinner" />
+                  <span>Authenticating...</span>
+                </>
+              ) : (
+                <>
+                  <span>Enter workspace</span>
+                  <ArrowUpRight size={18} />
+                </>
+              )}
             </button>
+
+            <div className="login-secure-note">
+              <Fingerprint size={16} />
+              <span>Your session is protected with secure authentication.</span>
+            </div>
           </form>
 
-          <p className="login-footer">
-            Secure access to your salon management platform.
-          </p>
+          <div className="login-bottom-line">
+            <span>MADE FOR THE BUSINESS OF BEAUTY</span>
+            <span>V 1.0</span>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

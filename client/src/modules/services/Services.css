@@ -1088,3 +1088,225 @@
     font-size: 20px !important;
   }
 }
+
+
+
+
+/* ==========================================
+   SERVICE IMAGE — TABLE
+========================================== */
+
+.services-page .service-table-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 220px;
+}
+
+.services-page .service-table-image,
+.services-page .service-table-placeholder {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #eadbc9;
+}
+
+.services-page .service-table-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #641b2b;
+  background: #f5ebdd;
+}
+
+.services-page .service-table-info > div:last-child {
+  min-width: 0;
+}
+
+.services-page .service-table-info .daily-subtext {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   SERVICE IMAGE — UPLOAD FIELD
+========================================== */
+
+.services-page .service-image-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.services-page .service-image-label {
+  color: #6f5961;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.services-page .service-image-dropzone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 190px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1.5px dashed #c9aab2;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fffdf9, #f8eee5);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.services-page .service-image-dropzone:hover {
+  border-color: #641b2b;
+  background: #fff7ed;
+}
+
+.services-page .service-image-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 25px;
+  color: #927e82;
+  text-align: center;
+}
+
+.services-page .service-image-empty svg {
+  color: #641b2b;
+}
+
+.services-page .service-image-empty strong {
+  color: #42101d;
+  font-size: 14px;
+}
+
+.services-page .service-image-empty span {
+  font-size: 12px;
+}
+
+.services-page .service-image-preview {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.services-page .service-image-change {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 9px;
+  background: rgba(53, 16, 28, 0.88);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.services-page .service-image-remove {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #a12d36;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.services-page .service-image-remove:hover {
+  color: #641b2b;
+  text-decoration: underline;
+}
+
+.services-page .service-image-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   SERVICE IMAGE — RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+  .services-page .service-table-image,
+  .services-page .service-table-placeholder {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .services-page .service-image-dropzone {
+    min-height: 160px;
+  }
+
+  .services-page .service-image-preview {
+    height: 180px;
+  }
+}
+
+
+/* ==========================================
+   SERVICE IMAGE UPLOAD — WIDTH FIX
+========================================== */
+
+.services-page .service-image-upload.full {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.services-page .service-image-label {
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+}
+
+.services-page .service-image-dropzone {
+  display: flex;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  min-height: 190px;
+  box-sizing: border-box;
+  padding: 20px;
+}
+
+.services-page .service-image-empty {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.services-page .service-image-empty span {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.services-page .service-image-preview {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.services-page .service-image-change {
+  z-index: 2;
+}
+
+.services-page .service-image-upload .service-image-remove {
+  margin-top: 3px;
+}

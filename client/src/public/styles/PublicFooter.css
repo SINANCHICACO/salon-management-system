@@ -1,0 +1,436 @@
+
+/* =========================================
+   PUBLIC FOOTER
+========================================= */
+
+.public-footer {
+  width: 100%;
+  padding: 65px 7% 0;
+  background: #1d0810;
+  color: #f8eee5;
+  border-top: 1px solid rgba(220, 166, 164, 0.15);
+}
+
+.public-footer-main {
+  width: min(1300px, 100%);
+  margin: 0 auto;
+  padding-bottom: 55px;
+
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 0.9fr 0.8fr;
+  gap: 55px;
+}
+
+/* BRAND */
+
+.public-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+}
+
+.public-footer-brand-icon {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 11px;
+  background: linear-gradient(135deg, #641b2b, #8a3548);
+  color: #f8eee5;
+}
+
+.public-footer-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.public-footer-brand-text strong {
+  color: #f8eee5;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.public-footer-brand-text small {
+  color: #dca6a4;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.public-footer-brand-column > p {
+  max-width: 310px;
+  margin: 21px 0 19px;
+
+  color: rgba(248, 238, 229, 0.57);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.public-footer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: #dca6a4;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.public-footer-contact-link:hover {
+  color: #f0c5b5;
+}
+
+/* FOOTER COLUMNS */
+
+.public-footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.public-footer-column h4 {
+  margin: 5px 0 8px;
+  color: #f0c5b5;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.public-footer-column a {
+  color: rgba(248, 238, 229, 0.57);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.public-footer-column a:hover {
+  color: #dca6a4;
+  transform: translateX(3px);
+}
+
+/* =========================================
+   CONQUEST TECHNO SOLUTIONS
+========================================= */
+
+.public-footer-partner {
+  width: min(1300px, 100%);
+  margin: 0 auto;
+  padding: 28px 30px;
+
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: center;
+  gap: 35px;
+
+  border: 1px solid rgba(220, 166, 164, 0.17);
+  border-radius: 12px;
+
+  background:
+    linear-gradient(
+      110deg,
+      rgba(100, 27, 43, 0.3),
+      rgba(53, 16, 28, 0.35)
+    );
+}
+
+.public-footer-partner-label {
+  color: #dca6a4;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* CTS LOGO AND NAME */
+
+.public-footer-cts-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 13px 0 10px;
+}
+
+.public-footer-cts-logo-link {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 250, 248, 0.96);
+  border: 1px solid rgba(220, 166, 164, 0.25);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.public-footer-cts-logo-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+
+.public-footer-cts-logo {
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  object-fit: contain;
+}
+
+.public-footer-partner-content h3 {
+  margin: 0;
+  color: #f8eee5;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.public-footer-partner-content p {
+  max-width: 430px;
+  margin: 0;
+
+  color: rgba(248, 238, 229, 0.57);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* SERVICES */
+
+.public-footer-services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 20px;
+}
+
+.public-footer-service {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: rgba(248, 238, 229, 0.7);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.public-footer-service svg {
+  flex-shrink: 0;
+  color: #dca6a4;
+}
+
+/* MAKE AN ENQUIRY */
+
+.public-footer-partner-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 12px 15px;
+  border: 1px solid rgba(220, 166, 164, 0.45);
+  border-radius: 7px;
+
+  color: #f0c5b5;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  transition: 0.25s ease;
+}
+
+.public-footer-partner-link:hover {
+  background: #dca6a4;
+  border-color: #dca6a4;
+  color: #260b15;
+}
+
+/* =========================================
+   BOTTOM BAR
+========================================= */
+
+.public-footer-bottom {
+  width: min(1300px, 100%);
+  min-height: 70px;
+  margin: 35px auto 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  border-top: 1px solid rgba(220, 166, 164, 0.13);
+}
+
+.public-footer-bottom p {
+  margin: 0;
+  color: rgba(248, 238, 229, 0.42);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* CLICKABLE DEVELOPED BY */
+
+.public-footer-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  color: rgba(248, 238, 229, 0.55);
+  font-size: 10px;
+  text-decoration: none;
+
+  transition: color 0.25s ease;
+}
+
+.public-footer-credit strong {
+  color: #dca6a4;
+  font-weight: 600;
+  transition: color 0.25s ease;
+}
+
+.public-footer-credit svg {
+  color: #dca6a4;
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease;
+}
+
+.public-footer-credit:hover {
+  color: #fff8ec;
+}
+
+.public-footer-credit:hover strong,
+.public-footer-credit:hover svg {
+  color: #fff8ec;
+}
+
+.public-footer-credit:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* =========================================
+   RESPONSIVE TABLET
+========================================= */
+
+@media (max-width: 1050px) {
+  .public-footer-main {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 40px;
+  }
+
+  .public-footer-brand-column {
+    grid-column: 1 / -1;
+  }
+
+  .public-footer-partner {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .public-footer-partner-link {
+    justify-self: start;
+  }
+}
+
+/* =========================================
+   RESPONSIVE MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+  .public-footer {
+    padding: 48px 6% 0;
+  }
+
+  .public-footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 38px 20px;
+    padding-bottom: 40px;
+  }
+
+  .public-footer-brand-column {
+    grid-column: 1 / -1;
+  }
+
+  .public-footer-brand-column > p {
+    max-width: 350px;
+  }
+
+  .public-footer-column h4 {
+    font-size: 16px;
+  }
+
+  .public-footer-column a {
+    font-size: 11px;
+  }
+
+  .public-footer-partner {
+    grid-template-columns: 1fr;
+    gap: 23px;
+    padding: 23px 19px;
+  }
+
+  .public-footer-cts-brand {
+    gap: 11px;
+  }
+
+  .public-footer-cts-logo-link {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+  }
+
+  .public-footer-partner-content h3 {
+    font-size: 21px;
+  }
+
+  .public-footer-services {
+    gap: 15px 12px;
+  }
+
+  .public-footer-service {
+    font-size: 10px;
+  }
+
+  .public-footer-partner-link {
+    width: 100%;
+  }
+
+  .public-footer-bottom {
+    min-height: auto;
+    padding: 20px 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .public-footer-main {
+    gap: 32px 14px;
+  }
+
+  .public-footer-services {
+    grid-template-columns: 1fr;
+  }
+
+  .public-footer-partner-content h3 {
+    font-size: 19px;
+  }
+
+  .public-footer-credit {
+    flex-wrap: wrap;
+  }
+}

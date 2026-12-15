@@ -18,12 +18,28 @@ const businessSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Permanent public website slug
     slug: {
       type: String,
       required: true,
       lowercase: true,
       trim: true,
       unique: true,
+    },
+
+    // Whether the owner has already changed/customized the URL
+    slugChangeUsed: {
+      type: Boolean,
+      default: false,
+    },
+
+    // Optional one-time suffix selected by the owner
+    slugSuffix: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: "",
+      maxlength: 6,
     },
 
     businessType: {
@@ -92,7 +108,7 @@ const businessSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Subscription reference will be connected later
+    // Subscription
     subscription: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Subscription",
@@ -115,8 +131,11 @@ const businessSchema = new mongoose.Schema(
   }
 );
 
-// Find businesses belonging to an owner
+// Owner business lookup
 businessSchema.index({ owner: 1, status: 1 });
+
+// Find the earliest registered business belonging to an owner
+businessSchema.index({ owner: 1, createdAt: 1, _id: 1 });
 
 const Business = mongoose.model("Business", businessSchema);
 

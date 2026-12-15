@@ -1,4 +1,4 @@
-
+import fs from "fs";
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
 
@@ -14,6 +14,7 @@ const formatService = (service) => ({
   status: service.status,
   createdAt: service.createdAt,
   updatedAt: service.updatedAt,
+  image: service.image || "",
 });
 
 // Get all services for the selected business
@@ -292,6 +293,69 @@ export const updateServiceStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to update service status.",
+    });
+  }
+};
+
+// Upload or replace a service image
+export const uploadServiceImage = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: "Invalid service ID.",
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an image to upload.",
+      });
+    }
+
+    const service = await Service.findOne({
+      _id: id,
+      business: req.business._id,
+    });
+
+    if (!service) {
+      fs.unlinkSync(req.file.path);
+
+      return res.status(404).json({
+        success: false,
+        message: "Service not found.",
+      });
+    }
+
+    const imagePath =
+      `/uploads/businesses/${req.business._id}/${req.file.filename}`;
+
+    service.image = imagePath;
+    await service.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Service image uploaded successfully.",
+      image: imagePath,
+      service: formatService(service),
+    });
+  } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    console.error("Service image upload error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to upload service image.",
     });
   }
 };

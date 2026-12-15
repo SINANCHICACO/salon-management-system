@@ -10,6 +10,8 @@ import {
   Power,
   X,
   Save,
+  ImagePlus,
+  Upload,
 } from "lucide-react";
 
 import "../daily-operations.css";
@@ -20,6 +22,7 @@ import {
   createService,
   updateService,
   updateServiceStatus,
+  uploadServiceImage,
 } from "../../services/serviceService";
 
 const EMPTY = {
@@ -46,7 +49,6 @@ const money = (n) =>
     maximumFractionDigits: 0,
   }).format(Number(n) || 0);
 
-// Normalize backend data for the existing frontend
 const normalizeService = (service) => ({
   ...service,
   id: service._id || service.id,
@@ -55,6 +57,7 @@ const normalizeService = (service) => ({
   duration: Number(service.duration) || 0,
   price: Number(service.price) || 0,
   description: service.description || "",
+  image: service.image || "",
   status: service.status || "Active",
 });
 
@@ -69,6 +72,10 @@ export default function Services() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
 
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [existingImage, setExistingImage] = useState("");
+
   const [error, setError] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -76,7 +83,7 @@ export default function Services() {
   const [saving, setSaving] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(null);
 
-  // Fetch services from backend
+  // Load services
   const loadServices = async () => {
     try {
       setPageError("");
@@ -104,6 +111,19 @@ export default function Services() {
   useEffect(() => {
     loadServices();
   }, []);
+
+  // Create and clean up local image preview
+  useEffect(() => {
+    if (!selectedImage) {
+      setImagePreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedImage);
+    setImagePreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedImage]);
 
   // Filter services
   const filtered = useMemo(
@@ -135,15 +155,34 @@ export default function Services() {
     ...new Set(services.map((s) => s.category).filter(Boolean)),
   ];
 
-  // Include custom categories already saved in the database
   const categoryOptions = [
     ...new Set([...DEFAULT_CATEGORIES, ...categories]),
   ];
+
+  // Reset image selection
+  const resetImage = () => {
+    setSelectedImage(null);
+    setExistingImage("");
+  };
+
+  // Close modal
+  const closeForm = () => {
+    if (saving) return;
+
+    setShowForm(false);
+    setEditing(null);
+    setForm(EMPTY);
+    setSelectedImage(null);
+    setExistingImage("");
+    setError("");
+  };
 
   // Open add service modal
   const openNew = () => {
     setEditing(null);
     setForm(EMPTY);
+    setSelectedImage(null);
+    setExistingImage("");
     setError("");
     setShowForm(true);
   };
@@ -160,14 +199,43 @@ export default function Services() {
       description: service.description,
     });
 
+    setSelectedImage(null);
+    setExistingImage(service.image || "");
     setError("");
     setShowForm(true);
   };
 
-  // Save service through backend
+  // Handle image selection
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Please select a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setError("");
+    setSelectedImage(file);
+  };
+
+  // Save service and upload image
   const saveService = async (event) => {
     event.preventDefault();
-
     setError("");
 
     if (
@@ -209,10 +277,53 @@ export default function Services() {
     try {
       setSaving(true);
 
+      let response;
+
       if (editing) {
-        await updateService(editing.id, data);
+        response = await updateService(editing.id, data);
       } else {
-        await createService(data);
+        response = await createService(data);
+      }
+
+      // Find the saved service ID from the API response.
+      let savedService =
+        response?.service ||
+        response?.data?.service ||
+        response?.data ||
+        response;
+
+      let serviceId =
+        savedService?._id ||
+        savedService?.id ||
+        editing?.id;
+
+      // If the response does not contain an ID, reload and find it.
+      if (selectedImage && !serviceId) {
+        const refreshed = await getServices();
+
+        const serviceList =
+          refreshed.services ||
+          refreshed.data?.services ||
+          [];
+
+        const matchingService = serviceList.find(
+          (item) =>
+            item.name?.toLowerCase() ===
+            form.name.trim().toLowerCase()
+        );
+
+        serviceId = matchingService?._id || matchingService?.id;
+      }
+
+      // Upload image only after the service has been saved.
+      if (selectedImage) {
+        if (!serviceId) {
+          throw new Error(
+            "Service was saved, but its ID could not be found. Please edit the service and upload the image again."
+          );
+        }
+
+        await uploadServiceImage(serviceId, selectedImage);
       }
 
       await loadServices();
@@ -220,20 +331,25 @@ export default function Services() {
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY);
+      setSelectedImage(null);
+      setExistingImage("");
       setError("");
     } catch (err) {
-      console.error("Save service error:", err);
+  console.error("Save service error:", err);
+  console.error("Backend response:", err.response?.data);
+  console.error("HTTP status:", err.response?.status);
 
-      setError(
-        err.response?.data?.message ||
-          "Unable to save service. Please try again."
-      );
-    } finally {
-      setSaving(false);
-    }
+  setError(
+    err.response?.data?.message ||
+      err.message ||
+      "Unable to save service. Please try again."
+  );
+
+  await loadServices();
+}
   };
 
-  // Activate or deactivate service through backend
+  // Activate or deactivate service
   const toggleStatus = async (service) => {
     const newStatus =
       service.status === "Active" ? "Inactive" : "Active";
@@ -272,26 +388,27 @@ export default function Services() {
   };
 
   return (
-<div className="daily-page services-page">
-    <div className="daily-header">
-      <div className="services-heading">
-        <div className="page-breadcrumb">
-          <span>Overview</span>
-          <span>/</span>
-          <span>Services</span>
+    <div className="daily-page services-page">
+      <div className="daily-header">
+        <div className="services-heading">
+          <div className="page-breadcrumb">
+            <span>Overview</span>
+            <span>/</span>
+            <span>Services</span>
+          </div>
+
+          <h1>Services</h1>
+          <p>Manage salon services, prices, images and durations.</p>
         </div>
 
-        <h1>Services</h1>
-        <p>Manage salon services, prices and durations.</p>
+        <button
+          className="daily-btn primary"
+          onClick={openNew}
+        >
+          <Plus size={17} /> Add Service
+        </button>
       </div>
 
-      <button
-        className="daily-btn primary"
-        onClick={openNew}
-      >
-        <Plus size={17} /> Add Service
-      </button>
-    </div>
       {/* Statistics */}
       <div className="daily-stats">
         <div className="daily-stat">
@@ -398,10 +515,26 @@ export default function Services() {
                 filtered.map((s) => (
                   <tr key={s.id}>
                     <td>
-                      <strong>{s.name}</strong>
-                      <small className="daily-subtext">
-                        {s.description}
-                      </small>
+                      <div className="service-table-info">
+                        {s.image ? (
+                          <img
+                            src={s.image}
+                            alt={s.name}
+                            className="service-table-image"
+                          />
+                        ) : (
+                          <div className="service-table-placeholder">
+                            <Scissors size={18} />
+                          </div>
+                        )}
+
+                        <div>
+                          <strong>{s.name}</strong>
+                          <small className="daily-subtext">
+                            {s.description}
+                          </small>
+                        </div>
+                      </div>
                     </td>
 
                     <td>{s.category}</td>
@@ -460,7 +593,7 @@ export default function Services() {
       {showForm && (
         <div
           className="daily-overlay"
-          onClick={() => !saving && setShowForm(false)}
+          onClick={closeForm}
         >
           <form
             className="daily-modal compact"
@@ -472,13 +605,13 @@ export default function Services() {
                 <h2>
                   {editing ? "Edit Service" : "Add Service"}
                 </h2>
-                <p>Enter service details.</p>
+                <p>Enter service details and upload an image.</p>
               </div>
 
               <button
                 type="button"
                 className="daily-icon-btn"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
                 disabled={saving}
               >
                 <X />
@@ -576,6 +709,59 @@ export default function Services() {
                     placeholder="Enter service description"
                   />
                 </label>
+
+                {/* Service image upload */}
+                <div className="service-image-upload full">
+                  <span className="service-image-label">
+                    Service Image
+                  </span>
+
+                  <label
+                    className="service-image-dropzone"
+                    htmlFor="service-image-input"
+                  >
+                    {imagePreview || existingImage ? (
+                      <img
+                        src={imagePreview || existingImage}
+                        alt="Service preview"
+                        className="service-image-preview"
+                      />
+                    ) : (
+                      <div className="service-image-empty">
+                        <ImagePlus size={34} />
+                        <strong>Upload service image</strong>
+                        <span>JPG, PNG or WEBP · Maximum 5 MB</span>
+                      </div>
+                    )}
+
+                    <span className="service-image-change">
+                      <Upload size={15} />
+                      {imagePreview || existingImage
+                        ? "Change image"
+                        : "Choose image"}
+                    </span>
+                  </label>
+
+                  <input
+                    id="service-image-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    disabled={saving}
+                    hidden
+                  />
+
+                  {(selectedImage || existingImage) && (
+                    <button
+                      type="button"
+                      className="service-image-remove"
+                      onClick={resetImage}
+                      disabled={saving}
+                    >
+                      Remove selected image
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -583,7 +769,7 @@ export default function Services() {
               <button
                 type="button"
                 className="daily-btn secondary"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
                 disabled={saving}
               >
                 Cancel
@@ -595,7 +781,11 @@ export default function Services() {
                 disabled={saving}
               >
                 <Save size={16} />
-                {saving ? "Saving..." : "Save Service"}
+                {saving
+                  ? selectedImage
+                    ? "Saving & Uploading..."
+                    : "Saving..."
+                  : "Save Service"}
               </button>
             </div>
           </form>

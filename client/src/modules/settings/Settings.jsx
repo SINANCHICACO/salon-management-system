@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from "react";
+import { useActiveBusiness } from "../../context/ActiveBusinessContext";
 import { useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -7,15 +9,20 @@ import {
   Receipt,
   Bell,
   UserRound,
+  Globe,
   Save,
   CheckCircle,
   Upload,
   Plus,
+  Copy,
+  Check,
 } from "lucide-react";
 import {
   getSettings,
   updateSettings,
+  uploadSettingsImage,
 } from "../../services/settingsService";
+
 import "./Settings.css";
 
 const INITIAL_SETTINGS = {
@@ -31,6 +38,21 @@ const INITIAL_SETTINGS = {
     pinCode: "",
     description: "",
     logo: "",
+  },
+
+  publicWebsite: {
+    enabled: false,
+    tagline: "",
+    description: "",
+    coverImage: "",
+    coverImagePosition: {
+  x: 50,
+  y: 50,
+  zoom: 100,
+},
+    whatsapp: "",
+    instagram: "",
+    facebook: "",
   },
 
   hours: {
@@ -101,6 +123,7 @@ const TABS = [
   { id: "tax", label: "Tax & Invoices", icon: Receipt },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "preferences", label: "Preferences", icon: UserRound },
+  { id: "publicWebsite", label: "Public Website", icon: Globe },
 ];
 
 const mergeSettings = (data = {}) => ({
@@ -108,6 +131,15 @@ const mergeSettings = (data = {}) => ({
     ...INITIAL_SETTINGS.business,
     ...(data.business || {}),
   },
+
+  publicWebsite: {
+  ...INITIAL_SETTINGS.publicWebsite,
+  ...(data.publicWebsite || {}),
+  coverImagePosition: {
+    ...INITIAL_SETTINGS.publicWebsite.coverImagePosition,
+    ...(data.publicWebsite?.coverImagePosition || {}),
+  },
+},
 
   hours: {
     ...INITIAL_SETTINGS.hours,
@@ -139,8 +171,23 @@ const mergeSettings = (data = {}) => ({
 const getErrorMessage = (error, fallback) =>
   error?.response?.data?.message || fallback;
 
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return "";
+
+  if (imagePath.startsWith("http")) return imagePath;
+
+  const apiUrl =
+    import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+  const serverUrl = apiUrl.replace(/\/api\/?$/, "");
+
+  return `${serverUrl}${imagePath}`;
+};
+
+
 export default function Settings() {
   const navigate = useNavigate();
+  const { activeBusiness, refreshBusinesses } = useActiveBusiness();
   const [activeTab, setActiveTab] = useState("business");
 
   const [settings, setSettings] = useState(INITIAL_SETTINGS);
@@ -150,8 +197,28 @@ export default function Settings() {
 
   const [savedMessage, setSavedMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [websiteCopied, setWebsiteCopied] = useState(false);
 
   const [logoName, setLogoName] = useState("");
+
+  const [uploadingImage, setUploadingImage] = useState("");
+
+  // Build the public website URL from the active business slug.
+  const publicWebsiteUrl = activeBusiness?.slug
+    ? `${window.location.origin}/salon/${activeBusiness.slug}`
+    : "";
+
+  const handleCopyWebsite = async () => {
+    if (!publicWebsiteUrl) return;
+
+    try {
+      await navigator.clipboard.writeText(publicWebsiteUrl);
+      setWebsiteCopied(true);
+      window.setTimeout(() => setWebsiteCopied(false), 2000);
+    } catch (error) {
+      setErrorMessage("Unable to copy website link. Please try again.");
+    }
+  };
 
   // Load settings from backend
   const loadSettings = async () => {
@@ -303,11 +370,16 @@ export default function Settings() {
 
       const response = await updateSettings(settings);
 
-      if (response.settings) {
-        setSettings(mergeSettings(response.settings));
-      }
+if (response.settings) {
+  setSettings(mergeSettings(response.settings));
+}
 
-      setSavedMessage("Settings saved successfully.");
+// Refresh the sidebar business selector after renaming
+if (activeTab === "business") {
+  await refreshBusinesses();
+}
+
+setSavedMessage("Settings saved successfully.");
     } catch (error) {
       setErrorMessage(
         getErrorMessage(error, "Unable to save settings. Please try again.")
@@ -317,26 +389,52 @@ export default function Settings() {
     }
   };
 
-  const handleLogoChange = (event) => {
-    const file = event.target.files?.[0];
+  
+const handleImageUpload = async (type, event) => {
+  const file = event.target.files?.[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setErrorMessage("Please select an image file.");
-      return;
-    }
+  event.target.value = "";
 
-    if (file.size > 2 * 1024 * 1024) {
-      setErrorMessage("Logo must be smaller than 2 MB.");
-      return;
-    }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    setErrorMessage("Only JPG, PNG and WEBP images are allowed.");
+    return;
+  }
 
-    setLogoName(file.name);
+  if (file.size > 5 * 1024 * 1024) {
+    setErrorMessage("Image must be smaller than 5 MB.");
+    return;
+  }
+
+  try {
+    setUploadingImage(type);
+    setErrorMessage("");
     setSavedMessage("");
 
-    // Actual image upload/storage is not connected yet.
-  };
+    const response = await uploadSettingsImage(type, file);
+
+    if (type === "logo") {
+      updateField("business", "logo", response.image);
+      setLogoName(file.name);
+    } else {
+      updateField("publicWebsite", "coverImage", response.image);
+    }
+
+    setSavedMessage(
+      type === "logo"
+        ? "Salon logo uploaded successfully."
+        : "Website cover image uploaded successfully."
+    );
+  } catch (error) {
+    setErrorMessage(
+      getErrorMessage(error, "Image upload failed. Please try again.")
+    );
+  } finally {
+    setUploadingImage("");
+  }
+};
+
 
   const renderBusiness = () => {
     const business = settings.business;
@@ -350,8 +448,15 @@ export default function Settings() {
 
         <div className="settings-logo-section">
           <div className="settings-logo-preview">
-            <Building2 size={30} />
-          </div>
+  {business.logo ? (
+    <img
+      src={getImageUrl(business.logo)}
+      alt="Salon logo"
+    />
+  ) : (
+    <Building2 size={30} />
+  )}
+</div>
 
           <div>
             <strong>Salon Logo</strong>
@@ -361,13 +466,15 @@ export default function Settings() {
               <Upload size={15} />
               Upload Logo
               <input
-                type="file"
-                accept="image/*"
-                onChange={handleLogoChange}
-              />
+  type="file"
+  accept="image/png,image/jpeg,image/webp"
+  onChange={(event) => handleImageUpload("logo", event)}
+  disabled={uploadingImage === "logo"}
+/>
             </label>
 
-            {logoName && <small>{logoName}</small>}
+            {uploadingImage === "logo" && <small>Uploading logo...</small>}
+{logoName && <small>{logoName}</small>}
           </div>
         </div>
 
@@ -419,14 +526,36 @@ export default function Settings() {
             />
           </label>
 
-          <label>
+          <label className="settings-website-field">
             Website
-            <input
-              value={business.website}
-              onChange={(event) =>
-                updateField("business", "website", event.target.value)
+
+            <button
+              type="button"
+              className="settings-website-copy"
+              onClick={handleCopyWebsite}
+              disabled={!publicWebsiteUrl}
+              title={
+                publicWebsiteUrl
+                  ? "Click to copy salon website link"
+                  : "Website link is unavailable until this business has a slug"
               }
-            />
+            >
+              <span>
+                {publicWebsiteUrl || "Website link unavailable"}
+              </span>
+
+              {websiteCopied ? (
+                <>
+                  <Check size={18} />
+                  <small>Copied!</small>
+                </>
+              ) : (
+                <>
+                  <Copy size={18} />
+                  <small>Copy</small>
+                </>
+              )}
+            </button>
           </label>
 
           <label>
@@ -971,6 +1100,274 @@ export default function Settings() {
     );
   };
 
+  // Public Website Settings
+  const renderPublicWebsite = () => {
+    const website = settings.publicWebsite;
+
+    return (
+      <>
+        <div className="settings-section-heading">
+          <h3>Public Website</h3>
+          <p>
+            Manage the information displayed on your salon's individual
+            public website.
+          </p>
+        </div>
+
+        <div className="public-website-status">
+          <div>
+            <strong>Publish Website</strong>
+            <p>
+              Allow customers to view your salon website publicly.
+            </p>
+          </div>
+
+          <label className="settings-switch">
+            <input
+              type="checkbox"
+              checked={website.enabled}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "enabled",
+                  event.target.checked
+                )
+              }
+            />
+            <span />
+          </label>
+        </div>
+
+        <div className="settings-form-grid">
+          <label className="settings-full-width">
+            Website Tagline
+            <input
+              type="text"
+              placeholder="Example: Your beauty, our passion"
+              value={website.tagline}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "tagline",
+                  event.target.value
+                )
+              }
+            />
+          </label>
+
+          <label className="settings-full-width">
+            Website Description
+            <textarea
+              rows={5}
+              placeholder="Tell customers about your salon, your experience and what makes it special..."
+              value={website.description}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "description",
+                  event.target.value
+                )
+              }
+            />
+          </label>
+
+          <div className="settings-full-width cover-image-field">
+            <strong>Cover Image</strong>
+
+            <label className="settings-upload-btn">
+              <Upload size={15} />
+              {uploadingImage === "cover"
+                ? "Uploading Cover..."
+                : "Choose Cover Image"}
+
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => handleImageUpload("cover", event)}
+                disabled={uploadingImage === "cover"}
+              />
+            </label>
+
+            <small>
+              Choose a JPG, PNG or WEBP image. Maximum size 5 MB.
+            </small>
+
+            {website.coverImage && (
+              <>
+                <div
+                  className="settings-cover-preview"
+                  onPointerDown={(event) => {
+                    const element = event.currentTarget;
+                    element.setPointerCapture(event.pointerId);
+
+                    element.dataset.startX = String(event.clientX);
+                    element.dataset.startY = String(event.clientY);
+                    element.dataset.positionX = String(
+                      website.coverImagePosition?.x ?? 50
+                    );
+                    element.dataset.positionY = String(
+                      website.coverImagePosition?.y ?? 50
+                    );
+                  }}
+                  onPointerMove={(event) => {
+                    const element = event.currentTarget;
+
+                    if (!element.hasPointerCapture(event.pointerId)) return;
+
+                    const rect = element.getBoundingClientRect();
+                    const deltaX =
+                      event.clientX - Number(element.dataset.startX);
+                    const deltaY =
+                      event.clientY - Number(element.dataset.startY);
+
+                    const x = Math.max(
+                      0,
+                      Math.min(
+                        100,
+                        Number(element.dataset.positionX) -
+                          (deltaX / rect.width) * 100
+                      )
+                    );
+
+                    const y = Math.max(
+                      0,
+                      Math.min(
+                        100,
+                        Number(element.dataset.positionY) -
+                          (deltaY / rect.height) * 100
+                      )
+                    );
+
+                    updateField("publicWebsite", "coverImagePosition", {
+                      ...website.coverImagePosition,
+                      x,
+                      y,
+                    });
+                  }}
+                  onWheel={(event) => {
+                    event.preventDefault();
+
+                    const currentZoom =
+                      website.coverImagePosition?.zoom ?? 100;
+
+                    const zoom = Math.max(
+                      100,
+                      Math.min(
+                        160,
+                        currentZoom + (event.deltaY < 0 ? 5 : -5)
+                      )
+                    );
+
+                    updateField("publicWebsite", "coverImagePosition", {
+                      ...website.coverImagePosition,
+                      zoom,
+                    });
+                  }}
+                >
+                  <img
+                    src={getImageUrl(website.coverImage)}
+                    alt="Salon website cover"
+                    draggable="false"
+                    style={{
+                      objectPosition: `${
+                        website.coverImagePosition?.x ?? 50
+                      }% ${website.coverImagePosition?.y ?? 50}%`,
+                      transform: `scale(${
+                        (website.coverImagePosition?.zoom ?? 100) / 100
+                      })`,
+                    }}
+                  />
+                </div>
+
+                <div className="cover-position-controls">
+                  <div className="cover-position-heading">
+                    <strong>Adjust Cover Image</strong>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField("publicWebsite", "coverImagePosition", {
+                          x: 50,
+                          y: 50,
+                          zoom: 100,
+                        })
+                      }
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  <small>
+                    Hold and drag the image to reposition it. Scroll up to
+                    zoom in and scroll down to zoom out. Click Save Changes
+                    to apply it to your public website.
+                  </small>
+                </div>
+              </>
+            )}
+          </div>
+
+          <label>
+            WhatsApp Number
+            <input
+              type="tel"
+              placeholder="Mobile number with country code"
+              value={website.whatsapp}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "whatsapp",
+                  event.target.value.replace(/\D/g, "").slice(0, 15)
+                )
+              }
+            />
+          </label>
+
+          <label>
+            Instagram URL
+            <input
+              type="url"
+              placeholder="https://instagram.com/your-salon"
+              value={website.instagram}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "instagram",
+                  event.target.value
+                )
+              }
+            />
+          </label>
+
+          <label className="settings-full-width">
+            Facebook URL
+            <input
+              type="url"
+              placeholder="https://facebook.com/your-salon"
+              value={website.facebook}
+              onChange={(event) =>
+                updateField(
+                  "publicWebsite",
+                  "facebook",
+                  event.target.value
+                )
+              }
+            />
+          </label>
+        </div>
+
+        <div className="settings-info-note">
+          <Globe size={17} />
+          <span>
+            Your website will use the shared salon website template.
+            The details you save here will appear on your individual
+            business website.
+          </span>
+        </div>
+      </>
+    );
+  };
+
   const content = {
     business: renderBusiness,
     hours: renderHours,
@@ -978,16 +1375,18 @@ export default function Settings() {
     tax: renderTax,
     notifications: renderNotifications,
     preferences: renderPreferences,
+    publicWebsite: renderPublicWebsite,
   };
 
   if (loading) {
     return (
       <div className="settings-page">
-      <div className="page-breadcrumb">
-  <span>Configuration</span>
-  <span className="breadcrumb-separator">/</span>
-  <span className="current">Settings</span>
-</div>
+        <div className="page-breadcrumb">
+          <span>Configuration</span>
+          <span className="breadcrumb-separator">/</span>
+          <span className="current">Settings</span>
+        </div>
+
         <div className="settings-page-header">
           <div>
             <h1>Settings</h1>
@@ -1001,10 +1400,11 @@ export default function Settings() {
   return (
     <div className="settings-page">
       <div className="page-breadcrumb">
-  <span>Configuration</span>
-  <span className="breadcrumb-separator">/</span>
-  <span className="current">Settings</span>
-</div>
+        <span>Configuration</span>
+        <span className="breadcrumb-separator">/</span>
+        <span className="current">Settings</span>
+      </div>
+
       <div className="settings-page-header">
         <div>
           <h1>Settings</h1>

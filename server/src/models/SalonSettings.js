@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const salonSettingsSchema = new mongoose.Schema(
@@ -10,6 +11,7 @@ const salonSettingsSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Business Profile
     businessProfile: {
       name: { type: String, default: "" },
       owner: { type: String, default: "" },
@@ -24,6 +26,41 @@ const salonSettingsSchema = new mongoose.Schema(
       logo: { type: String, default: "" },
     },
 
+    // Public Salon Website
+    publicWebsite: {
+      enabled: { type: Boolean, default: false },
+      tagline: { type: String, default: "" },
+      description: { type: String, default: "" },
+      coverImage: { type: String, default: "" },
+
+      // Cover Image Position and Zoom
+      coverImagePosition: {
+        x: {
+          type: Number,
+          default: 50,
+          min: 0,
+          max: 100,
+        },
+        y: {
+          type: Number,
+          default: 50,
+          min: 0,
+          max: 100,
+        },
+        zoom: {
+          type: Number,
+          default: 100,
+          min: 100,
+          max: 160,
+        },
+      },
+
+      whatsapp: { type: String, default: "" },
+      instagram: { type: String, default: "" },
+      facebook: { type: String, default: "" },
+    },
+
+    // Business Working Hours
     hours: {
       type: mongoose.Schema.Types.Mixed,
       default: {
@@ -37,6 +74,7 @@ const salonSettingsSchema = new mongoose.Schema(
       },
     },
 
+    // Appointment Settings
     appointments: {
       slotDuration: { type: Number, default: 30 },
       bufferTime: { type: Number, default: 10 },
@@ -48,6 +86,7 @@ const salonSettingsSchema = new mongoose.Schema(
       preventDoubleBooking: { type: Boolean, default: true },
     },
 
+    // Tax Settings
     tax: {
       taxName: { type: String, default: "GST" },
       taxNumber: { type: String, default: "" },
@@ -58,6 +97,7 @@ const salonSettingsSchema = new mongoose.Schema(
       nextInvoiceNumber: { type: Number, default: 1001 },
     },
 
+    // Notification Settings
     notifications: {
       appointmentConfirmation: { type: Boolean, default: true },
       appointmentReminder: { type: Boolean, default: true },
@@ -69,15 +109,22 @@ const salonSettingsSchema = new mongoose.Schema(
       smsNotifications: { type: Boolean, default: false },
     },
 
+    // Application Preferences
     preferences: {
       currency: { type: String, default: "INR" },
       dateFormat: { type: String, default: "DD/MM/YYYY" },
       timeFormat: { type: String, default: "12" },
       language: { type: String, default: "English" },
-      theme: { type: String, default: "Light", enum: ["Light"] },
+      theme: {
+        type: String,
+        default: "Light",
+        enum: ["Light"],
+      },
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 const SalonSettings = mongoose.model(

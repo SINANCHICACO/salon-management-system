@@ -15,8 +15,16 @@ api.interceptors.request.use(
       "salon_active_business"
     );
 
+    // Only salon owners use the sidebar business selector.
+    // Employees always use their assigned business on the backend.
     if (activeBusinessId) {
+      config.headers = config.headers || {};
       config.headers["X-Business-Id"] = activeBusinessId;
+    } else {
+      if (config.headers) {
+        delete config.headers["X-Business-Id"];
+        delete config.headers["x-business-id"];
+      }
     }
 
     return config;

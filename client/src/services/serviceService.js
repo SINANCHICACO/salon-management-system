@@ -35,4 +35,26 @@ const serviceService = {
   updateServiceStatus,
 };
 
+
+
+export const uploadServiceImage = async (id, file) => {
+  const formData = new FormData();
+
+  formData.append("image", file);
+
+  const response = await api.post(
+    `/services/${id}/image`,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data;
+};
+
+
+
 export default serviceService;
