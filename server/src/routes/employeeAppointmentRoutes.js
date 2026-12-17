@@ -3,6 +3,8 @@ import express from "express";
 
 import {
   getMyAppointments,
+  getMyServices,
+  createMyWalkIn,
 } from "../controllers/employeeAppointmentController.js";
 
 import {
@@ -15,14 +17,39 @@ import {
 
 const router = express.Router();
 
-// Verify employee authentication
+// =====================================
+// VERIFY EMPLOYEE AUTHENTICATION
+// =====================================
 router.use(protect);
 
-// Only employees with appointments.view permission
+// =====================================
+// GET LOGGED-IN EMPLOYEE APPOINTMENTS
+// GET /api/employee-appointments
+// =====================================
 router.get(
   "/",
   requireEmployeePermission("appointments.view"),
   getMyAppointments
+);
+
+// =====================================
+// GET ACTIVE SERVICES
+// GET /api/employee-appointments/services
+// =====================================
+router.get(
+  "/services",
+  requireEmployeePermission("services.view"),
+  getMyServices
+);
+
+// =====================================
+// CREATE EMPLOYEE WALK-IN
+// POST /api/employee-appointments/walk-in
+// =====================================
+router.post(
+  "/walk-in",
+  requireEmployeePermission("appointments.create"),
+  createMyWalkIn
 );
 
 export default router;

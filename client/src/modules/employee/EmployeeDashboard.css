@@ -144,9 +144,9 @@
   gap: 8px;
   margin-top: 17px;
   padding: 7px 11px;
-  border: 1px solid rgba(255,255,255,0.22);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 7px;
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   font-size: 11px;
 }
@@ -162,16 +162,16 @@
   place-items: center;
   width: 145px;
   height: 145px;
-  border: 1px solid rgba(255,255,255,0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
-  color: rgba(255,255,255,0.22);
-  background: rgba(255,255,255,0.06);
+  color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .employee-welcome-decoration::before {
   position: absolute;
   inset: -20px;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 50%;
   content: "";
 }
@@ -661,5 +661,308 @@
 
   .employee-appointment-status {
     margin-left: auto;
+  }
+}
+
+
+/* =========================================
+   EMPLOYEE DASHBOARD - LAYOUT & RESPONSIVE FIX
+   ========================================= */
+
+/* Centre dashboard and create consistent spacing */
+.employee-dashboard {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.2vw, 32px);
+  box-sizing: border-box;
+  gap: clamp(18px, 1.8vw, 26px);
+  min-width: 0;
+}
+
+/* Prevent children from stretching outside the dashboard */
+.employee-dashboard > *,
+.employee-dashboard section,
+.employee-dashboard-panel {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Heading alignment */
+.employee-dashboard-heading {
+  width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.employee-dashboard-heading > div:first-child {
+  min-width: 0;
+}
+
+.employee-dashboard-date {
+  max-width: 100%;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+
+/* Welcome card */
+.employee-welcome-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(24px, 3vw, 38px);
+}
+
+.employee-welcome-content {
+  max-width: min(75%, 650px);
+}
+
+.employee-welcome-decoration {
+  right: clamp(24px, 4vw, 65px);
+}
+
+/* Statistics cards */
+.employee-stat-grid {
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.3vw, 18px);
+}
+
+.employee-stat-card {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(15px, 1.5vw, 21px);
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.employee-stat-card > div:last-child {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.employee-stat-card h3 {
+  font-size: clamp(15px, 1.3vw, 20px);
+  line-height: 1.35;
+}
+
+/* Main dashboard panels */
+.employee-dashboard-grid {
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 22px);
+  align-items: stretch;
+}
+
+.employee-dashboard-panel {
+  width: 100%;
+  padding: clamp(17px, 1.8vw, 25px);
+  min-height: 100%;
+}
+
+.employee-panel-heading {
+  margin-bottom: 20px;
+}
+
+/* Appointment rows */
+.employee-appointment-item {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.employee-appointment-details {
+  flex: 1 1 120px;
+}
+
+.employee-appointment-status {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Attendance */
+.employee-attendance-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Weekly schedule */
+.employee-working-hours {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.employee-working-hours > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.employee-working-hours strong {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.employee-week-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 0.7vw, 8px);
+}
+
+.employee-week-day {
+  min-width: 0;
+  padding: 10px 2px;
+}
+
+/* Payroll */
+.employee-payroll-row,
+.employee-payroll-footer {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.employee-payroll-row strong,
+.employee-payroll-footer strong {
+  overflow-wrap: anywhere;
+}
+
+/* Refresh button */
+.employee-dashboard-refresh {
+  width: 100%;
+}
+
+/* =========================================
+   RESPONSIVE BREAKPOINTS
+   ========================================= */
+
+/* Smaller desktop and laptops */
+@media (max-width: 1200px) {
+  .employee-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-stat-card {
+    align-items: center;
+  }
+}
+
+/* Tablets and narrow content areas */
+@media (max-width: 850px) {
+  .employee-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-welcome-decoration {
+    right: 25px;
+    width: 115px;
+    height: 115px;
+  }
+
+  .employee-welcome-content {
+    max-width: 75%;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .employee-dashboard {
+    padding: 16px;
+    gap: 17px;
+  }
+
+  .employee-dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .employee-dashboard-date {
+    width: fit-content;
+  }
+
+  .employee-welcome-card {
+    min-height: 160px;
+    padding: 22px 19px;
+  }
+
+  .employee-welcome-content {
+    max-width: 85%;
+  }
+
+  .employee-welcome-content h2 {
+    font-size: 23px;
+  }
+
+  .employee-welcome-decoration {
+    right: -28px;
+    width: 100px;
+    height: 100px;
+    opacity: 0.5;
+  }
+
+  .employee-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .employee-stat-card {
+    padding: 13px;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .employee-stat-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .employee-stat-card h3 {
+    font-size: 15px;
+  }
+
+  .employee-stat-card span,
+  .employee-stat-card small {
+    font-size: 10px;
+  }
+
+  .employee-dashboard-panel {
+    padding: 16px;
+  }
+
+  .employee-working-hours {
+    gap: 8px;
+  }
+
+  .employee-working-hours > div {
+    padding: 10px;
+  }
+
+  .employee-week-days {
+    gap: 4px;
+  }
+
+  .employee-week-day {
+    padding: 9px 1px;
+    font-size: 8px;
+  }
+}
+
+/* Very small mobile screens */
+@media (max-width: 380px) {
+  .employee-dashboard {
+    padding: 12px;
+  }
+
+  .employee-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-stat-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .employee-working-hours {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-panel-heading h3 {
+    font-size: 13px;
   }
 }

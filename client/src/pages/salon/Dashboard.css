@@ -1000,3 +1000,355 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ==========================================
+   DYNAMIC SALON LOGO IN DASHBOARD HERO
+========================================== */
+
+.hero-monogram {
+  overflow: hidden;
+}
+
+.hero-business-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  object-fit: contain;
+  object-position: center;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+
+/* ==========================================
+   FIRST BUSINESS / EMPTY DASHBOARD STATE
+========================================== */
+
+.dashboard-first-business-state {
+  min-height: 65vh;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 55px 24px;
+  border: 1px solid #e9dccb;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(100, 27, 43, 0.055), transparent 30%),
+    radial-gradient(circle at 85% 85%, rgba(100, 27, 43, 0.045), transparent 30%),
+    #fff8ec;
+  margin-bottom: 24px;
+  animation: firstBusinessAppear 0.5s ease both;
+}
+
+.first-business-icon {
+  width: 82px;
+  height: 82px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff8ec;
+  background: #641b2b;
+  box-shadow: 0 12px 30px rgba(100, 27, 43, 0.18);
+  margin-bottom: 27px;
+  position: relative;
+  z-index: 1;
+}
+
+.first-business-icon.error-icon {
+  color: #a52c37;
+  background: #f9e8e7;
+  box-shadow: none;
+}
+
+.first-business-icon.pending-icon {
+  color: #8a5b19;
+  background: #f8ecd4;
+  box-shadow: none;
+}
+
+.first-business-eyebrow {
+  color: #8b5860;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 15px;
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-first-business-state h1,
+.dashboard-first-business-state h2 {
+  color: #35121c;
+  font-size: clamp(27px, 4vw, 42px);
+  font-weight: 750;
+  line-height: 1.2;
+  margin: 0 0 17px;
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-first-business-state h1 span {
+  color: #8b3447;
+}
+
+.dashboard-first-business-state > p,
+.first-business-description {
+  max-width: 590px;
+  color: #78666a;
+  font-size: 14px;
+  line-height: 1.85;
+  margin: 0 0 28px;
+  position: relative;
+  z-index: 1;
+}
+
+.first-business-primary-button,
+.first-business-secondary-button {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 25px;
+  border: none;
+  border-radius: 11px;
+  background: #641b2b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.first-business-primary-button:hover,
+.first-business-secondary-button:hover {
+  background: #481321;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(100, 27, 43, 0.17);
+}
+
+.first-business-primary-button:disabled,
+.first-business-secondary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.first-business-secondary-button {
+  color: #641b2b;
+  background: #f1e4dc;
+}
+
+.first-business-secondary-button:hover {
+  color: #fff;
+}
+
+.first-business-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: #8b777a;
+  font-size: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.first-business-note svg {
+  color: #64815b;
+  flex-shrink: 0;
+}
+
+.first-business-decoration {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border: 1px solid rgba(100, 27, 43, 0.07);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.decoration-one {
+  top: -145px;
+  left: -100px;
+}
+
+.decoration-two {
+  bottom: -165px;
+  right: -100px;
+  width: 300px;
+  height: 300px;
+}
+
+.first-business-loader {
+  color: #641b2b;
+  margin-bottom: 20px;
+}
+
+.business-review-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 17px;
+  border-radius: 30px;
+  background: #f8ecd4;
+  color: #805719;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.review-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c28a31;
+  box-shadow: 0 0 0 4px rgba(194, 138, 49, 0.13);
+}
+
+.dashboard-loading-icon {
+  animation: dashboardSpin 1s linear infinite;
+}
+
+@keyframes dashboardSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes firstBusinessAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-first-business-state {
+    min-height: 60vh;
+    padding: 38px 19px;
+    border-radius: 16px;
+  }
+
+  .first-business-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+  }
+
+  .dashboard-first-business-state > p,
+  .first-business-description {
+    font-size: 13px;
+  }
+
+  .first-business-primary-button,
+  .first-business-secondary-button {
+    width: 100%;
+    max-width: 310px;
+  }
+
+  .first-business-note {
+    max-width: 290px;
+    line-height: 1.6;
+  }
+}
+
+
+.first-business-brand {
+  width: 110px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 27px;
+  position: relative;
+  z-index: 1;
+}
+
+.first-business-brand img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+
+.pending-business-card {
+  position: relative;
+}
+
+.pending-close-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e9dccb;
+  border-radius: 50%;
+  background: #fff8ec;
+  color: #641b2b;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.pending-close-button:hover {
+  background: #641b2b;
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+.pending-close-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pending-business-name {
+  color: #641b2b;
+  margin: 12px 0;
+}
+
+.rejected-status {
+  color: #b42318;
+  background: #fff1f0;
+}
+
+.rejection-reason {
+  width: 100%;
+  max-width: 500px;
+  margin: 20px auto;
+  padding: 18px;
+  text-align: left;
+  border: 1px solid #e9dccb;
+  border-radius: 12px;
+  background: #fff8ec;
+}
+
+.rejection-reason strong {
+  color: #641b2b;
+}
+
+.rejection-reason p {
+  margin: 8px 0 0;
+  color: #6b5b55;
+  line-height: 1.6;
+}

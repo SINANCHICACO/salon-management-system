@@ -145,6 +145,7 @@ export default function EmployeeDashboard() {
           <div className="employee-welcome-role">
             <UserRound size={15} />
             {employee?.role || "Employee"}
+
             {employee?.department && (
               <>
                 <span className="employee-role-dot">•</span>
@@ -162,7 +163,7 @@ export default function EmployeeDashboard() {
       {/* STAT CARDS */}
       <section className="employee-stat-grid">
 
-        {appointments !== null && (
+      {true && (
           <div className="employee-stat-card">
             <div className="employee-stat-icon appointments">
               <CalendarDays size={21} />
@@ -176,7 +177,7 @@ export default function EmployeeDashboard() {
           </div>
         )}
 
-        {attendance !== null && (
+{true && (
           <div className="employee-stat-card">
             <div className="employee-stat-icon attendance">
               <ClipboardCheck size={21} />
@@ -194,7 +195,7 @@ export default function EmployeeDashboard() {
           </div>
         )}
 
-        {schedule !== null && (
+{true && (
           <div className="employee-stat-card">
             <div className="employee-stat-icon schedule">
               <Clock size={21} />
@@ -203,20 +204,24 @@ export default function EmployeeDashboard() {
             <div>
               <span>Today's Working Hours</span>
               <h3>
-                {schedule?.workingDays?.includes(todayDay)
-                  ? `${schedule.start} – ${schedule.end}`
-                  : "Day Off"}
-              </h3>
-              <small>
-                {schedule?.workingDays?.includes(todayDay)
-                  ? "Your scheduled shift"
-                  : "No scheduled shift today"}
-              </small>
+  {!schedule
+    ? "Not Assigned"
+    : schedule.workingDays?.includes(todayDay)
+      ? `${schedule.start} – ${schedule.end}`
+      : "Day Off"}
+</h3>
+<small>
+  {!schedule
+    ? "No schedule assigned"
+    : schedule.workingDays?.includes(todayDay)
+      ? "Your scheduled shift"
+      : "No scheduled shift today"}
+</small>
             </div>
           </div>
         )}
 
-        {payroll !== null && (
+{true && (
           <div className="employee-stat-card">
             <div className="employee-stat-icon payroll">
               <Wallet size={21} />
@@ -224,7 +229,11 @@ export default function EmployeeDashboard() {
 
             <div>
               <span>Estimated Net Salary</span>
-              <h3>{formatCurrency(payroll?.netSalary)}</h3>
+              <h3>
+  {payroll
+    ? formatCurrency(payroll.netSalary)
+    : "Not Generated"}
+</h3>
               <small>
                 {payroll?.paymentStatus || "Current month"}
               </small>
@@ -324,7 +333,7 @@ export default function EmployeeDashboard() {
         )}
 
         {/* SCHEDULE */}
-        {schedule !== null && (
+        {true && (
           <section className="employee-dashboard-panel">
             <div className="employee-panel-heading">
               <div>
@@ -335,53 +344,62 @@ export default function EmployeeDashboard() {
               <Clock size={21} />
             </div>
 
-            <div className="employee-working-hours">
-              <div>
-                <span>Working Hours</span>
-                <strong>
-                  {schedule?.start} – {schedule?.end}
-                </strong>
-              </div>
+            {schedule ? (
+  <>
+    <div className="employee-working-hours">
+      <div>
+        <span>Working Hours</span>
+        <strong>
+          {schedule.start} – {schedule.end}
+        </strong>
+      </div>
 
-              <div>
-                <span>Break Time</span>
-                <strong>
-                  {schedule?.breakStart} – {schedule?.breakEnd}
-                </strong>
-              </div>
+      <div>
+        <span>Break Time</span>
+        <strong>
+          {schedule.breakStart || "--:--"} – {schedule.breakEnd || "--:--"}
+        </strong>
+      </div>
+    </div>
+
+    <div className="employee-week-days">
+      {dayNames.map((day, index) => {
+        const isWorking = schedule.workingDays?.includes(index);
+
+        return (
+          <div
+            key={day}
+            className={`employee-week-day ${
+              isWorking ? "working" : ""
+            }`}
+            title={day}
+          >
+            <span>{day.slice(0, 3)}</span>
+
+            <div>
+              {isWorking ? (
+                <CheckCircle2 size={15} />
+              ) : (
+                "–"
+              )}
             </div>
-
-            <div className="employee-week-days">
-              {dayNames.map((day, index) => {
-                const isWorking =
-                  schedule?.workingDays?.includes(index);
-
-                return (
-                  <div
-                    key={day}
-                    className={`employee-week-day ${
-                      isWorking ? "working" : ""
-                    }`}
-                    title={day}
-                  >
-                    <span>{day.slice(0, 3)}</span>
-
-                    <div>
-                      {isWorking ? (
-                        <CheckCircle2 size={15} />
-                      ) : (
-                        "–"
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          </div>
+        );
+      })}
+    </div>
+  </>
+) : (
+  <div className="employee-empty-state">
+    <Clock size={28} />
+    <strong>No schedule assigned</strong>
+    <span>Your working schedule has not been assigned yet.</span>
+  </div>
+)}
           </section>
         )}
 
         {/* PAYROLL */}
-        {payroll !== null && (
+        {true && (
           <section className="employee-dashboard-panel">
             <div className="employee-panel-heading">
               <div>
@@ -428,7 +446,9 @@ export default function EmployeeDashboard() {
               <div className="employee-empty-state">
                 <Wallet size={28} />
                 <strong>No payroll record yet</strong>
-                <span>Your current month's payroll hasn't been created.</span>
+                <span>
+                  Your current month's payroll hasn't been created.
+                </span>
               </div>
             )}
           </section>

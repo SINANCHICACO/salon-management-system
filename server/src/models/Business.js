@@ -108,6 +108,11 @@ const businessSchema = new mongoose.Schema(
       trim: true,
     },
 
+    ownerDashboardDismissed: {
+      type: Boolean,
+      default: false,
+    },
+    
     // Subscription
     subscription: {
       type: mongoose.Schema.Types.ObjectId,

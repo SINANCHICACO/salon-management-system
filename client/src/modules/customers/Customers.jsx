@@ -16,13 +16,20 @@ import {
 
 import "../daily-operations.css";
 import "./Customers.css";
+
 import {
   getCustomers,
   createCustomer,
   updateCustomer,
   updateCustomerStatus,
   deleteCustomer,
+  getEmployeeCustomers,
+  createEmployeeCustomer,
+  updateEmployeeCustomer,
+  updateEmployeeCustomerStatus,
+  deleteEmployeeCustomer,
 } from "../../services/customerService";
+
 const EMPTY = {
   name: "",
   phone: "",
@@ -71,7 +78,9 @@ const normalizeCustomer = (customer) => ({
   status: customer.status || "Active",
 });
 
-export default function Customers() {
+export default function Customers({ mode = "owner" }) {
+  const isEmployee = mode === "employee";
+
   const [customers, setCustomers] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -87,14 +96,16 @@ export default function Customers() {
   const [pageError, setPageError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-const [deletingId, setDeletingId] = useState("");
+  const [deletingId, setDeletingId] = useState("");
 
   // Fetch customers from MongoDB
   const loadCustomers = useCallback(async () => {
     try {
       setPageError("");
 
-      const response = await getCustomers();
+      const response = isEmployee
+        ? await getEmployeeCustomers()
+        : await getCustomers();
 
       const list = getCustomerList(response).map(
         normalizeCustomer
@@ -134,7 +145,7 @@ const [deletingId, setDeletingId] = useState("");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isEmployee]);
 
   useEffect(() => {
     loadCustomers();
@@ -155,11 +166,7 @@ const [deletingId, setDeletingId] = useState("");
         0
       ),
 
-      revenue: customers.reduce(
-        (sum, customer) =>
-          sum + Number(customer.spent || 0),
-        0
-      ),
+      
     }),
     [customers]
   );
@@ -245,12 +252,23 @@ const [deletingId, setDeletingId] = useState("");
 
     try {
       if (editing) {
-        await updateCustomer(
-          editing.id,
-          customerData
-        );
+        if (isEmployee) {
+          await updateEmployeeCustomer(
+            editing.id,
+            customerData
+          );
+        } else {
+          await updateCustomer(
+            editing.id,
+            customerData
+          );
+        }
       } else {
-        await createCustomer(customerData);
+        if (isEmployee) {
+          await createEmployeeCustomer(customerData);
+        } else {
+          await createCustomer(customerData);
+        }
       }
 
       setShowForm(false);
@@ -278,10 +296,17 @@ const [deletingId, setDeletingId] = useState("");
     try {
       setPageError("");
 
-      await updateCustomerStatus(
-        customer.id,
-        nextStatus
-      );
+      if (isEmployee) {
+        await updateEmployeeCustomerStatus(
+          customer.id,
+          nextStatus
+        );
+      } else {
+        await updateCustomerStatus(
+          customer.id,
+          nextStatus
+        );
+      }
 
       await loadCustomers();
     } catch (err) {
@@ -294,41 +319,45 @@ const [deletingId, setDeletingId] = useState("");
     }
   };
 
-  // DELETE CUSTOMER
-const handleDeleteCustomer = async (customer) => {
-  const confirmed = window.confirm(
-    `Are you sure you want to delete ${customer.name}? This action cannot be undone.`
-  );
-
-  if (!confirmed) return;
-
-  try {
-    setPageError("");
-    setDeletingId(customer.id);
-
-    await deleteCustomer(customer.id);
-
-    if (String(viewing?.id) === String(customer.id)) {
-      setViewing(null);
-    }
-
-    if (String(editing?.id) === String(customer.id)) {
-      setEditing(null);
-      setShowForm(false);
-    }
-
-    await loadCustomers();
-  } catch (err) {
-    console.error("Delete customer error:", err);
-
-    setPageError(
-      err.response?.data?.message ||
-        "Unable to delete customer. Please try again."
+  // Delete customer
+  const handleDeleteCustomer = async (customer) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${customer.name}? This action cannot be undone.`
     );
-  } finally {
-    setDeletingId("");
-  }
-};
+
+    if (!confirmed) return;
+
+    try {
+      setPageError("");
+      setDeletingId(customer.id);
+
+      if (isEmployee) {
+        await deleteEmployeeCustomer(customer.id);
+      } else {
+        await deleteCustomer(customer.id);
+      }
+
+      if (String(viewing?.id) === String(customer.id)) {
+        setViewing(null);
+      }
+
+      if (String(editing?.id) === String(customer.id)) {
+        setEditing(null);
+        setShowForm(false);
+      }
+
+      await loadCustomers();
+    } catch (err) {
+      console.error("Delete customer error:", err);
+
+      setPageError(
+        err.response?.data?.message ||
+          "Unable to delete customer. Please try again."
+      );
+    } finally {
+      setDeletingId("");
+    }
+  };
 
   // Export filtered customers
   const exportCSV = () => {
@@ -340,7 +369,7 @@ const handleDeleteCustomer = async (customer) => {
       "Birthday",
       "City",
       "Visits",
-      "Total Spent",
+      ...(!isEmployee ? ["Total Spent"] : []),
       "Last Visit",
       "Status",
     ];
@@ -353,7 +382,7 @@ const handleDeleteCustomer = async (customer) => {
       customer.birthday,
       customer.city,
       customer.visits,
-      customer.spent,
+      ...(!isEmployee ? [customer.spent] : []),
       customer.lastVisit || "",
       customer.status,
     ]);
@@ -384,36 +413,36 @@ const handleDeleteCustomer = async (customer) => {
   };
 
   return (
-  <div className="daily-page customers-page">
-    <div className="daily-header">
-      <div className="customers-heading">
-        <div className="page-breadcrumb">
-          <span>Overview</span>
-          <span>/</span>
-          <span>Customers</span>
+    <div className="daily-page customers-page">
+      <div className="daily-header">
+        <div className="customers-heading">
+          <div className="page-breadcrumb">
+            <span>Overview</span>
+            <span>/</span>
+            <span>Customers</span>
+          </div>
+
+          <h1>Customers</h1>
+          <p>Manage customer profiles and relationships.</p>
         </div>
 
-        <h1>Customers</h1>
-        <p>Manage customer profiles and relationships.</p>
-      </div>
+        <div className="daily-header-actions">
+          <button
+            className="daily-btn secondary"
+            onClick={exportCSV}
+            disabled={!customers.length}
+          >
+            Export CSV
+          </button>
 
-      <div className="daily-header-actions">
-        <button
-          className="daily-btn secondary"
-          onClick={exportCSV}
-          disabled={!customers.length}
-        >
-          Export CSV
-        </button>
-
-        <button
-          className="daily-btn primary"
-          onClick={openNew}
-        >
-          <Plus size={17} /> Add Customer
-        </button>
+          <button
+            className="daily-btn primary"
+            onClick={openNew}
+          >
+            <Plus size={17} /> Add Customer
+          </button>
+        </div>
       </div>
-    </div>
 
       {pageError && (
         <div className="daily-error">{pageError}</div>
@@ -438,11 +467,6 @@ const handleDeleteCustomer = async (customer) => {
           <strong>{stats.visits}</strong>
         </div>
 
-        <div className="daily-stat">
-          <Star />
-          <span>Customer Revenue</span>
-          <strong>{money(stats.revenue)}</strong>
-        </div>
       </div>
 
       <div className="daily-toolbar">
@@ -482,7 +506,9 @@ const handleDeleteCustomer = async (customer) => {
                 <th>Phone</th>
                 <th>City</th>
                 <th>Total Visits</th>
-                <th>Total Spent</th>
+
+                {!isEmployee && <th>Total Spent</th>}
+
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -491,7 +517,10 @@ const handleDeleteCustomer = async (customer) => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="daily-empty">
+                  <td
+                    colSpan={isEmployee ? 6 : 7}
+                    className="daily-empty"
+                  >
                     Loading customers...
                   </td>
                 </tr>
@@ -520,7 +549,9 @@ const handleDeleteCustomer = async (customer) => {
 
                       <td>{customer.visits}</td>
 
-                      <td>{money(customer.spent)}</td>
+                      {!isEmployee && (
+                        <td>{money(customer.spent)}</td>
+                      )}
 
                       <td>
                         <span
@@ -532,33 +563,35 @@ const handleDeleteCustomer = async (customer) => {
 
                       <td>
                         <div className="daily-actions">
-  <button
-    type="button"
-    title="View"
-    onClick={() => setViewing(customer)}
-  >
-    <Eye size={16} />
-  </button>
+                          <button
+                            type="button"
+                            title="View"
+                            onClick={() => setViewing(customer)}
+                          >
+                            <Eye size={16} />
+                          </button>
 
-  <button
-    type="button"
-    title="Edit"
-    onClick={() => openEdit(customer)}
-  >
-    <Pencil size={16} />
-  </button>
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() => openEdit(customer)}
+                          >
+                            <Pencil size={16} />
+                          </button>
 
-  <button
-    type="button"
-    className="daily-delete-action"
-    title="Delete"
-    aria-label={`Delete ${customer.name}`}
-    onClick={() => handleDeleteCustomer(customer)}
-    disabled={deletingId === customer.id}
-  >
-    <Trash2 size={16} />
-  </button>
-</div>
+                          <button
+                            type="button"
+                            className="daily-delete-action"
+                            title="Delete"
+                            aria-label={`Delete ${customer.name}`}
+                            onClick={() =>
+                              handleDeleteCustomer(customer)
+                            }
+                            disabled={deletingId === customer.id}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -566,7 +599,7 @@ const handleDeleteCustomer = async (customer) => {
                   {!filtered.length && (
                     <tr>
                       <td
-                        colSpan="7"
+                        colSpan={isEmployee ? 6 : 7}
                         className="daily-empty"
                       >
                         No customers found.
@@ -737,9 +770,7 @@ const handleDeleteCustomer = async (customer) => {
                 disabled={saving}
               >
                 <Save size={16} />
-                {saving
-                  ? "Saving..."
-                  : "Save Customer"}
+                {saving ? "Saving..." : "Save Customer"}
               </button>
             </div>
           </form>
@@ -813,10 +844,12 @@ const handleDeleteCustomer = async (customer) => {
                   <strong>{viewing.visits}</strong>
                 </div>
 
-                <div>
-                  <small>Total Spent</small>
-                  <strong>{money(viewing.spent)}</strong>
-                </div>
+                {!isEmployee && (
+                  <div>
+                    <small>Total Spent</small>
+                    <strong>{money(viewing.spent)}</strong>
+                  </div>
+                )}
 
                 <div>
                   <small>Last Visit</small>

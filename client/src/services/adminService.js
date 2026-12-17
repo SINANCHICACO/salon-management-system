@@ -225,3 +225,29 @@ export const getAllActivityLogs = async (params = {}) => {
 
   return response.data;
 };
+
+
+// =====================================
+// UPDATE BUSINESS
+// =====================================
+
+export const updateBusiness = async (id, data) => {
+  const response = await api.patch(
+    `/admin/businesses/${id}`,
+    data
+  );
+
+  return response.data;
+};
+
+// =====================================
+// DELETE BUSINESS
+// =====================================
+
+export const deleteBusiness = async (id) => {
+  const response = await api.delete(
+    `/admin/businesses/${id}`
+  );
+
+  return response.data;
+};

@@ -1,10 +1,15 @@
 
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+
 import User from "../models/User.js";
 import Employee from "../models/Employee.js";
 import Business from "../models/Business.js";
 
-// Verify whether the user is logged in
+// ==========================================
+// AUTHENTICATION MIDDLEWARE
+// ==========================================
+
 export const protect = async (req, res, next) => {
   try {
     const token = req.cookies?.token;
@@ -22,8 +27,44 @@ export const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(
       token,
-      process.env.JWT_ACCESS_SECRET
+      process.env.JWT_ACCESS_SECRET,
+      {
+        algorithms: ["HS256"],
+      }
     );
+
+    // ==========================================
+    // JWT PAYLOAD VALIDATION
+    // ==========================================
+
+    if (
+      !decoded ||
+      typeof decoded !== "object" ||
+      typeof decoded.id !== "string" ||
+      !mongoose.isValidObjectId(decoded.id)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
+
+    if (
+      decoded.tokenVersion !== undefined &&
+      (
+        !Number.isInteger(decoded.tokenVersion) ||
+        decoded.tokenVersion < 0
+      )
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
+
+    // ==========================================
+    // FIND AUTHENTICATED USER
+    // ==========================================
 
     const user = await User.findById(decoded.id);
 
@@ -34,6 +75,28 @@ export const protect = async (req, res, next) => {
       });
     }
 
+    // ==========================================
+    // TOKEN VERSION VALIDATION
+    // ==========================================
+
+    const tokenVersion =
+      decoded.tokenVersion ?? 0;
+
+    const currentTokenVersion =
+      user.tokenVersion ?? 0;
+
+    if (tokenVersion !== currentTokenVersion) {
+      return res.status(401).json({
+        success: false,
+        message:
+          "Your session has expired. Please log in again.",
+      });
+    }
+
+    // ==========================================
+    // ACCOUNT STATUS VALIDATION
+    // ==========================================
+
     if (user.status !== "active") {
       return res.status(403).json({
         success: false,
@@ -41,12 +104,33 @@ export const protect = async (req, res, next) => {
       });
     }
 
-    // Validate employee account and its salon
+    // ==========================================
+    // ROLE VALIDATION
+    // ==========================================
+
+    const validRoles = [
+      "super_admin",
+      "salon_owner",
+      "employee",
+    ];
+
+    if (!validRoles.includes(user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid account role.",
+      });
+    }
+
+    // ==========================================
+    // EMPLOYEE ACCOUNT VALIDATION
+    // ==========================================
+
     if (user.role === "employee") {
       if (!user.employee) {
         return res.status(403).json({
           success: false,
-          message: "Employee account is not properly linked.",
+          message:
+            "Employee account is not properly linked.",
         });
       }
 
@@ -65,6 +149,9 @@ export const protect = async (req, res, next) => {
         });
       }
 
+      // Always use the employee's assigned business.
+      // Never trust X-Business-Id for employee accounts.
+
       const business = await Business.findOne({
         _id: employee.business,
         status: "active",
@@ -73,7 +160,8 @@ export const protect = async (req, res, next) => {
       if (!business) {
         return res.status(403).json({
           success: false,
-          message: "Your salon is currently unavailable.",
+          message:
+            "Your salon is currently unavailable.",
         });
       }
 
@@ -81,23 +169,27 @@ export const protect = async (req, res, next) => {
       req.business = business;
     }
 
-    // Attach authenticated user
+    // Attach authenticated user to request.
     req.user = user;
-
 
     return next();
   } catch (error) {
     if (
       error.name === "TokenExpiredError" ||
-      error.name === "JsonWebTokenError"
+      error.name === "JsonWebTokenError" ||
+      error.name === "NotBeforeError"
     ) {
       return res.status(401).json({
         success: false,
-        message: "Invalid or expired authentication token.",
+        message:
+          "Invalid or expired authentication token.",
       });
     }
 
-    console.error("Authentication middleware error:", error);
+    console.error(
+      "Authentication middleware error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
@@ -106,7 +198,10 @@ export const protect = async (req, res, next) => {
   }
 };
 
-// Restrict access based on user roles
+// ==========================================
+// ROLE AUTHORIZATION MIDDLEWARE
+// ==========================================
+
 export const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user) {
@@ -119,7 +214,8 @@ export const authorize = (...roles) => {
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: "You do not have permission to access this resource.",
+        message:
+          "You do not have permission to access this resource.",
       });
     }
 

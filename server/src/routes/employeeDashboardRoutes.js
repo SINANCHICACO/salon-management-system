@@ -11,10 +11,11 @@ import {
 
 const router = express.Router();
 
-// Employee authentication
+// Authenticate the user
 router.use(protect);
 
-// Only employees with dashboard.view can access this endpoint
+// Employee dashboard
+// Only authenticated employees with dashboard.view permission can access this route.
 router.get(
   "/",
   requireEmployeePermission("dashboard.view"),

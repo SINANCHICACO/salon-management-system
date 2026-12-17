@@ -460,3 +460,210 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* =====================================
+   SALON ACTION BUTTONS
+===================================== */
+
+.salons-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.salons-action-btn {
+  width: 39px;
+  height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e9dccb;
+  border-radius: 10px;
+  background: #fffaf2;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.salons-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.salons-action-btn.view {
+  color: #641b2b;
+}
+
+.salons-action-btn.view:hover {
+  background: #f5e8e5;
+  border-color: #641b2b;
+}
+
+.salons-action-btn.edit {
+  color: #2563eb;
+}
+
+.salons-action-btn.edit:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.salons-action-btn.suspend {
+  color: #b45309;
+}
+
+.salons-action-btn.suspend:hover {
+  background: #fef3c7;
+  border-color: #b45309;
+}
+
+.salons-action-btn.activate {
+  color: #15803d;
+}
+
+.salons-action-btn.activate:hover {
+  background: #dcfce7;
+  border-color: #15803d;
+}
+
+.salons-action-btn.delete {
+  color: #dc2626;
+}
+
+.salons-action-btn.delete:hover {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+/* =====================================
+   EDIT SALON MODAL
+===================================== */
+
+.salons-edit-modal {
+  width: min(680px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.salons-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 24px 0;
+}
+
+.salons-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.salons-edit-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.salons-edit-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #641b2b;
+}
+
+.salons-edit-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #e9dccb;
+  border-radius: 9px;
+  background: #fffdf9;
+  color: #35131e;
+  outline: none;
+  font-size: 14px;
+}
+
+.salons-edit-field input:focus {
+  border-color: #641b2b;
+  box-shadow: 0 0 0 3px rgba(100, 27, 43, 0.08);
+}
+
+.salons-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid #e9dccb;
+}
+
+.salons-cancel-btn,
+.salons-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.salons-cancel-btn {
+  background: #fff8ec;
+  border: 1px solid #e9dccb;
+  color: #641b2b;
+}
+
+.salons-cancel-btn:hover {
+  background: #f5e8e5;
+}
+
+.salons-save-btn {
+  background: #641b2b;
+  border: 1px solid #641b2b;
+  color: white;
+}
+
+.salons-save-btn:hover {
+  background: #4c1421;
+}
+
+.salons-save-btn:disabled,
+.salons-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   LOADING ANIMATION
+===================================== */
+
+.spinning {
+  animation: salon-spin 1s linear infinite;
+}
+
+@keyframes salon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+  .salons-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .salons-edit-field.full-width {
+    grid-column: auto;
+  }
+
+  .salons-edit-actions {
+    flex-wrap: wrap;
+  }
+}

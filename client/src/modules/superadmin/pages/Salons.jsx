@@ -10,6 +10,8 @@ import {
   Building2,
   RefreshCw,
   X,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import {
@@ -17,9 +19,15 @@ import {
   getBusinessDetails,
   suspendBusiness,
   reactivateBusiness,
+  updateBusiness,
+  deleteBusiness,
 } from "../../../services/adminService";
 
 import "./Salons.css";
+
+// =====================================
+// STATUS BADGE
+// =====================================
 
 function StatusBadge({ status }) {
   const labels = {
@@ -39,8 +47,13 @@ function StatusBadge({ status }) {
   );
 }
 
+// =====================================
+// MAIN COMPONENT
+// =====================================
+
 export default function Salons({ search = "", setSearch }) {
   const [salons, setSalons] = useState([]);
+
   const [counts, setCounts] = useState({
     total: 0,
     active: 0,
@@ -51,11 +64,22 @@ export default function Salons({ search = "", setSearch }) {
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState("");
   const [error, setError] = useState("");
+
+  // View modal
   const [selectedSalon, setSelectedSalon] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
 
-  // Load salons from the Super Admin API.
+  // Edit modal
+  const [editingSalon, setEditingSalon] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [editSaving, setEditSaving] = useState(false);
+
+  // =====================================
+  // LOAD SALONS
+  // =====================================
+
   const loadSalons = async () => {
     try {
       setLoading(true);
@@ -98,7 +122,10 @@ export default function Salons({ search = "", setSearch }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Open complete business details.
+  // =====================================
+  // VIEW BUSINESS DETAILS
+  // =====================================
+
   const handleViewDetails = async (salon) => {
     try {
       setDetailsLoading(true);
@@ -124,7 +151,111 @@ export default function Salons({ search = "", setSearch }) {
     }
   };
 
-  // Suspend or reactivate a business.
+  // =====================================
+  // EDIT BUSINESS
+  // =====================================
+
+  const handleEdit = (salon) => {
+    setEditingSalon(salon);
+
+    setEditForm({
+      name: salon.name || "",
+      businessType: salon.businessType || "",
+      email: salon.email || "",
+      phone: salon.phone || "",
+      address: salon.address || "",
+      city: salon.city || "",
+      state: salon.state || "",
+      pincode: salon.pincode || "",
+    });
+  };
+
+  // Handle edit input changes
+  const handleEditChange = (event) => {
+    const { name, value } = event.target;
+
+    setEditForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Save edited business
+  const handleEditSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!editingSalon) return;
+
+    try {
+      setEditSaving(true);
+
+      await updateBusiness(editingSalon._id, editForm);
+
+      alert("Salon details updated successfully!");
+
+      setEditingSalon(null);
+      setEditForm({});
+
+      await loadSalons();
+
+      if (selectedSalon?._id === editingSalon._id) {
+        setSelectedSalon(null);
+      }
+    } catch (err) {
+      console.error("Update salon error:", err);
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to update salon details."
+      );
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  // =====================================
+  // DELETE BUSINESS
+  // =====================================
+
+  const handleDelete = async (salon) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete "${salon.name}"?\n\nThis action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeleteLoading(salon._id);
+
+      await deleteBusiness(salon._id);
+
+      alert("Salon deleted successfully!");
+
+      if (selectedSalon?._id === salon._id) {
+        setSelectedSalon(null);
+      }
+
+      if (editingSalon?._id === salon._id) {
+        setEditingSalon(null);
+      }
+
+      await loadSalons();
+    } catch (err) {
+      console.error("Delete salon error:", err);
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to delete this salon."
+      );
+    } finally {
+      setDeleteLoading("");
+    }
+  };
+
+  // =====================================
+  // SUSPEND / REACTIVATE BUSINESS
+  // =====================================
+
   const handleStatus = async (salon) => {
     const isActive = salon.status === "active";
 
@@ -164,15 +295,25 @@ export default function Salons({ search = "", setSearch }) {
     }
   };
 
+  // =====================================
+  // SUMMARY
+  // =====================================
+
   const totalBranches = salons.reduce(
     (total, salon) =>
       total + Number(salon.branchCount || 0),
     0
   );
 
+  // =====================================
+  // RENDER
+  // =====================================
+
   return (
     <div className="salons-page">
-      {/* Page heading */}
+
+      {/* PAGE HEADING */}
+
       <div className="salons-page-heading">
         <div>
           <span className="salons-eyebrow">
@@ -197,18 +338,22 @@ export default function Salons({ search = "", setSearch }) {
         </button>
       </div>
 
-      {/* Error */}
+      {/* ERROR */}
+
       {error && (
         <div className="salons-error">
           {error}
+
           <button type="button" onClick={loadSalons}>
             Try again
           </button>
         </div>
       )}
 
-      {/* Summary cards */}
+      {/* SUMMARY CARDS */}
+
       <div className="salons-summary-grid">
+
         <div className="salons-summary-card">
           <div className="salons-summary-icon">
             <Store size={20} />
@@ -263,13 +408,17 @@ export default function Salons({ search = "", setSearch }) {
             <strong>{totalBranches}</strong>
           </div>
         </div>
+
       </div>
 
-      {/* Salon list */}
+      {/* SALON LIST */}
+
       <section className="salons-panel">
+
         <div className="salons-panel-heading">
           <div>
             <h3>Registered Salons</h3>
+
             <p>
               All salon businesses registered on the platform
             </p>
@@ -280,7 +429,8 @@ export default function Salons({ search = "", setSearch }) {
           </span>
         </div>
 
-        {/* Search */}
+        {/* SEARCH */}
+
         <div className="salons-toolbar">
           <div className="salons-search">
             <Search size={18} />
@@ -306,9 +456,11 @@ export default function Salons({ search = "", setSearch }) {
           </div>
         </div>
 
-        {/* Table */}
+        {/* TABLE */}
+
         <div className="salons-table-wrap">
           <table className="salons-table">
+
             <thead>
               <tr>
                 <th>Salon</th>
@@ -323,6 +475,7 @@ export default function Salons({ search = "", setSearch }) {
             </thead>
 
             <tbody>
+
               {loading ? (
                 <tr>
                   <td colSpan="8">
@@ -332,11 +485,15 @@ export default function Salons({ search = "", setSearch }) {
                   </td>
                 </tr>
               ) : salons.length > 0 ? (
+
                 salons.map((salon) => {
                   const owner = salon.owner || {};
 
                   return (
                     <tr key={salon._id}>
+
+                      {/* SALON */}
+
                       <td>
                         <div className="salons-name-cell">
                           <div className="salons-avatar">
@@ -350,11 +507,15 @@ export default function Salons({ search = "", setSearch }) {
                         </div>
                       </td>
 
+                      {/* OWNER */}
+
                       <td>
                         <span className="salons-owner">
                           {owner.name || "—"}
                         </span>
                       </td>
+
+                      {/* CONTACT */}
 
                       <td>
                         <div className="salons-contact">
@@ -368,6 +529,8 @@ export default function Salons({ search = "", setSearch }) {
                         </div>
                       </td>
 
+                      {/* LOCATION */}
+
                       <td>
                         <div className="salons-location">
                           <MapPin size={14} />
@@ -375,34 +538,44 @@ export default function Salons({ search = "", setSearch }) {
                         </div>
                       </td>
 
+                      {/* BRANCHES */}
+
                       <td>
                         <span className="salons-branch-count">
                           {salon.branchCount || 0}
                         </span>
                       </td>
 
+                      {/* PLAN */}
+
                       <td>
-  <div className="salons-plan">
-    {salon.subscription?.plan?.name ? (
-      <>
-        <strong>{salon.subscription.plan.name}</strong>
-        
-      </>
-    ) : (
-      <span>Not assigned</span>
-    )}
-  </div>
-</td>
+                        <div className="salons-plan">
+                          {salon.subscription?.plan?.name ? (
+                            <strong>
+                              {salon.subscription.plan.name}
+                            </strong>
+                          ) : (
+                            <span>Not assigned</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* STATUS */}
 
                       <td>
                         <StatusBadge status={salon.status} />
                       </td>
 
+                      {/* ACTIONS */}
+
                       <td>
                         <div className="salons-actions">
+
+                          {/* VIEW */}
+
                           <button
                             type="button"
-                            className="salons-action-btn edit"
+                            className="salons-action-btn view"
                             title="View salon details"
                             onClick={() =>
                               handleViewDetails(salon)
@@ -410,6 +583,19 @@ export default function Salons({ search = "", setSearch }) {
                           >
                             <Eye size={16} />
                           </button>
+
+                          {/* EDIT */}
+
+                          <button
+                            type="button"
+                            className="salons-action-btn edit"
+                            title="Edit salon"
+                            onClick={() => handleEdit(salon)}
+                          >
+                            <Pencil size={16} />
+                          </button>
+
+                          {/* SUSPEND / REACTIVATE */}
 
                           {(salon.status === "active" ||
                             salon.status === "suspended") && (
@@ -435,12 +621,39 @@ export default function Salons({ search = "", setSearch }) {
                               <Power size={16} />
                             </button>
                           )}
+
+                          {/* DELETE */}
+
+                          <button
+                            type="button"
+                            className="salons-action-btn delete"
+                            title="Delete salon"
+                            disabled={
+                              deleteLoading === salon._id
+                            }
+                            onClick={() =>
+                              handleDelete(salon)
+                            }
+                          >
+                            {deleteLoading === salon._id ? (
+                              <RefreshCw
+                                size={16}
+                                className="spinning"
+                              />
+                            ) : (
+                              <Trash2 size={16} />
+                            )}
+                          </button>
+
                         </div>
                       </td>
+
                     </tr>
                   );
                 })
+
               ) : (
+
                 <tr>
                   <td colSpan="8">
                     <div className="salons-empty">
@@ -456,13 +669,205 @@ export default function Salons({ search = "", setSearch }) {
                     </div>
                   </td>
                 </tr>
+
               )}
+
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* Business details modal */}
+      {/* =====================================
+          EDIT SALON MODAL
+      ===================================== */}
+
+      {editingSalon && (
+        <div
+          className="sa-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !editSaving) {
+              setEditingSalon(null);
+            }
+          }}
+        >
+          <div className="sa-modal salons-edit-modal">
+
+            <div className="sa-modal-header">
+              <div>
+                <small>PLATFORM MANAGEMENT</small>
+                <h2>Edit Salon</h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditingSalon(null)}
+                disabled={editSaving}
+                aria-label="Close edit form"
+              >
+                <X />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit}>
+
+              <div className="salons-edit-grid">
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-name">
+                    Salon Name
+                  </label>
+
+                  <input
+                    id="salon-name"
+                    name="name"
+                    type="text"
+                    value={editForm.name || ""}
+                    onChange={handleEditChange}
+                    maxLength={80}
+                    required
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-type">
+                    Business Type
+                  </label>
+
+                  <input
+                    id="salon-type"
+                    name="businessType"
+                    type="text"
+                    value={editForm.businessType || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-email">
+                    Email Address
+                  </label>
+
+                  <input
+                    id="salon-email"
+                    name="email"
+                    type="email"
+                    value={editForm.email || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-phone">
+                    Phone Number
+                  </label>
+
+                  <input
+                    id="salon-phone"
+                    name="phone"
+                    type="tel"
+                    value={editForm.phone || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field full-width">
+                  <label htmlFor="salon-address">
+                    Address
+                  </label>
+
+                  <input
+                    id="salon-address"
+                    name="address"
+                    type="text"
+                    value={editForm.address || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-city">
+                    City
+                  </label>
+
+                  <input
+                    id="salon-city"
+                    name="city"
+                    type="text"
+                    value={editForm.city || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-state">
+                    State
+                  </label>
+
+                  <input
+                    id="salon-state"
+                    name="state"
+                    type="text"
+                    value={editForm.state || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+                <div className="salons-edit-field">
+                  <label htmlFor="salon-pincode">
+                    Pincode
+                  </label>
+
+                  <input
+                    id="salon-pincode"
+                    name="pincode"
+                    type="text"
+                    value={editForm.pincode || ""}
+                    onChange={handleEditChange}
+                  />
+                </div>
+
+              </div>
+
+              <div className="salons-edit-actions">
+
+                <button
+                  type="button"
+                  className="salons-cancel-btn"
+                  onClick={() => setEditingSalon(null)}
+                  disabled={editSaving}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="salons-save-btn"
+                  disabled={editSaving}
+                >
+                  {editSaving ? (
+                    <>
+                      <RefreshCw
+                        size={15}
+                        className="spinning"
+                      />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
+                </button>
+
+              </div>
+
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================
+          BUSINESS DETAILS MODAL
+      ===================================== */}
+
       {selectedSalon && (
         <div
           className="sa-modal-overlay"
@@ -473,6 +878,7 @@ export default function Salons({ search = "", setSearch }) {
           }}
         >
           <div className="sa-modal">
+
             <div className="sa-modal-header">
               <div>
                 <small>BUSINESS DETAILS</small>
@@ -492,6 +898,7 @@ export default function Salons({ search = "", setSearch }) {
               <p>Loading business details...</p>
             ) : (
               <div className="salons-details">
+
                 <p>
                   <strong>Business ID:</strong>{" "}
                   {selectedSalon._id}
@@ -565,6 +972,7 @@ export default function Salons({ search = "", setSearch }) {
                         key={branch._id}
                       >
                         <strong>{branch.name}</strong>
+
                         <span>
                           {branch.city || "—"} ·{" "}
                           {branch.status || "—"}
@@ -575,11 +983,14 @@ export default function Salons({ search = "", setSearch }) {
                     <p>No branches registered.</p>
                   )}
                 </div>
+
               </div>
             )}
+
           </div>
         </div>
       )}
+
     </div>
   );
 }

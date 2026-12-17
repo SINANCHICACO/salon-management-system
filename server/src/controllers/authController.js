@@ -1,16 +1,17 @@
+
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Employee from "../models/Employee.js";
 import Business from "../models/Business.js";
 
 // Generate JWT token
-const generateToken = (userId) => {
+const generateToken = (userId, tokenVersion = 0) => {
   if (!process.env.JWT_ACCESS_SECRET) {
     throw new Error("JWT_ACCESS_SECRET is missing in server/.env");
   }
 
   return jwt.sign(
-    { id: userId },
+    { id: userId, tokenVersion },
     process.env.JWT_ACCESS_SECRET,
     { expiresIn: "1d" }
   );
@@ -89,7 +90,10 @@ export const register = async (req, res) => {
       role: "salon_owner",
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(
+      user._id,
+      user.tokenVersion ?? 0
+    );
 
     res.cookie("token", token, cookieOptions);
 
@@ -97,17 +101,16 @@ export const register = async (req, res) => {
       success: true,
       message: "Account registered successfully.",
       user: {
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  phone: user.phone,
-  role: user.role,
-  status: user.status,
-  mustChangePassword: user.mustChangePassword || false,
-},
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword || false,
+      },
     });
   } catch (error) {
-    // Handles duplicate email attempts that happen at the same time
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -218,7 +221,10 @@ export const login = async (req, res) => {
       };
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(
+      user._id,
+      user.tokenVersion ?? 0
+    );
 
     res.cookie("token", token, cookieOptions);
 
@@ -246,8 +252,82 @@ export const login = async (req, res) => {
   }
 };
 
-// LOGOUT
-export const logout = (req, res) => {
+
+// LOGOUT FROM ALL DEVICES
+export const logout = async (req, res) => {
+  let allSessionsInvalidated = false;
+
+  try {
+    const token = req.cookies?.token;
+
+    if (token && process.env.JWT_ACCESS_SECRET) {
+      try {
+        const decoded = jwt.verify(
+          token,
+          process.env.JWT_ACCESS_SECRET
+        );
+
+        const tokenVersion = Number.isInteger(decoded.tokenVersion)
+          ? decoded.tokenVersion
+          : 0;
+
+        if (decoded.id) {
+          const user = await User.findById(decoded.id)
+            .select("tokenVersion");
+
+          // Prevent an old token from invalidating newer sessions.
+          if (user && (user.tokenVersion ?? 0) === tokenVersion) {
+            const versionCondition = tokenVersion === 0
+              ? {
+                  $or: [
+                    { tokenVersion: 0 },
+                    { tokenVersion: { $exists: false } },
+                  ],
+                }
+              : { tokenVersion };
+
+            const updateResult = await User.updateOne(
+              {
+                _id: user._id,
+                ...versionCondition,
+              },
+              {
+                $inc: { tokenVersion: 1 },
+              }
+            );
+
+            allSessionsInvalidated =
+              updateResult.modifiedCount === 1;
+          }
+        }
+      } catch (tokenError) {
+        // Invalid or expired tokens cannot invalidate other sessions.
+        // The current browser cookie is still cleared below.
+        if (
+          tokenError.name !== "TokenExpiredError" &&
+          tokenError.name !== "JsonWebTokenError"
+        ) {
+          throw tokenError;
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Logout session invalidation error:", error);
+
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return res.status(500).json({
+      success: false,
+      message:
+        "This device was signed out, but other sessions could not be invalidated. Please try again.",
+    });
+  }
+
   res.clearCookie("token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -257,7 +337,10 @@ export const logout = (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: "Logged out successfully.",
+    allSessionsInvalidated,
+    message: allSessionsInvalidated
+      ? "Logged out from all devices successfully."
+      : "This device was signed out. No current session was available to invalidate other devices.",
   });
 };
 
@@ -290,10 +373,15 @@ export const getMe = async (req, res) => {
   });
 };
 
+
 // CHANGE PASSWORD
 export const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword, confirmPassword } = req.body;
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = req.body;
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       return res.status(400).json({
@@ -323,7 +411,8 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.user._id).select("+password");
+    const user = await User.findById(req.user._id)
+      .select("+password");
 
     if (!user) {
       return res.status(404).json({
@@ -332,7 +421,8 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    const isPasswordCorrect = await user.comparePassword(currentPassword);
+    const isPasswordCorrect =
+      await user.comparePassword(currentPassword);
 
     if (!isPasswordCorrect) {
       return res.status(401).json({
@@ -344,11 +434,23 @@ export const changePassword = async (req, res) => {
     user.password = newPassword;
     user.mustChangePassword = false;
 
+    // Invalidate all previously issued sessions.
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
     await user.save();
+
+    // Keep the device performing the password change logged in.
+    const refreshedToken = generateToken(
+      user._id,
+      user.tokenVersion
+    );
+
+    res.cookie("token", refreshedToken, cookieOptions);
 
     return res.status(200).json({
       success: true,
-      message: "Password changed successfully.",
+      message:
+        "Password changed successfully. Other active sessions have been signed out.",
       user: {
         id: user._id,
         name: user.name,

@@ -1,6 +1,10 @@
 
 import api from "./api";
 
+// =====================================
+// OWNER EMPLOYEE APIs
+// =====================================
+
 // Get all employees
 export const getEmployees = async () => {
   const response = await api.get("/employees");
@@ -28,11 +32,26 @@ export const updateEmployeeStatus = async (id, status) => {
   return response.data;
 };
 
+// =====================================
+// EMPLOYEE PROFILE API
+// =====================================
+
+// Get logged-in employee's own profile
+export const getMyEmployeeProfile = async () => {
+  const response = await api.get("/employees/me");
+  return response.data;
+};
+
+// =====================================
+// DEFAULT EXPORT
+// =====================================
+
 const employeeService = {
   getEmployees,
   createEmployee,
   updateEmployee,
   updateEmployeeStatus,
+  getMyEmployeeProfile,
 };
 
 export default employeeService;

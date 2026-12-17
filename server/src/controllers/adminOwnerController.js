@@ -2,16 +2,27 @@
 import User from "../models/User.js";
 import Business from "../models/Business.js";
 
+// ==========================================
 // GET ALL OWNERS
+// ==========================================
+
 export const getAllOwners = async (req, res) => {
   try {
-    const { search = "", status, page = 1, limit = 10 } = req.query;
+    const {
+      search = "",
+      status,
+      page = 1,
+      limit = 10,
+    } = req.query;
 
     const query = {
       role: "salon_owner",
     };
 
-    if (status && ["active", "inactive", "suspended"].includes(status)) {
+    if (
+      status &&
+      ["active", "inactive", "suspended"].includes(status)
+    ) {
       query.status = status;
     }
 
@@ -24,12 +35,16 @@ export const getAllOwners = async (req, res) => {
     }
 
     const currentPage = Math.max(Number(page) || 1, 1);
-    const pageLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
+    const pageLimit = Math.min(
+      Math.max(Number(limit) || 10, 1),
+      100
+    );
+
     const skip = (currentPage - 1) * pageLimit;
 
     const [owners, total] = await Promise.all([
       User.find(query)
-        .select("-password")
+        .select("-password -tokenVersion")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageLimit)
@@ -55,12 +70,16 @@ export const getAllOwners = async (req, res) => {
     ]);
 
     const countMap = new Map(
-      businessCounts.map((item) => [String(item._id), item.count])
+      businessCounts.map((item) => [
+        String(item._id),
+        item.count,
+      ])
     );
 
     const result = owners.map((owner) => ({
       ...owner,
-      businessCount: countMap.get(String(owner._id)) || 0,
+      businessCount:
+        countMap.get(String(owner._id)) || 0,
     }));
 
     res.status(200).json({
@@ -82,7 +101,11 @@ export const getAllOwners = async (req, res) => {
   }
 };
 
+
+// ==========================================
 // CREATE OWNER
+// ==========================================
+
 export const createOwner = async (req, res) => {
   try {
     const { name, email, phone, password } = req.body;
@@ -103,7 +126,9 @@ export const createOwner = async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const existingUser = await User.findOne({ email: normalizedEmail });
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+    });
 
     if (existingUser) {
       return res.status(409).json({
@@ -122,7 +147,9 @@ export const createOwner = async (req, res) => {
     });
 
     const ownerData = owner.toObject();
+
     delete ownerData.password;
+    delete ownerData.tokenVersion;
 
     res.status(201).json({
       success: true,
@@ -141,7 +168,11 @@ export const createOwner = async (req, res) => {
   }
 };
 
+
+// ==========================================
 // UPDATE OWNER
+// ==========================================
+
 export const updateOwner = async (req, res) => {
   try {
     const { id } = req.params;
@@ -199,6 +230,7 @@ export const updateOwner = async (req, res) => {
       owner.phone = phone.trim();
     }
 
+    // Password reset invalidates all existing owner sessions.
     if (password !== undefined && password !== "") {
       if (password.length < 8) {
         return res.status(400).json({
@@ -208,12 +240,17 @@ export const updateOwner = async (req, res) => {
       }
 
       owner.password = password;
+
+      owner.tokenVersion =
+        (owner.tokenVersion ?? 0) + 1;
     }
 
     await owner.save();
 
     const ownerData = owner.toObject();
+
     delete ownerData.password;
+    delete ownerData.tokenVersion;
 
     res.status(200).json({
       success: true,
@@ -229,7 +266,11 @@ export const updateOwner = async (req, res) => {
   }
 };
 
+
+// ==========================================
 // ACTIVATE / DEACTIVATE OWNER
+// ==========================================
+
 export const updateOwnerStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -242,14 +283,10 @@ export const updateOwnerStatus = async (req, res) => {
       });
     }
 
-    const owner = await User.findOneAndUpdate(
-      {
-        _id: id,
-        role: "salon_owner",
-      },
-      { status },
-      { new: true, runValidators: true }
-    ).select("-password");
+    const owner = await User.findOne({
+      _id: id,
+      role: "salon_owner",
+    });
 
     if (!owner) {
       return res.status(404).json({
@@ -258,10 +295,29 @@ export const updateOwnerStatus = async (req, res) => {
       });
     }
 
+    // Invalidate existing sessions when the owner is deactivated
+    // or suspended.
+    if (
+      status !== "active" &&
+      owner.status === "active"
+    ) {
+      owner.tokenVersion =
+        (owner.tokenVersion ?? 0) + 1;
+    }
+
+    owner.status = status;
+
+    await owner.save();
+
+    const ownerData = owner.toObject();
+
+    delete ownerData.password;
+    delete ownerData.tokenVersion;
+
     res.status(200).json({
       success: true,
       message: "Owner status updated successfully",
-      owner,
+      owner: ownerData,
     });
   } catch (error) {
     res.status(500).json({
@@ -272,7 +328,11 @@ export const updateOwnerStatus = async (req, res) => {
   }
 };
 
+
+// ==========================================
 // DELETE OWNER
+// ==========================================
+
 export const deleteOwner = async (req, res) => {
   try {
     const { id } = req.params;
@@ -300,7 +360,9 @@ export const deleteOwner = async (req, res) => {
       });
     }
 
-    await User.deleteOne({ _id: owner._id });
+    await User.deleteOne({
+      _id: owner._id,
+    });
 
     res.status(200).json({
       success: true,

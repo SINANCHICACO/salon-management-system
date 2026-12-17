@@ -15,18 +15,30 @@ import {
   createEmployee,
   updateEmployee,
   updateEmployeeStatus,
+  getMyEmployeeProfile,
 } from "../controllers/employeeController.js";
 
 const router = express.Router();
 
-// Authentication and authorization
+// =====================================
+// EMPLOYEE - OWN PROFILE
+// =====================================
+
+router.get(
+  "/me",
+  protect,
+  authorize("employee"),
+  getMyEmployeeProfile
+);
+
+// =====================================
+// OWNER - EMPLOYEE MANAGEMENT
+// =====================================
+
 router.use(protect);
 router.use(authorize("salon_owner"));
-
-// Verify selected business
 router.use(requireActiveBusiness);
 
-// Employee routes
 router.get("/", getEmployees);
 router.post("/", createEmployee);
 router.patch("/:id", updateEmployee);

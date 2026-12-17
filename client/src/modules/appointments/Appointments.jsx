@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   getAppointments,
+  getMyAppointments,
+  getMyServices,
+  createMyWalkIn,
   createAppointment,
   updateAppointment,
   updateAppointmentStatus,
@@ -100,7 +103,8 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function Appointments() {
+export default function Appointments({ mode = "owner" }) {
+  const isEmployeeView = mode === "employee";
   const [appointments, setAppointments] = useState([]);
 
   const [loadingAppointments, setLoadingAppointments] = useState(true);
@@ -109,8 +113,9 @@ export default function Appointments() {
 
   const [services, setServices] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [currentEmployee, setCurrentEmployee] = useState(null);
 
-  const [loadingOptions, setLoadingOptions] = useState(true);
+  const [loadingOptions, setLoadingOptions] = useState(mode !== "employee");
   const [optionsError, setOptionsError] = useState("");
 
   const activeServices = services.filter(
@@ -142,7 +147,13 @@ export default function Appointments() {
       setLoadingAppointments(true);
       setApiError("");
 
-      const response = await getAppointments();
+      const response = isEmployeeView
+        ? await getMyAppointments()
+        : await getAppointments();
+
+      if (isEmployeeView && response.employee) {
+        setCurrentEmployee(response.employee);
+      }
 
       const records =
         response.appointments ||
@@ -175,11 +186,33 @@ export default function Appointments() {
 
   useEffect(() => {
     loadAppointments();
-  }, []);
+  }, [isEmployeeView]);
 
   // LOAD SERVICES AND EMPLOYEES
 
   useEffect(() => {
+    if (isEmployeeView) {
+      const loadEmployeeServices = async () => {
+        try {
+          setLoadingOptions(true);
+          setOptionsError("");
+          const response = await getMyServices();
+          setServices(response.services || []);
+        } catch (error) {
+          console.error("Load employee services error:", error);
+          setOptionsError(
+            error.response?.data?.message ||
+              "Unable to load salon services."
+          );
+        } finally {
+          setLoadingOptions(false);
+        }
+      };
+
+      loadEmployeeServices();
+      return;
+    }
+
     const loadAppointmentOptions = async () => {
       try {
         setLoadingOptions(true);
@@ -206,7 +239,7 @@ export default function Appointments() {
     };
 
     loadAppointmentOptions();
-  }, []);
+  }, [isEmployeeView]);
 
   // SUMMARY CARDS
 
@@ -330,6 +363,7 @@ export default function Appointments() {
     setFormData({
       ...EMPTY_FORM,
       date: selectedDate,
+      employee: isEmployeeView ? currentEmployee?.name || "" : "",
     });
 
     setFormError("");
@@ -432,16 +466,18 @@ export default function Appointments() {
       return;
     }
 
-    const availabilityError = validateAppointmentAvailability({
-      employee: formData.employee,
-      date: formData.date,
-      time: formData.time,
-      duration,
-    });
+    if (!isEmployeeView) {
+      const availabilityError = validateAppointmentAvailability({
+        employee: formData.employee,
+        date: formData.date,
+        time: formData.time,
+        duration,
+      });
 
-    if (availabilityError) {
-      setFormError(availabilityError);
-      return;
+      if (availabilityError) {
+        setFormError(availabilityError);
+        return;
+      }
     }
 
     const conflict = findConflict(
@@ -474,7 +510,15 @@ export default function Appointments() {
     try {
       setSavingAppointment(true);
 
-      if (editingId) {
+      if (isEmployeeView) {
+        await createMyWalkIn({
+          customer: formData.customer.trim(),
+          phone: formData.phone.trim(),
+          service: formData.service,
+          date: formData.date,
+          time: formData.time,
+        });
+      } else if (editingId) {
         await updateAppointment(editingId, appointmentData);
       } else {
         await createAppointment(appointmentData);
@@ -575,19 +619,23 @@ export default function Appointments() {
           <h1>Appointments</h1>
 
           <p>
-            Manage bookings, schedules and customer visits.
+            {isEmployeeView
+              ? "View your assigned bookings and daily schedule."
+              : "Manage bookings, schedules and customer visits."}
           </p>
         </div>
 
-        <div className="appointment-header-actions">
-          <button
-            className="walkin-button"
-            onClick={openNewAppointment}
-          >
-            <UserRound size={17} />
-            Walk-in
-          </button>
-        </div>
+        {true && (
+          <div className="appointment-header-actions">
+            <button
+              className="walkin-button"
+              onClick={openNewAppointment}
+            >
+              <UserRound size={17} />
+              Walk-in
+            </button>
+          </div>
+        )}
       </div>
 
       {/* SUMMARY */}
@@ -651,12 +699,13 @@ export default function Appointments() {
         <div className="appointments-toolbar">
           <div className="appointments-toolbar-left">
             <h2>Appointment Schedule</h2>
-            <p>View and manage your salon bookings.</p>
+            <p>{isEmployeeView ? "Your assigned appointments." : "View and manage your salon bookings."}</p>
           </div>
 
           <div className="calendar-controls">
 
-            <select
+            {!isEmployeeView && (
+              <select
               className="employee-calendar-filter"
               value={selectedEmployee}
               onChange={(event) =>
@@ -674,7 +723,8 @@ export default function Appointments() {
                   {employee.name}
                 </option>
               ))}
-            </select>
+              </select>
+            )}
 
             <div className="view-switcher">
               {["Day", "Week", "Month"].map((item) => (
@@ -712,7 +762,7 @@ export default function Appointments() {
 
             <input
               type="text"
-              placeholder="Search customer, service or employee..."
+              placeholder={isEmployeeView ? "Search customer or service..." : "Search customer, service or employee..."}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -773,11 +823,11 @@ export default function Appointments() {
               <tr>
                 <th>Customer</th>
                 <th>Service</th>
-                <th>Employee</th>
+                {!isEmployeeView && <th>Employee</th>}
                 <th>Date & Time</th>
-                <th>Amount</th>
+                {!isEmployeeView && <th>Amount</th>}
                 <th>Status</th>
-                <th>Action</th>
+                <th>{isEmployeeView ? "View" : "Action"}</th>
               </tr>
             </thead>
 
@@ -785,7 +835,7 @@ export default function Appointments() {
 
               {loadingAppointments ? (
                 <tr>
-                  <td colSpan="7">
+                  <td colSpan={isEmployeeView ? 5 : 7}>
                     <div className="appointment-empty">
                       <strong>Loading appointments...</strong>
                     </div>
@@ -819,7 +869,7 @@ export default function Appointments() {
                         </small>
                       </td>
 
-                      <td>{item.employee}</td>
+                      {!isEmployeeView && <td>{item.employee}</td>}
 
                       <td>
                         <strong>{formatDate(item.date)}</strong>
@@ -829,9 +879,11 @@ export default function Appointments() {
                         </small>
                       </td>
 
-                      <td className="appointment-amount">
-                        ₹{Number(item.amount || 0).toLocaleString("en-IN")}
-                      </td>
+                      {!isEmployeeView && (
+                        <td className="appointment-amount">
+                          ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                        </td>
+                      )}
 
                       <td>
                         <StatusBadge status={item.status} />
@@ -843,7 +895,7 @@ export default function Appointments() {
                           onClick={() =>
                             setSelectedAppointment(item)
                           }
-                          title="View appointment actions"
+                          title="View appointment details"
                         >
                           <MoreHorizontal size={19} />
                         </button>
@@ -854,7 +906,7 @@ export default function Appointments() {
 
                   {filteredAppointments.length === 0 && (
                     <tr>
-                      <td colSpan="7">
+                      <td colSpan={isEmployeeView ? 5 : 7}>
                         <div className="appointment-empty">
                           <CalendarDays size={30} />
 
@@ -903,6 +955,8 @@ export default function Appointments() {
                 <p>
                   {editingId
                     ? "Update the booking details and schedule."
+                    : isEmployeeView
+                    ? "Register a walk-in customer under your employee account."
                     : "Register a walk-in customer and assign a service."}
                 </p>
               </div>
@@ -988,31 +1042,29 @@ export default function Appointments() {
                   </select>
                 </label>
 
-                <label>
-                  Employee *
+                {!isEmployeeView && (
+                  <label>
+                    Employee *
 
-                  <select
-                    value={formData.employee}
-                    onChange={(event) =>
-                      handleFormChange(
-                        "employee",
-                        event.target.value
-                      )
-                    }
-                    required
-                  >
-                    <option value="">Select employee</option>
-
-                    {activeEmployees.map((employee) => (
-                      <option
-                        key={employee._id || employee.id}
-                        value={employee.name}
-                      >
-                        {employee.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <select
+                      value={formData.employee}
+                      onChange={(event) =>
+                        handleFormChange("employee", event.target.value)
+                      }
+                      required
+                    >
+                      <option value="">Select employee</option>
+                      {activeEmployees.map((employee) => (
+                        <option
+                          key={employee._id || employee.id}
+                          value={employee.name}
+                        >
+                          {employee.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 <label>
                   Appointment Date *
@@ -1048,16 +1100,17 @@ export default function Appointments() {
 
               </div>
 
-              <div className="availability-hint">
-                <Clock size={16} />
-
-                <span>
-                  {getEmployeeScheduleMessage(
-                    formData.employee,
-                    formData.date
-                  )}
-                </span>
-              </div>
+              {!isEmployeeView && (
+                <div className="availability-hint">
+                  <Clock size={16} />
+                  <span>
+                    {getEmployeeScheduleMessage(
+                      formData.employee,
+                      formData.date
+                    )}
+                  </span>
+                </div>
+              )}
 
               {/* SERVICE PRICE AND DURATION */}
 
@@ -1173,7 +1226,7 @@ export default function Appointments() {
             <div className="appointment-modal-header">
               <div>
                 <h2>Appointment Details</h2>
-                <p>Manage this customer booking.</p>
+                <p>{isEmployeeView ? "Appointment information." : "Manage this customer booking."}</p>
               </div>
 
               <button
@@ -1236,26 +1289,27 @@ export default function Appointments() {
                 </div>
               </div>
 
-              <div className="detail-row">
-                <UserRound size={18} />
+              {!isEmployeeView && (
+                <>
+                  <div className="detail-row">
+                    <UserRound size={18} />
+                    <div>
+                      <span>Employee</span>
+                      <strong>{selectedAppointment.employee}</strong>
+                    </div>
+                  </div>
 
-                <div>
-                  <span>Employee</span>
-                  <strong>{selectedAppointment.employee}</strong>
-                </div>
-              </div>
-
-              <div className="detail-row">
-                <Scissors size={18} />
-
-                <div>
-                  <span>Service Amount</span>
-
-                  <strong>
-                    ₹{Number(selectedAppointment.amount || 0).toLocaleString("en-IN")}
-                  </strong>
-                </div>
-              </div>
+                  <div className="detail-row">
+                    <Scissors size={18} />
+                    <div>
+                      <span>Service Amount</span>
+                      <strong>
+                        ₹{Number(selectedAppointment.amount || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="detail-row">
                 <CheckCircle2 size={18} />
@@ -1269,7 +1323,8 @@ export default function Appointments() {
 
             </div>
 
-            <label className="status-update-label">
+            {!isEmployeeView && (
+              <label className="status-update-label">
               Update Appointment Status
 
               <select
@@ -1287,7 +1342,8 @@ export default function Appointments() {
                   </option>
                 ))}
               </select>
-            </label>
+              </label>
+            )}
 
             <div className="appointment-modal-footer">
 
@@ -1298,33 +1354,37 @@ export default function Appointments() {
                 Close
               </button>
 
-              <button
-                className="secondary-button"
-                onClick={() =>
-                  openEditAppointment(selectedAppointment)
-                }
-                disabled={
-                  selectedAppointment.status === "Cancelled" ||
-                  selectedAppointment.status === "Completed"
-                }
-              >
-                Reschedule
-              </button>
-
-              {selectedAppointment.status !== "Cancelled" &&
-                selectedAppointment.status !== "Completed" && (
+              {!isEmployeeView && (
+                <>
                   <button
-                    className="danger-button"
+                    className="secondary-button"
                     onClick={() =>
-                      updateStatus(
-                        selectedAppointment._id || selectedAppointment.id,
-                        "Cancelled"
-                      )
+                      openEditAppointment(selectedAppointment)
+                    }
+                    disabled={
+                      selectedAppointment.status === "Cancelled" ||
+                      selectedAppointment.status === "Completed"
                     }
                   >
-                    Cancel Appointment
+                    Reschedule
                   </button>
-                )}
+
+                  {selectedAppointment.status !== "Cancelled" &&
+                    selectedAppointment.status !== "Completed" && (
+                      <button
+                        className="danger-button"
+                        onClick={() =>
+                          updateStatus(
+                            selectedAppointment._id || selectedAppointment.id,
+                            "Cancelled"
+                          )
+                        }
+                      >
+                        Cancel Appointment
+                      </button>
+                    )}
+                </>
+              )}
 
             </div>
 

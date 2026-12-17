@@ -41,9 +41,11 @@ import ScrollToTop from "./components/ScrollToTop";
 // =====================================
 // LAYOUTS
 // =====================================
-
+import OverallDashboard from "./pages/salon/OverallDashboard";
 import SalonLayout from "./layouts/SalonLayout";
 import EmployeeLayout from "./layouts/EmployeeLayout";
+import RevenueExpenses from "./pages/salon/RevenueExpenses";
+import ProfitLoss from "./pages/salon/ProfitLoss";
 
 // =====================================
 // SUPER ADMIN
@@ -90,16 +92,20 @@ import Support from "./modules/support/Support";
 // Configuration
 import Settings from "./modules/settings/Settings";
 
+import BusinessPerformance from "./pages/salon/BusinessPerformance";
+import CustomersEmployees from "./pages/salon/CustomersEmployees";
+import AppointmentsOverview from "./pages/salon/AppointmentsOverview";
+
 // =====================================
 // EMPLOYEE PORTAL
 // =====================================
 
 import EmployeeDashboard from "./modules/employee/EmployeeDashboard";
-
+import EmployeeProfile from "./modules/employee/EmployeeProfile";
+import InventoryPurchases from "./pages/salon/InventoryPurchases";
 function AppRoutes() {
   return (
     <>
-      {/* Reset scroll position on every route navigation */}
       <ScrollToTop />
 
       <Routes>
@@ -184,6 +190,7 @@ function AppRoutes() {
 
         {/* =====================================
             SALON OWNER ROUTES
+            EXISTING ROUTES PRESERVED
         ===================================== */}
 
         <Route
@@ -194,6 +201,40 @@ function AppRoutes() {
           }
         >
           <Route element={<SalonLayout />}>
+
+          <Route
+  path="/overall-dashboard"
+  element={<OverallDashboard />}
+/>
+
+<Route
+  path="/overall-dashboard/performance"
+  element={<BusinessPerformance />}
+/>
+
+<Route
+  path="/overall-dashboard/finance"
+  element={<RevenueExpenses />}
+/>
+
+<Route
+  path="/overall-dashboard/profit-loss"
+  element={<ProfitLoss />}
+/>
+
+<Route
+  path="/overall-dashboard/people"
+  element={<CustomersEmployees />}
+/>
+
+<Route
+  path="/overall-dashboard/appointments"
+  element={<AppointmentsOverview />}
+/>
+<Route
+  path="/overall-dashboard/inventory"
+  element={<InventoryPurchases />}
+/>
 
             {/* DASHBOARD */}
 
@@ -331,10 +372,51 @@ function AppRoutes() {
           }
         >
           <Route element={<EmployeeLayout />}>
+
+            {/* EMPLOYEE DASHBOARD */}
+
             <Route
               path="/employee"
               element={<EmployeeDashboard />}
             />
+
+            {/* EMPLOYEE APPOINTMENTS
+                REUSES EXISTING APPOINTMENTS PAGE */}
+
+            <Route
+              path="/employee/appointments"
+              element={<Appointments mode="employee" />}
+            />
+
+            {/* EMPLOYEE CUSTOMERS
+                REUSES EXISTING OWNER CUSTOMERS PAGE */}
+
+            <Route
+              path="/employee/customers"
+              element={<Customers mode="employee" />}
+            />
+
+            {/* EMPLOYEE SERVICES
+                REUSES EXISTING OWNER SERVICES PAGE */}
+
+            <Route
+              path="/employee/services"
+              element={<Services mode="employee" />}
+            />
+
+            {/* EMPLOYEE POS & BILLING
+                REUSES COMPLETE OWNER BILLING PAGE */}
+
+            <Route
+              path="/employee/billing"
+              element={<Billing mode="employee" />}
+            />
+
+            <Route
+              path="/employee/profile"
+              element={<EmployeeProfile />}
+            />
+
           </Route>
         </Route>
 

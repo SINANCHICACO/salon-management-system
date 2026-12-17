@@ -11,23 +11,39 @@ import {
   Fingerprint,
   LockKeyhole,
   Mail,
-  Scissors,
   Sparkles,
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
+// ==========================================
+// ROLE REDIRECT
+// ==========================================
+
 const getRedirectPath = (currentUser) => {
-  if (currentUser?.role === "super_admin") return "/super-admin";
-  if (currentUser?.role === "salon_owner") return "/dashboard";
-  if (currentUser?.role === "employee") return "/employee";
+  if (currentUser?.role === "super_admin") {
+    return "/super-admin";
+  }
+
+  if (currentUser?.role === "salon_owner") {
+    return "/dashboard";
+  }
+
+  if (currentUser?.role === "employee") {
+    return "/employee";
+  }
 
   return "/login";
 };
 
+// ==========================================
+// LOGIN COMPONENT
+// ==========================================
+
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordFieldActive, setPasswordFieldActive] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -35,11 +51,25 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
+
   const { login, user, loading } = useAuth();
 
+  // ==========================================
+  // ALREADY AUTHENTICATED
+  // ==========================================
+
   if (!loading && user) {
-    return <Navigate to={getRedirectPath(user)} replace />;
+    return (
+      <Navigate
+        to={getRedirectPath(user)}
+        replace
+      />
+    );
   }
+
+  // ==========================================
+  // LOGIN SUBMISSION
+  // ==========================================
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -49,7 +79,9 @@ export default function Login() {
     setError("");
 
     if (!email.trim() || !password) {
-      setError("Enter your email address and password to continue.");
+      setError(
+        "Enter your email address and password to continue."
+      );
       return;
     }
 
@@ -62,9 +94,12 @@ export default function Login() {
       );
 
       if (
-        !["super_admin", "salon_owner", "employee"].includes(
-          loggedInUser?.role
-        )
+        !(loggedInUser?.id || loggedInUser?._id) ||
+        ![
+          "super_admin",
+          "salon_owner",
+          "employee",
+        ].includes(loggedInUser.role)
       ) {
         setError(
           "This account does not have permission to access the platform."
@@ -86,6 +121,10 @@ export default function Login() {
     }
   };
 
+  // ==========================================
+  // SESSION RESTORATION SCREEN
+  // ==========================================
+
   if (loading) {
     return (
       <div
@@ -93,10 +132,6 @@ export default function Login() {
         role="status"
         aria-live="polite"
       >
-        <div className="login-boot-mark">
-          <Scissors size={25} />
-        </div>
-
         <span className="login-boot-spinner" />
 
         <p>Preparing your workspace</p>
@@ -104,15 +139,17 @@ export default function Login() {
     );
   }
 
+  // ==========================================
+  // LOGIN UI
+  // ==========================================
+
   return (
     <main className="login-page">
 
-      {/* LEFT SIDE - BRAND AND SALON ILLUSTRATION */}
+      {/* LEFT SIDE - SALON ILLUSTRATION */}
       <section className="login-showcase">
 
         <div className="login-showcase-inner">
-
-          
 
           <div
             className="login-salon-illustration"
@@ -140,19 +177,21 @@ export default function Login() {
 
         <div className="login-form-shell">
 
-          {/* Mobile brand */}
+          {/* MOBILE BRAND - NO SCISSORS ICON */}
           <div className="login-mobile-brand">
-            <span className="login-brand-symbol">
-              <Scissors size={21} />
-            </span>
+  <img
+    src="/salonmanagementsystem.png"
+    alt="SALON Logo"
+    className="login-brand-logo"
+  />
 
-            <span className="login-brand-copy">
-              <strong>SALON</strong>
-              <small>MANAGEMENT SYSTEM</small>
-            </span>
-          </div>
+  <span className="login-brand-copy">
+    <strong>SALON</strong>
+    <small>MANAGEMENT SYSTEM</small>
+  </span>
+</div>
 
-          {/* Heading */}
+          {/* HEADING */}
           <div className="login-heading">
 
             <span className="login-heading-kicker">
@@ -170,14 +209,14 @@ export default function Login() {
 
           </div>
 
-          {/* Login form */}
+          {/* LOGIN FORM */}
           <form
             className="login-form"
             onSubmit={handleSubmit}
             noValidate
           >
 
-            {/* Email */}
+            {/* EMAIL */}
             <div className="login-field">
 
               <label htmlFor="login-email">
@@ -215,7 +254,7 @@ export default function Login() {
 
             </div>
 
-            {/* Password */}
+            {/* PASSWORD */}
             <div className="login-field">
 
               <label htmlFor="login-password">
@@ -235,7 +274,9 @@ export default function Login() {
                     setPassword(event.target.value);
                     if (error) setError("");
                   }}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
+                  readOnly={!passwordFieldActive}
+                  onFocus={() => setPasswordFieldActive(true)}
                   required
                   disabled={submitting}
                 />
@@ -264,7 +305,7 @@ export default function Login() {
 
             </div>
 
-            {/* Error message */}
+            {/* ERROR MESSAGE */}
             {error && (
               <div
                 className="login-error"
@@ -276,7 +317,7 @@ export default function Login() {
               </div>
             )}
 
-            {/* Remember me */}
+            {/* REMEMBER ME */}
             <div className="login-form-options">
 
               <label className="login-remember">
@@ -307,7 +348,7 @@ export default function Login() {
 
             </div>
 
-            {/* Submit button */}
+            {/* SUBMIT BUTTON */}
             <button
               className={`login-submit ${
                 submitting ? "is-loading" : ""
@@ -330,7 +371,7 @@ export default function Login() {
 
             </button>
 
-            {/* Security note */}
+            {/* SECURITY NOTE */}
             <div className="login-secure-note">
 
               <Fingerprint size={17} />
@@ -342,7 +383,6 @@ export default function Login() {
             </div>
 
           </form>
-
 
         </div>
 

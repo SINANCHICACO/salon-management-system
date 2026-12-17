@@ -38,14 +38,12 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Linked employee record for employee login accounts
     employee: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Employee",
       default: null,
     },
 
-    // Employee must change temporary password after first login
     mustChangePassword: {
       type: Boolean,
       default: false,
@@ -56,21 +54,30 @@ const userSchema = new mongoose.Schema(
       enum: ["active", "inactive", "suspended"],
       default: "active",
     },
+
+    // Increment this value to invalidate all previously issued JWT sessions.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
   }
 );
 
-// Hash password before saving
+// Hash password whenever it is modified.
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
 
   this.password = await bcrypt.hash(this.password, 12);
 });
 
-// Compare passwords
-userSchema.methods.comparePassword = async function (enteredPassword) {
+// Compare entered password with stored hash.
+userSchema.methods.comparePassword = async function (
+  enteredPassword
+) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 

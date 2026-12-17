@@ -46,7 +46,11 @@ const validateEmployeePermissions = (permissions) => {
   );
 };
 
-const validateSalary = ({ salaryType, fixedSalary, commissionPercentage }) => {
+const validateSalary = ({
+  salaryType,
+  fixedSalary,
+  commissionPercentage,
+}) => {
   if (!validSalaryTypes.includes(salaryType)) {
     return "Invalid salary type.";
   }
@@ -98,7 +102,10 @@ const getSalaryFields = ({
     salaryType === "monthly" ? Number(fixedSalary) : 0,
 });
 
+// =====================================
 // GET ALL EMPLOYEES
+// =====================================
+
 export const getEmployees = async (req, res) => {
   try {
     const employees = await Employee.find({
@@ -119,7 +126,10 @@ export const getEmployees = async (req, res) => {
   }
 };
 
+// =====================================
 // CREATE EMPLOYEE
+// =====================================
+
 export const createEmployee = async (req, res) => {
   let employee = null;
   let user = null;
@@ -211,7 +221,9 @@ export const createEmployee = async (req, res) => {
         });
       }
 
-      const existingUser = await User.findOne({ email: cleanEmail });
+      const existingUser = await User.findOne({
+        email: cleanEmail,
+      });
 
       if (existingUser) {
         return res.status(409).json({
@@ -252,9 +264,9 @@ export const createEmployee = async (req, res) => {
       ...salaryFields,
       employmentType,
       status: "Active",
-    permissions: [
-  ...new Set(["dashboard.view", ...permissions]),
-],
+      permissions: [
+        ...new Set(["dashboard.view", ...permissions]),
+      ],
       loginEnabled: false,
       user: null,
     });
@@ -308,7 +320,10 @@ export const createEmployee = async (req, res) => {
   }
 };
 
+// =====================================
 // UPDATE EMPLOYEE
+// =====================================
+
 export const updateEmployee = async (req, res) => {
   try {
     const { id } = req.params;
@@ -593,11 +608,15 @@ export const updateEmployee = async (req, res) => {
       updates.user = linkedUser._id;
     }
 
+    // Update the linked employee login account.
     if (linkedUser) {
       linkedUser.name = updates.name ?? employee.name;
       linkedUser.phone = updates.phone ?? employee.phone;
       linkedUser.email = nextEmail;
 
+      let invalidateSessions = false;
+
+      // Password reset invalidates all existing employee sessions.
       if (password) {
         if (typeof password !== "string" || password.length < 8) {
           return res.status(400).json({
@@ -608,12 +627,22 @@ export const updateEmployee = async (req, res) => {
 
         linkedUser.password = password;
         linkedUser.mustChangePassword = true;
+        invalidateSessions = true;
       }
 
       if (shouldEnableLogin) {
         linkedUser.status = "active";
       } else {
+        if (linkedUser.status === "active") {
+          invalidateSessions = true;
+        }
+
         linkedUser.status = "inactive";
+      }
+
+      if (invalidateSessions) {
+        linkedUser.tokenVersion =
+          (linkedUser.tokenVersion ?? 0) + 1;
       }
 
       await linkedUser.save();
@@ -646,7 +675,10 @@ export const updateEmployee = async (req, res) => {
   }
 };
 
+// =====================================
 // UPDATE EMPLOYEE STATUS
+// =====================================
+
 export const updateEmployeeStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -684,8 +716,16 @@ export const updateEmployeeStatus = async (req, res) => {
       const linkedUser = await User.findById(employee.user);
 
       if (linkedUser) {
+        const wasActive = linkedUser.status === "active";
+
         linkedUser.status =
           status === "Inactive" ? "inactive" : "active";
+
+        // Invalidate every existing session when the employee is deactivated.
+        if (status === "Inactive" && wasActive) {
+          linkedUser.tokenVersion =
+            (linkedUser.tokenVersion ?? 0) + 1;
+        }
 
         await linkedUser.save();
       }
@@ -704,6 +744,40 @@ export const updateEmployeeStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to update employee status.",
+    });
+  }
+};
+
+// =====================================
+// GET LOGGED-IN EMPLOYEE PROFILE
+// =====================================
+
+export const getMyEmployeeProfile = async (req, res) => {
+  try {
+    const employee = await Employee.findOne({
+      _id: req.employee._id,
+      business: req.business._id,
+    }).select(
+      "name phone email role department branch joiningDate salaryType fixedSalary commissionPercentage salary employmentType status loginEnabled permissions createdAt updatedAt"
+    );
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee profile not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      employee,
+    });
+  } catch (error) {
+    console.error("Get employee profile error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load employee profile.",
     });
   }
 };

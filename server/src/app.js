@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import path from "path";
 
 // ==========================================
 // ROUTE IMPORTS
@@ -46,7 +47,7 @@ import supplierRoutes from "./routes/supplierRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 
-// Analytics routes
+// Analytics and support routes
 import reportRoutes from "./routes/reportRoutes.js";
 import supportRoutes from "./routes/supportRoutes.js";
 
@@ -56,13 +57,10 @@ import settingsRoutes from "./routes/settingsRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
 import publicRoutes from "./routes/publicRoutes.js";
 
-
-import path from "path";
-
 const app = express();
 
 // ==========================================
-// SECURITY
+// SECURITY HEADERS
 // ==========================================
 
 app.use(helmet());
@@ -71,10 +69,25 @@ app.use(helmet());
 // CORS
 // ==========================================
 
+const allowedOrigin =
+  process.env.CLIENT_URL || "http://localhost:5173";
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: allowedOrigin,
     credentials: true,
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+    allowedHeaders: [
+      "Content-Type",
+      "X-Business-Id",
+    ],
   })
 );
 
@@ -82,26 +95,43 @@ app.use(
 // REQUEST BODY PARSING
 // ==========================================
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-
-// Serve uploaded salon images
 app.use(
-  "/uploads",
-  express.static(path.resolve(process.cwd(), "uploads"), {
-    setHeaders: (res) => {
-      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-    },
+  express.json({
+    limit: "2mb",
   })
 );
 
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: "2mb",
+  })
+);
 
 // ==========================================
-// COOKIES
+// COOKIE PARSING
 // ==========================================
 
 app.use(cookieParser());
+
+// ==========================================
+// UPLOADS
+// ==========================================
+
+app.use(
+  "/uploads",
+  express.static(
+    path.resolve(process.cwd(), "uploads"),
+    {
+      setHeaders: (res) => {
+        res.setHeader(
+          "Cross-Origin-Resource-Policy",
+          "cross-origin"
+        );
+      },
+    }
+  )
+);
 
 // ==========================================
 // GENERAL API RATE LIMITER
@@ -119,33 +149,12 @@ const apiLimiter = rateLimit({
 
   message: {
     success: false,
-    message: "Too many API requests. Please try again later.",
+    message:
+      "Too many API requests. Please try again later.",
   },
 });
 
 app.use("/api", apiLimiter);
-
-// ==========================================
-// PUBLIC WEBSITE
-// ==========================================
-
-app.use("/api/public", publicRoutes);
-
-// ==========================================
-// AUTHENTICATION RATE LIMITER
-// ==========================================
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-
-  message: {
-    success: false,
-    message: "Too many authentication attempts. Please try again later.",
-  },
-});
 
 // ==========================================
 // HEALTH CHECK
@@ -154,10 +163,20 @@ const authLimiter = rateLimit({
 app.use("/api/health", healthRoutes);
 
 // ==========================================
+// PUBLIC WEBSITE
+// ==========================================
+
+app.use("/api/public", publicRoutes);
+
+// ==========================================
 // AUTHENTICATION
 // ==========================================
 
-app.use("/api/auth", authLimiter, authRoutes);
+// Login and registration have their own rate limiter
+// inside authRoutes.js.
+// Logout remains accessible even with an expired token.
+
+app.use("/api/auth", authRoutes);
 
 // ==========================================
 // NOTIFICATIONS

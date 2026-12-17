@@ -4,7 +4,9 @@ import Business from "../models/Business.js";
 import Branch from "../models/Branch.js";
 import logActivity from "../utils/logActivity.js";
 import createNotification from "../utils/createNotification.js";
-
+import Appointment from "../models/Appointment.js";
+import Invoice from "../models/Invoice.js";
+import Subscription from "../models/Subscription.js";
 // Escape user input before using it in a MongoDB regular expression.
 const escapeRegex = (value = "") =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -590,6 +592,247 @@ export const reactivateBusiness = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to reactivate this business.",
+    });
+  }
+};
+
+
+ // =====================================
+ // UPDATE BUSINESS DETAILS (SUPER ADMIN)
+ // =====================================
+
+ export const updateBusiness = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid business ID.",
+      });
+    }
+
+    const allowedFields = [
+      "name",
+      "businessType",
+      "email",
+      "phone",
+      "address",
+      "city",
+      "state",
+      "pincode",
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        if (typeof req.body[field] !== "string") {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid value for ${field}.`,
+          });
+        }
+
+        updates[field] = req.body[field].trim();
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid business details were provided.",
+      });
+    }
+
+    if (updates.name !== undefined && !updates.name) {
+      return res.status(400).json({
+        success: false,
+        message: "Business name is required.",
+      });
+    }
+
+    const validBusinessTypes = [
+      "Beauty Salon",
+      "Hair Salon",
+      "Spa",
+      "Barbershop",
+      "Nail Salon",
+      "Unisex Salon",
+      "Other",
+    ];
+
+    if (
+      updates.businessType !== undefined &&
+      !validBusinessTypes.includes(updates.businessType)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid business type.",
+      });
+    }
+
+    if (updates.email) {
+      updates.email = updates.email.toLowerCase();
+    }
+
+    const business = await Business.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).populate(businessPopulation);
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message: "Business not found.",
+      });
+    }
+
+    await logActivity({
+      performedBy: req.user._id,
+      action: "BUSINESS_UPDATED",
+      category: "Business",
+      description: `Updated business ${business.name}`,
+      targetType: "Business",
+      targetId: business._id,
+      metadata: {
+        businessName: business.name,
+        updatedFields: Object.keys(updates),
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Business details updated successfully.",
+      business,
+    });
+  } catch (error) {
+    console.error("Update business error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update business details.",
+    });
+  }
+};
+
+
+// =====================================
+// DELETE BUSINESS (SUPER ADMIN)
+// =====================================
+
+export const deleteBusiness = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid business ID.",
+      });
+    }
+
+    const business = await Business.findById(id)
+      .select("_id name owner subscription");
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message: "Business not found.",
+      });
+    }
+
+    // Check all records that must be preserved.
+    const [
+      appointmentCount,
+      branchCount,
+      invoiceCount,
+      subscriptionCount,
+    ] = await Promise.all([
+      Appointment.countDocuments({
+        business: business._id,
+      }),
+
+      Branch.countDocuments({
+        business: business._id,
+      }),
+
+      Invoice.countDocuments({
+        business: business._id,
+      }),
+
+      Subscription.countDocuments({
+        $or: [
+          { business: business._id },
+          ...(business.subscription
+            ? [{ _id: business.subscription }]
+            : []),
+        ],
+      }),
+    ]);
+
+    const dependencies = {
+      appointments: appointmentCount,
+      branches: branchCount,
+      invoices: invoiceCount,
+      subscriptions: subscriptionCount,
+    };
+
+    const hasRelatedRecords = Object.values(
+      dependencies
+    ).some((count) => count > 0);
+
+    if (hasRelatedRecords) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This salon cannot be permanently deleted because it has associated records. Suspend it instead to preserve its history.",
+        dependencies,
+      });
+    }
+
+    // Delete only the business document.
+    // Never delete the owner account.
+    const deletedBusiness = await Business.findOneAndDelete({
+      _id: business._id,
+    });
+
+    if (!deletedBusiness) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "The business could not be deleted. Please refresh and try again.",
+      });
+    }
+
+    await logActivity({
+      performedBy: req.user._id,
+      action: "BUSINESS_DELETED",
+      category: "Business",
+      description: `Deleted business ${business.name}`,
+      targetType: "Business",
+      targetId: business._id,
+      metadata: {
+        businessName: business.name,
+        owner: business.owner,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Business deleted successfully.",
+      businessId: business._id,
+    });
+  } catch (error) {
+    console.error("Delete business error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to delete this business.",
     });
   }
 };

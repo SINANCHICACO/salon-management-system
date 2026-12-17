@@ -19,6 +19,7 @@ import "./Services.css";
 
 import {
   getServices,
+  getEmployeeServices,
   createService,
   updateService,
   updateServiceStatus,
@@ -61,7 +62,9 @@ const normalizeService = (service) => ({
   status: service.status || "Active",
 });
 
-export default function Services() {
+export default function Services({ mode = "owner" }) {
+  const isEmployee = mode === "employee";
+
   const [services, setServices] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -88,7 +91,9 @@ export default function Services() {
     try {
       setPageError("");
 
-      const response = await getServices();
+      const response = isEmployee
+        ? await getEmployeeServices()
+        : await getServices();
 
       const serviceList =
         response.services ||
@@ -110,7 +115,7 @@ export default function Services() {
 
   useEffect(() => {
     loadServices();
-  }, []);
+  }, [mode]);
 
   // Create and clean up local image preview
   useEffect(() => {
@@ -280,12 +285,15 @@ export default function Services() {
       let response;
 
       if (editing) {
-        response = await updateService(editing.id, data);
+        response = await updateService(
+          editing.id,
+          data,
+          mode
+        );
       } else {
-        response = await createService(data);
+        response = await createService(data, mode);
       }
 
-      // Find the saved service ID from the API response.
       let savedService =
         response?.service ||
         response?.data?.service ||
@@ -297,9 +305,10 @@ export default function Services() {
         savedService?.id ||
         editing?.id;
 
-      // If the response does not contain an ID, reload and find it.
       if (selectedImage && !serviceId) {
-        const refreshed = await getServices();
+        const refreshed = isEmployee
+          ? await getEmployeeServices()
+          : await getServices();
 
         const serviceList =
           refreshed.services ||
@@ -315,7 +324,6 @@ export default function Services() {
         serviceId = matchingService?._id || matchingService?.id;
       }
 
-      // Upload image only after the service has been saved.
       if (selectedImage) {
         if (!serviceId) {
           throw new Error(
@@ -323,7 +331,11 @@ export default function Services() {
           );
         }
 
-        await uploadServiceImage(serviceId, selectedImage);
+        await uploadServiceImage(
+          serviceId,
+          selectedImage,
+          mode
+        );
       }
 
       await loadServices();
@@ -335,18 +347,20 @@ export default function Services() {
       setExistingImage("");
       setError("");
     } catch (err) {
-  console.error("Save service error:", err);
-  console.error("Backend response:", err.response?.data);
-  console.error("HTTP status:", err.response?.status);
+      console.error("Save service error:", err);
+      console.error("Backend response:", err.response?.data);
+      console.error("HTTP status:", err.response?.status);
 
-  setError(
-    err.response?.data?.message ||
-      err.message ||
-      "Unable to save service. Please try again."
-  );
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to save service. Please try again."
+      );
 
-  await loadServices();
-}
+      await loadServices();
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Activate or deactivate service
@@ -359,7 +373,8 @@ export default function Services() {
 
       const response = await updateServiceStatus(
         service.id,
-        newStatus
+        newStatus,
+        mode
       );
 
       const updatedService = response.service;
