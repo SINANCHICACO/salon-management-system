@@ -1,6 +1,6 @@
 
 /* =========================================
-   ABOUT PAGE — PREMIUM BURGUNDY THEME
+   ABOUT PAGE — ALTERNATING BURGUNDY THEME
 ========================================= */
 
 .about-page {
@@ -11,13 +11,17 @@
   --about-rose: #dca6a4;
   --about-blush: #f0c5b5;
   --about-champagne: #f8eee5;
-  --about-muted: #c2adae;
-  --about-border: rgba(220, 166, 164, 0.16);
+
+  --about-white: #ffffff;
+  --about-white-soft: #fffaf6;
+  --about-text-dark: #35101c;
+  --about-text-muted: #76656a;
+  --about-border: rgba(220, 166, 164, 0.18);
 
   min-height: 100vh;
   overflow: hidden;
   color: var(--about-champagne);
-  background: var(--about-night);
+  background: var(--about-white);
   font-family: inherit;
 }
 
@@ -54,7 +58,7 @@
 }
 
 .about-page p {
-  color: var(--about-muted);
+  color: #c2adae;
   font-size: 14px;
   line-height: 1.9;
   font-weight: 400;
@@ -75,11 +79,11 @@
   content: "";
   width: 27px;
   height: 1px;
-  background: var(--about-rose);
+  background: currentColor;
 }
 
 /* =========================================
-   HERO SECTION
+   HERO — MAROON
 ========================================= */
 
 .about-hero {
@@ -135,18 +139,29 @@
 }
 
 /* =========================================
-   INTRODUCTION
+   INTRODUCTION — WHITE
 ========================================= */
 
 .about-introduction {
   position: relative;
   padding: 115px 0;
-  background:
-    linear-gradient(
-      120deg,
-      rgba(53, 16, 28, 0.55),
-      rgba(44, 13, 24, 0.98)
-    );
+  background: var(--about-white);
+}
+
+.about-introduction h2 {
+  color: var(--about-text-dark);
+}
+
+.about-introduction h2 span {
+  color: var(--about-wine);
+}
+
+.about-introduction .about-eyebrow {
+  color: var(--about-wine);
+}
+
+.about-introduction .about-eyebrow::before {
+  background: var(--about-wine);
 }
 
 .about-intro-grid {
@@ -171,20 +186,21 @@
 }
 
 .about-intro-content p {
+  color: var(--about-text-muted);
   margin-bottom: 22px;
 }
 
 .about-intro-content .about-intro-highlight {
-  color: var(--about-champagne);
+  color: var(--about-text-dark);
   font-size: 19px;
   line-height: 1.75;
-  font-weight: 400;
+  font-weight: 500;
   padding-left: 20px;
-  border-left: 2px solid var(--about-rose);
+  border-left: 2px solid var(--about-wine);
 }
 
 /* =========================================
-   WHAT WE DO
+   WHAT WE DO — MAROON
 ========================================= */
 
 .about-what-we-do {
@@ -230,7 +246,7 @@
     rgba(44, 13, 24, 0.98)
   );
   border: 1px solid var(--about-border);
-  border-radius: 4px;
+  border-radius: 5px;
   transition:
     transform 0.35s ease,
     border-color 0.35s ease,
@@ -273,7 +289,7 @@
   color: var(--about-blush);
   background: rgba(220, 166, 164, 0.09);
   border: 1px solid rgba(220, 166, 164, 0.2);
-  border-radius: 3px;
+  border-radius: 4px;
   transition:
     background 0.3s ease,
     transform 0.3s ease;
@@ -293,14 +309,14 @@
 }
 
 .about-feature-card p {
-  color: var(--about-muted);
+  color: #c2adae;
   font-size: 12px;
   line-height: 1.85;
   margin-bottom: 0;
 }
 
 /* =========================================
-   PURPOSE
+   PURPOSE — WHITE
 ========================================= */
 
 .about-purpose {
@@ -309,12 +325,20 @@
   background:
     radial-gradient(
       circle at 85% 50%,
-      rgba(100, 27, 43, 0.33),
+      rgba(100, 27, 43, 0.045),
       transparent 45%
     ),
-    linear-gradient(115deg, #35101c, #2c0d18);
-  border-top: 1px solid var(--about-border);
-  border-bottom: 1px solid var(--about-border);
+    var(--about-white-soft);
+  border-top: 1px solid #f0e5e2;
+  border-bottom: 1px solid #f0e5e2;
+}
+
+.about-purpose .about-eyebrow {
+  color: var(--about-wine);
+}
+
+.about-purpose .about-eyebrow::before {
+  background: var(--about-wine);
 }
 
 .about-purpose-inner {
@@ -322,22 +346,29 @@
 }
 
 .about-purpose-inner h2 {
+  color: var(--about-text-dark);
   margin-top: 25px;
   font-size: clamp(40px, 5vw, 60px);
 }
 
+.about-purpose-inner h2 span {
+  color: var(--about-wine);
+}
+
 .about-purpose-inner p {
   max-width: 680px;
+  color: var(--about-text-muted);
   font-size: 14px;
 }
 
 .about-purpose-inner p:first-of-type {
-  color: var(--about-champagne);
+  color: var(--about-text-dark);
   font-size: 17px;
+  font-weight: 500;
 }
 
 /* =========================================
-   DEVELOPER SECTION
+   DEVELOPER — MAROON
 ========================================= */
 
 .about-developer {
@@ -366,7 +397,7 @@
     ),
     linear-gradient(125deg, #35101c, #451524);
   border: 1px solid rgba(220, 166, 164, 0.2);
-  border-radius: 4px;
+  border-radius: 5px;
 }
 
 .about-developer-card::before {
@@ -394,7 +425,7 @@
   color: var(--about-blush);
   background: rgba(220, 166, 164, 0.1);
   border: 1px solid rgba(220, 166, 164, 0.22);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .about-developer-content {
@@ -404,11 +435,17 @@
 }
 
 .about-developer-content h2 {
+  color: var(--about-champagne);
   font-size: clamp(32px, 4vw, 45px);
   margin-top: 22px;
 }
 
+.about-developer-content h2 span {
+  color: var(--about-rose);
+}
+
 .about-developer-content p {
+  color: #c2adae;
   max-width: 750px;
   margin-bottom: 15px;
   font-size: 13px;
@@ -555,7 +592,9 @@
   }
 }
 
-/* ACCESSIBILITY */
+/* =========================================
+   ACCESSIBILITY
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .about-page *,
@@ -564,5 +603,83 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================
+   SCROLL-TRIGGERED SECTION ANIMATIONS
+========================================= */
+
+/* Elements start just below their final position. */
+.about-page [data-scroll-reveal] {
+  opacity: 0;
+  transition:
+    opacity 800ms ease,
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.about-page [data-scroll-reveal="up"],
+.about-page [data-scroll-reveal="hero"] {
+  transform: translate3d(0, 42px, 0);
+}
+
+.about-page [data-scroll-reveal="left"] {
+  transform: translate3d(-48px, 0, 0);
+}
+
+.about-page [data-scroll-reveal="right"] {
+  transform: translate3d(48px, 0, 0);
+}
+
+.about-page [data-scroll-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Feature cards enter in a gentle stagger. */
+.about-page .about-feature-card[data-scroll-reveal="card"] {
+  transform: translate3d(0, 38px, 0) scale(0.97);
+  transition-delay: calc(var(--card-order, 0) * 85ms);
+}
+
+.about-page .about-feature-card[data-scroll-reveal="card"].is-visible {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Slightly lift cards on hover after they have appeared. */
+.about-page .about-feature-card.is-visible:hover {
+  transform: translate3d(0, -7px, 0) scale(1);
+}
+
+/* Make the reveal motion comfortable on smaller screens. */
+@media (max-width: 700px) {
+  .about-page [data-scroll-reveal="left"] {
+    transform: translate3d(-22px, 0, 0);
+  }
+
+  .about-page [data-scroll-reveal="right"] {
+    transform: translate3d(22px, 0, 0);
+  }
+
+  .about-page [data-scroll-reveal="up"],
+  .about-page [data-scroll-reveal="hero"],
+  .about-page .about-feature-card[data-scroll-reveal="card"] {
+    transform: translate3d(0, 25px, 0);
+  }
+
+  .about-page .about-feature-card[data-scroll-reveal="card"].is-visible {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Accessibility: show everything without motion when requested. */
+@media (prefers-reduced-motion: reduce) {
+  .about-page [data-scroll-reveal],
+  .about-page .about-feature-card[data-scroll-reveal="card"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
   }
 }

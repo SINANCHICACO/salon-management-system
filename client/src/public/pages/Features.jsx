@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useEffect } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -294,9 +294,13 @@ const publicFeatures = [
   },
 ];
 
-function FeatureCard({ icon: Icon, title, description }) {
+function FeatureCard({ icon: Icon, title, description, revealDelay = 0 }) {
   return (
-    <article className="feature-card">
+    <article
+      className="feature-card"
+      data-scroll-reveal="card"
+      style={{ "--card-order": revealDelay }}
+    >
       <div className="feature-card-icon">
         <Icon size={22} strokeWidth={1.7} />
       </div>
@@ -308,6 +312,40 @@ function FeatureCard({ icon: Icon, title, description }) {
 }
 
 function Features() {
+  useEffect(() => {
+    const elements = document.querySelectorAll(
+      ".features-page [data-scroll-reveal]"
+    );
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.14,
+        rootMargin: "0px 0px -50px 0px",
+      }
+    );
+
+    elements.forEach((element) => observer.observe(element));
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="features-page">
       <PublicNavbar />
@@ -318,7 +356,7 @@ function Features() {
           <div className="features-hero-orbit orbit-a"></div>
           <div className="features-hero-orbit orbit-b"></div>
 
-          <div className="features-container features-hero-content">
+          <div className="features-container features-hero-content" data-scroll-reveal="hero">
             <span className="features-eyebrow">PLATFORM CAPABILITIES</span>
 
             <h1>
@@ -351,7 +389,7 @@ function Features() {
         {/* INTRODUCTION */}
         <section className="features-intro" id="all-features">
           <div className="features-container features-intro-grid">
-            <div>
+            <div data-scroll-reveal="left">
               <span className="features-eyebrow">ONE CONNECTED SYSTEM</span>
               <h2>
                 Designed Around
@@ -360,7 +398,7 @@ function Features() {
               </h2>
             </div>
 
-            <p>
+            <p data-scroll-reveal="right">
               A salon involves many connected responsibilities. This platform
               brings those activities into one organised system, helping
               owners manage operations and employees work within their assigned
@@ -379,7 +417,7 @@ function Features() {
             key={group.id}
           >
             <div className="features-container">
-              <div className="features-group-heading">
+              <div className="features-group-heading" data-scroll-reveal="left">
                 <div className="features-group-number">{group.number}</div>
 
                 <div>
@@ -390,12 +428,13 @@ function Features() {
               </div>
 
               <div className="features-grid">
-                {group.features.map((feature) => (
+                {group.features.map((feature, featureIndex) => (
                   <FeatureCard
                     key={feature.title}
                     icon={feature.icon}
                     title={feature.title}
                     description={feature.description}
+                    revealDelay={featureIndex}
                   />
                 ))}
               </div>
@@ -406,7 +445,7 @@ function Features() {
         {/* ROLE BASED ACCESS */}
         <section className="features-access">
           <div className="features-container">
-            <div className="features-section-heading">
+            <div className="features-section-heading" data-scroll-reveal="up">
               <span className="features-eyebrow">ACCESS & CONTROL</span>
               <h2>
                 The Right Access
@@ -421,12 +460,13 @@ function Features() {
             </div>
 
             <div className="features-access-grid">
-              {accessFeatures.map((feature) => (
+              {accessFeatures.map((feature, index) => (
                 <FeatureCard
                   key={feature.title}
                   icon={feature.icon}
                   title={feature.title}
                   description={feature.description}
+                  revealDelay={index}
                 />
               ))}
             </div>
@@ -436,7 +476,7 @@ function Features() {
         {/* PUBLIC WEBSITE & BOOKING */}
         <section className="features-public">
           <div className="features-container">
-            <div className="features-public-heading">
+            <div className="features-public-heading" data-scroll-reveal="right">
               <span className="features-eyebrow">BEYOND THE DASHBOARD</span>
               <h2>
                 Your Salon's
@@ -450,12 +490,13 @@ function Features() {
             </div>
 
             <div className="features-public-grid">
-              {publicFeatures.map((feature) => (
+              {publicFeatures.map((feature, index) => (
                 <FeatureCard
                   key={feature.title}
                   icon={feature.icon}
                   title={feature.title}
                   description={feature.description}
+                  revealDelay={index}
                 />
               ))}
             </div>
@@ -464,7 +505,7 @@ function Features() {
 
         {/* SETTINGS & CONFIGURATION */}
         <section className="features-configuration">
-          <div className="features-container features-configuration-inner">
+          <div className="features-container features-configuration-inner" data-scroll-reveal="up">
             <div className="features-configuration-icon">
               <Settings size={27} />
             </div>
@@ -487,7 +528,7 @@ function Features() {
 
         {/* FINAL INFORMATION */}
         <section className="features-ending">
-          <div className="features-container">
+          <div className="features-container" data-scroll-reveal="up">
             <span className="features-eyebrow">A MORE CONNECTED WAY TO WORK</span>
 
             <h2>

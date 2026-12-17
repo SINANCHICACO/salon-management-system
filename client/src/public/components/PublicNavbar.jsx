@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
-  Scissors,
   Menu,
   X,
   ArrowUpRight,
@@ -109,9 +108,12 @@ export default function PublicNavbar() {
           onClick={closeMenu}
         >
           <span className="public-brand-icon">
-            <Scissors size={23} />
-          </span>
-
+  <img
+    src="/salonmanagementsystem.png"
+    alt="Salon Management System"
+    className="public-brand-logo"
+  />
+</span>
           <span className="public-brand-text">
             <strong>Salon</strong>
             <small>MANAGEMENT SYSTEM</small>

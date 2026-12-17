@@ -1,5 +1,4 @@
-
-import React from "react";
+import React, { useEffect } from "react";
 import {
   CalendarDays,
   Users,
@@ -49,6 +48,40 @@ const features = [
 ];
 
 function About() {
+  useEffect(() => {
+    const elements = document.querySelectorAll(
+      ".about-page [data-scroll-reveal]"
+    );
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.16,
+        rootMargin: "0px 0px -55px 0px",
+      }
+    );
+
+    elements.forEach((element) => observer.observe(element));
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="about-page">
       <PublicNavbar />
@@ -56,7 +89,7 @@ function About() {
       <main>
         {/* ABOUT HERO */}
         <section className="about-hero">
-          <div className="about-container">
+          <div className="about-container" data-scroll-reveal="hero">
             <span className="about-eyebrow">ABOUT OUR PLATFORM</span>
 
             <h1>
@@ -76,7 +109,7 @@ function About() {
         {/* ABOUT INTRODUCTION */}
         <section className="about-introduction">
           <div className="about-container about-intro-grid">
-            <div>
+            <div data-scroll-reveal="left">
               <span className="about-eyebrow">WHO WE ARE</span>
               <h2>
                 One Platform.
@@ -85,7 +118,7 @@ function About() {
               </h2>
             </div>
 
-            <div className="about-intro-content">
+            <div className="about-intro-content" data-scroll-reveal="right">
               <p className="about-intro-highlight">
                 Managing a salon involves several activities that need to work
                 together every day.
@@ -111,7 +144,7 @@ function About() {
         {/* WHAT WE DO */}
         <section className="about-what-we-do">
           <div className="about-container">
-            <div className="about-heading">
+            <div className="about-heading" data-scroll-reveal="up">
               <span className="about-eyebrow">WHAT WE DO</span>
               <h2>
                 Everything Your Salon Needs
@@ -125,11 +158,16 @@ function About() {
             </div>
 
             <div className="about-features-grid">
-              {features.map((feature) => {
+              {features.map((feature, index) => {
                 const Icon = feature.icon;
 
                 return (
-                  <article className="about-feature-card" key={feature.title}>
+                  <article
+                    className="about-feature-card"
+                    key={feature.title}
+                    data-scroll-reveal="card"
+                    style={{ "--card-order": index }}
+                  >
                     <div className="about-feature-icon">
                       <Icon size={23} />
                     </div>
@@ -145,7 +183,10 @@ function About() {
 
         {/* OUR PURPOSE */}
         <section className="about-purpose">
-          <div className="about-container about-purpose-inner">
+          <div
+            className="about-container about-purpose-inner"
+            data-scroll-reveal="up"
+          >
             <span className="about-eyebrow">WHY WE BUILT IT</span>
 
             <h2>
@@ -170,7 +211,10 @@ function About() {
         {/* DEVELOPMENT COMPANY */}
         <section className="about-developer">
           <div className="about-container">
-            <div className="about-developer-card">
+            <div
+              className="about-developer-card"
+              data-scroll-reveal="up"
+            >
               <div className="about-developer-icon">
                 <Code2 size={30} />
               </div>

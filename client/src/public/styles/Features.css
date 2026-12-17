@@ -627,3 +627,308 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* =========================================
+   SCROLL-TRIGGERED ANIMATIONS
+========================================= */
+
+.features-page [data-scroll-reveal] {
+  opacity: 0;
+  transition:
+    opacity 800ms ease,
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.features-page [data-scroll-reveal="up"],
+.features-page [data-scroll-reveal="hero"] {
+  transform: translate3d(0, 42px, 0);
+}
+
+.features-page [data-scroll-reveal="left"] {
+  transform: translate3d(-45px, 0, 0);
+}
+
+.features-page [data-scroll-reveal="right"] {
+  transform: translate3d(45px, 0, 0);
+}
+
+.features-page [data-scroll-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Feature cards reveal one after another within each group. */
+.features-page .feature-card[data-scroll-reveal="card"] {
+  transform: translate3d(0, 35px, 0) scale(0.97);
+  transition-delay: calc(var(--card-order, 0) * 75ms);
+}
+
+.features-page .feature-card[data-scroll-reveal="card"].is-visible {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.features-page .feature-card[data-scroll-reveal="card"].is-visible:hover {
+  transform: translate3d(0, -6px, 0) scale(1);
+}
+
+@media (max-width: 700px) {
+  .features-page [data-scroll-reveal="up"],
+  .features-page [data-scroll-reveal="hero"] {
+    transform: translate3d(0, 25px, 0);
+  }
+
+  .features-page [data-scroll-reveal="left"] {
+    transform: translate3d(-22px, 0, 0);
+  }
+
+  .features-page [data-scroll-reveal="right"] {
+    transform: translate3d(22px, 0, 0);
+  }
+
+  .features-page .feature-card[data-scroll-reveal="card"] {
+    transform: translate3d(0, 24px, 0) scale(0.985);
+  }
+
+  .features-page .feature-card[data-scroll-reveal="card"].is-visible {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .features-page [data-scroll-reveal],
+  .features-page .feature-card[data-scroll-reveal="card"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
+
+/* =========================================
+   ALTERNATING WHITE & MAROON SECTIONS
+   Colour-only update — layout and animations
+   remain unchanged.
+========================================= */
+
+/* Shared section palette */
+.features-page {
+  --fp-light-bg: #fff8ec;
+  --fp-light-surface: #ffffff;
+  --fp-light-text: #35101c;
+  --fp-light-muted: #765f61;
+  --fp-light-border: #e9dccb;
+}
+
+/* 1. Hero — MAROON */
+.features-hero {
+  color: var(--fp-champagne);
+  background:
+    radial-gradient(ellipse at 85% 40%, rgba(100, 27, 43, 0.4), transparent 44%),
+    radial-gradient(ellipse at 10% 100%, rgba(220, 166, 164, 0.07), transparent 40%),
+    linear-gradient(115deg, #260b15, #35101c 70%, #421522);
+}
+
+/* 2. Introduction — WHITE */
+.features-intro {
+  color: var(--fp-light-text);
+  background: var(--fp-light-bg);
+  border-bottom-color: var(--fp-light-border);
+}
+
+.features-intro h2,
+.features-intro h3 {
+  color: var(--fp-light-text);
+}
+
+.features-intro p {
+  color: var(--fp-light-muted);
+}
+
+.features-intro .features-eyebrow {
+  color: var(--fp-wine);
+}
+
+.features-intro .features-eyebrow::before {
+  background: var(--fp-wine);
+}
+
+/* 3. Feature groups — alternate MAROON / WHITE.
+   The existing .features-group-alt class identifies every alternate group. */
+.features-group {
+  color: var(--fp-champagne);
+  background: #35101c;
+}
+
+.features-group-alt {
+  color: var(--fp-light-text);
+  background: var(--fp-light-bg);
+}
+
+.features-group-alt h2,
+.features-group-alt h3 {
+  color: var(--fp-light-text);
+}
+
+.features-group-alt p {
+  color: var(--fp-light-muted);
+}
+
+.features-group-alt .features-eyebrow {
+  color: var(--fp-wine);
+}
+
+.features-group-alt .features-eyebrow::before {
+  background: var(--fp-wine);
+}
+
+.features-group-alt .features-group-number {
+  color: var(--fp-wine);
+  background: rgba(100, 27, 43, 0.06);
+  border-color: var(--fp-light-border);
+}
+
+/* Cards on white feature sections */
+.features-group-alt .feature-card {
+  color: var(--fp-light-text);
+  background: #ffffff;
+  border-color: var(--fp-light-border);
+  box-shadow: 0 8px 24px rgba(53, 16, 28, 0.045);
+}
+
+.features-group-alt .feature-card h3 {
+  color: var(--fp-light-text);
+}
+
+.features-group-alt .feature-card p {
+  color: var(--fp-light-muted);
+}
+
+.features-group-alt .feature-card-icon {
+  color: var(--fp-wine);
+  background: #fff1e9;
+  border-color: #ead4ce;
+}
+
+.features-group-alt .feature-card:hover {
+  background: #fffdf9;
+  border-color: rgba(100, 27, 43, 0.3);
+  box-shadow: 0 15px 35px rgba(53, 16, 28, 0.1);
+}
+
+.features-group-alt .feature-card::before {
+  background: var(--fp-wine);
+}
+
+/* 4. Access & control — MAROON */
+.features-access {
+  color: var(--fp-champagne);
+  background:
+    radial-gradient(ellipse at 90% 20%, rgba(100, 27, 43, 0.28), transparent 45%),
+    #35101c;
+}
+
+/* 5. Public website & booking — WHITE */
+.features-public {
+  color: var(--fp-light-text);
+  background: var(--fp-light-bg);
+}
+
+.features-public h2,
+.features-public h3 {
+  color: var(--fp-light-text);
+}
+
+.features-public p {
+  color: var(--fp-light-muted);
+}
+
+.features-public .features-eyebrow {
+  color: var(--fp-wine);
+}
+
+.features-public .features-eyebrow::before {
+  background: var(--fp-wine);
+}
+
+.features-public .feature-card {
+  color: var(--fp-light-text);
+  background: #ffffff;
+  border-color: var(--fp-light-border);
+  box-shadow: 0 8px 24px rgba(53, 16, 28, 0.045);
+}
+
+.features-public .feature-card h3 {
+  color: var(--fp-light-text);
+}
+
+.features-public .feature-card p {
+  color: var(--fp-light-muted);
+}
+
+.features-public .feature-card-icon {
+  color: var(--fp-wine);
+  background: #fff1e9;
+  border-color: #ead4ce;
+}
+
+.features-public .feature-card:hover {
+  background: #fffdf9;
+  border-color: rgba(100, 27, 43, 0.3);
+  box-shadow: 0 15px 35px rgba(53, 16, 28, 0.1);
+}
+
+.features-public .feature-card::before {
+  background: var(--fp-wine);
+}
+
+/* 6. Configuration — MAROON */
+.features-configuration {
+  color: var(--fp-champagne);
+  background: linear-gradient(120deg, #35101c, #451524);
+}
+
+/* 7. Ending — WHITE */
+.features-ending {
+  color: var(--fp-light-text);
+  background:
+    radial-gradient(ellipse at center, rgba(100, 27, 43, 0.07), transparent 65%),
+    var(--fp-light-bg);
+}
+
+.features-ending h2 {
+  color: var(--fp-light-text);
+}
+
+.features-ending h2 span {
+  color: var(--fp-wine);
+}
+
+.features-ending p {
+  color: var(--fp-light-muted);
+}
+
+.features-ending .features-eyebrow {
+  color: var(--fp-wine);
+}
+
+.features-ending .features-eyebrow::before {
+  background: var(--fp-wine);
+}
+
+/* Keep the CTA consistent and readable on the light ending section */
+.features-ending .features-primary-btn {
+  color: #ffffff;
+  background: var(--fp-wine);
+  border-color: var(--fp-wine);
+}
+
+.features-ending .features-primary-btn:hover {
+  color: var(--fp-wine);
+  background: transparent;
+}
+
+/* Maintain the existing scroll reveal behaviour and ensure reduced-motion
+   preferences continue to work exactly as before. */
