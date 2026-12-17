@@ -75,4 +75,16 @@ const invoiceService = {
   getEmployeeInvoiceSummary,
 };
 
+export const getBillableAppointments = async () => {
+  const response = await api.get("/invoices/billable-appointments");
+  return response.data;
+};
+
+export const getEmployeeBillableAppointments = async () => {
+  const response = await api.get(
+    "/invoices/employee/billable-appointments"
+  );
+  return response.data;
+};
 export default invoiceService;
+

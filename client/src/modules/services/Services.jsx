@@ -16,7 +16,7 @@ import {
 
 import "../daily-operations.css";
 import "./Services.css";
-
+import api from "../../services/api";
 import {
   getServices,
   getEmployeeServices,
@@ -50,17 +50,42 @@ const money = (n) =>
     maximumFractionDigits: 0,
   }).format(Number(n) || 0);
 
-const normalizeService = (service) => ({
-  ...service,
-  id: service._id || service.id,
-  name: service.name || "",
-  category: service.category || "Other",
-  duration: Number(service.duration) || 0,
-  price: Number(service.price) || 0,
-  description: service.description || "",
-  image: service.image || "",
-  status: service.status || "Active",
-});
+  const resolveServiceImageUrl = (imagePath) => {
+    if (!imagePath || typeof imagePath !== "string") {
+      return "";
+    }
+  
+    if (/^https?:\/\//i.test(imagePath)) {
+      return imagePath;
+    }
+  
+    const apiBaseUrl =
+      api.defaults.baseURL ||
+      import.meta.env.VITE_API_URL ||
+      "http://localhost:5000/api";
+  
+    const serverOrigin = apiBaseUrl
+      .replace(/\/api\/?$/, "")
+      .replace(/\/$/, "");
+  
+    const normalizedPath = imagePath.startsWith("/")
+      ? imagePath
+      : `/${imagePath}`;
+  
+    return `${serverOrigin}${normalizedPath}`;
+  };
+
+  const normalizeService = (service) => ({
+    ...service,
+    id: service._id || service.id,
+    name: service.name || "",
+    category: service.category || "Other",
+    duration: Number(service.duration) || 0,
+    price: Number(service.price) || 0,
+    description: service.description || "",
+    image: resolveServiceImageUrl(service.image),
+    status: service.status || "Active",
+  });
 
 export default function Services({ mode = "owner" }) {
   const isEmployee = mode === "employee";
@@ -737,7 +762,7 @@ export default function Services({ mode = "owner" }) {
                   >
                     {imagePreview || existingImage ? (
                       <img
-                        src={imagePreview || existingImage}
+                      src={imagePreview || resolveServiceImageUrl(existingImage)}
                         alt="Service preview"
                         className="service-image-preview"
                       />

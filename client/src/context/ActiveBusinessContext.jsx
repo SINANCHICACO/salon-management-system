@@ -15,6 +15,7 @@ const ActiveBusinessContext = createContext(null);
 
 const STORAGE_KEY = "salon_active_business";
 const OVERALL_MODE_KEY = "salon_overall_mode";
+
 export const OVERALL_BUSINESS_ID = "overall";
 
 // ==========================================
@@ -47,11 +48,12 @@ const resolveImageUrl = (imagePath) => {
 };
 
 // ==========================================
-// EXTRACT SALON LOGO
+// EXTRACT OWNER BUSINESS LOGO
 // ==========================================
 
 const extractBusinessLogo = (response) => {
   const logoPath = response?.settings?.business?.logo;
+
   return resolveImageUrl(logoPath);
 };
 
@@ -88,7 +90,8 @@ export function ActiveBusinessProvider({ children }) {
       const savedOverallMode =
         localStorage.getItem(OVERALL_MODE_KEY) === "true";
 
-      const savedBusinessId = localStorage.getItem(STORAGE_KEY);
+      const savedBusinessId =
+        localStorage.getItem(STORAGE_KEY);
 
       if (savedOverallMode && approvedBusinesses.length > 0) {
         setIsOverall(true);
@@ -105,7 +108,10 @@ export function ActiveBusinessProvider({ children }) {
         setActiveBusinessState(selectedBusiness);
 
         if (selectedBusiness) {
-          localStorage.setItem(STORAGE_KEY, selectedBusiness._id);
+          localStorage.setItem(
+            STORAGE_KEY,
+            selectedBusiness._id
+          );
         } else {
           localStorage.removeItem(STORAGE_KEY);
         }
@@ -119,7 +125,10 @@ export function ActiveBusinessProvider({ children }) {
 
       const logoResults = await Promise.allSettled(
         approvedBusinesses.map(async (business) => {
-          const settingsResponse = await getSettings(business._id);
+          const settingsResponse = await getSettings(
+            business._id
+          );
+
           const logo = extractBusinessLogo(settingsResponse);
 
           return {
@@ -169,13 +178,10 @@ export function ActiveBusinessProvider({ children }) {
 
   const setActiveBusiness = useCallback(
     (businessId) => {
-      // Overall is a dashboard mode, not a real business.
       if (businessId === OVERALL_BUSINESS_ID) {
         setActiveBusinessState(null);
         setIsOverall(true);
 
-        // Remove the real business ID so API requests
-        // cannot accidentally use "overall" as a business ID.
         localStorage.removeItem(STORAGE_KEY);
         localStorage.setItem(OVERALL_MODE_KEY, "true");
 
@@ -193,7 +199,11 @@ export function ActiveBusinessProvider({ children }) {
       setActiveBusinessState(selectedBusiness);
       setIsOverall(false);
 
-      localStorage.setItem(STORAGE_KEY, selectedBusiness._id);
+      localStorage.setItem(
+        STORAGE_KEY,
+        selectedBusiness._id
+      );
+
       localStorage.removeItem(OVERALL_MODE_KEY);
     },
     [businesses]
@@ -206,29 +216,29 @@ export function ActiveBusinessProvider({ children }) {
   const approvedBusinesses = businesses.filter(
     (business) => business.status === "active"
   );
-  
+
   const pendingBusinesses = businesses.filter(
     (business) => business.status === "pending"
   );
-  
+
   const rejectedBusinesses = businesses.filter(
     (business) => business.status === "rejected"
   );
-  
+
   const value = {
     businesses,
     approvedBusinesses,
     pendingBusinesses,
     rejectedBusinesses,
-  
+
     activeBusiness,
     businessLogos,
     isOverall,
-  
+
     selectedBusinessId: isOverall
       ? OVERALL_BUSINESS_ID
       : activeBusiness?._id || null,
-  
+
     setActiveBusiness,
     refreshBusinesses,
     loading,
@@ -263,23 +273,105 @@ export function useActiveBusiness() {
 // ==========================================
 
 export function EmployeeActiveBusinessProvider({ children }) {
+  const [activeBusiness, setActiveBusinessState] = useState(null);
+  const [businessLogos, setBusinessLogos] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // ==========================================
+  // LOAD ASSIGNED BUSINESS
+  // ==========================================
+
+  const refreshBusinesses = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      // Backend determines the employee's assigned business.
+      const response = await api.get("/employee-dashboard");
+
+      const business = response.data?.business;
+
+      if (!business?.id) {
+        throw new Error(
+          "Assigned business information not found."
+        );
+      }
+
+      // Resolve the actual salon logo URL.
+      const logo = resolveImageUrl(business.logo);
+
+      const normalizedBusiness = {
+        _id: business.id,
+        name: business.name || "",
+        businessType: business.businessType || "",
+        city: business.city || "",
+        state: business.state || "",
+        logo,
+      };
+
+      setActiveBusinessState(normalizedBusiness);
+
+      // Make logo available to Sidebar and other components.
+      setBusinessLogos(
+        logo
+          ? {
+              [business.id]: logo,
+            }
+          : {}
+      );
+    } catch (err) {
+      console.error(
+        "Employee business loading error:",
+        err
+      );
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to load assigned business."
+      );
+
+      setActiveBusinessState(null);
+      setBusinessLogos({});
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshBusinesses();
+  }, [refreshBusinesses]);
+
+  // ==========================================
+  // EMPLOYEE CONTEXT VALUE
+  // ==========================================
+
   const value = {
-    businesses: [],
-    approvedBusinesses: [],
-    activeBusiness: null,
-    businessLogos: {},
+    businesses: activeBusiness ? [activeBusiness] : [],
+
+    approvedBusinesses: activeBusiness
+      ? [activeBusiness]
+      : [],
 
     pendingBusinesses: [],
-rejectedBusinesses: [],
+    rejectedBusinesses: [],
+
+    activeBusiness,
+
+    businessLogos,
 
     isOverall: false,
-    selectedBusinessId: null,
 
+    selectedBusinessId: activeBusiness?._id || null,
+
+    // Employees cannot change their assigned business.
     setActiveBusiness: () => {},
-    refreshBusinesses: async () => {},
 
-    loading: false,
-    error: "",
+    refreshBusinesses,
+
+    loading,
+    error,
   };
 
   return (

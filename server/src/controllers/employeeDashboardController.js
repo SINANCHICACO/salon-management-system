@@ -3,11 +3,42 @@ import Appointment from "../models/Appointment.js";
 import EmployeeAttendance from "../models/EmployeeAttendance.js";
 import EmployeeSchedule from "../models/EmployeeSchedule.js";
 import EmployeePayroll from "../models/EmployeePayroll.js";
+import Business from "../models/Business.js";
+import SalonSettings from "../models/SalonSettings.js";
 
 export const getEmployeeDashboard = async (req, res) => {
   try {
     const employee = req.employee;
-    const businessId = req.business._id;
+    const businessId = req.business?._id;
+
+    if (!employee || !businessId) {
+      return res.status(401).json({
+        success: false,
+        message: "Employee or assigned business not found.",
+      });
+    }
+
+    // Fetch the assigned salon and its saved settings.
+    const [business, salonSettings] = await Promise.all([
+      Business.findById(businessId)
+        .select("name businessType city state")
+        .lean(),
+
+      SalonSettings.findOne({ business: businessId })
+        .select("businessProfile.logo")
+        .lean(),
+    ]);
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message: "Assigned business not found.",
+      });
+    }
+
+    // The logo is stored in SalonSettings.businessProfile.logo.
+    const businessLogo =
+      salonSettings?.businessProfile?.logo || "";
 
     const now = new Date();
 
@@ -108,8 +139,16 @@ export const getEmployeeDashboard = async (req, res) => {
         branch: employee.branch,
       },
 
-      date: today,
+      business: {
+        id: business._id,
+        name: business.name || "",
+        businessType: business.businessType || "",
+        city: business.city || "",
+        state: business.state || "",
+        logo: businessLogo,
+      },
 
+      date: today,
       appointments,
       attendance,
       schedule,

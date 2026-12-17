@@ -1180,8 +1180,17 @@ body,
   flex-shrink: 0;
 }
 
+/* Hide mobile logo on laptop and desktop */
 .login-mobile-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: none;
+}
+
+/* Show mobile logo only on mobile */
+@media (max-width: 760px) {
+  .login-mobile-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
 }

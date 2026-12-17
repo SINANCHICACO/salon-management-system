@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
 } from "lucide-react";
-
+import { useActiveBusiness } from "../../context/ActiveBusinessContext";
 import api from "../../services/api";
 import "./EmployeeDashboard.css";
 
@@ -45,7 +45,12 @@ export default function EmployeeDashboard() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { activeBusiness, businessLogos = {} } = useActiveBusiness();
 
+const businessLogo =
+  activeBusiness?.logo ||
+  businessLogos[activeBusiness?._id] ||
+  "";
   const loadDashboard = async () => {
     try {
       setLoading(true);
@@ -132,13 +137,18 @@ export default function EmployeeDashboard() {
       {/* EMPLOYEE WELCOME CARD */}
       <section className="employee-welcome-card">
         <div className="employee-welcome-content">
-          <span>YOUR EMPLOYEE WORKSPACE</span>
+          <span>
+            {activeBusiness?.name
+              ? activeBusiness.name.toUpperCase()
+              : "YOUR EMPLOYEE WORKSPACE"}
+          </span>
 
           <h2>
             Hello, {employee?.name?.split(" ")[0] || "there"}!
           </h2>
 
           <p>
+            Welcome to {activeBusiness?.name || "your salon"}.
             Stay on top of your schedule, appointments and daily work.
           </p>
 
@@ -156,7 +166,18 @@ export default function EmployeeDashboard() {
         </div>
 
         <div className="employee-welcome-decoration">
-          <Scissors size={82} strokeWidth={1.1} />
+          {businessLogo ? (
+            <img
+              src={businessLogo}
+              alt={`${activeBusiness?.name || "Salon"} logo`}
+              className="employee-welcome-business-logo"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          ) : (
+            <Scissors size={82} strokeWidth={1.1} />
+          )}
         </div>
       </section>
 

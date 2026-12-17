@@ -966,3 +966,13 @@
     font-size: 13px;
   }
 }
+
+
+
+.employee-welcome-business-logo {
+  width: 100%;
+  height: 100%;
+  padding: 25px;
+  object-fit: contain;
+  border-radius: 50%;
+}

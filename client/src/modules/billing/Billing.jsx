@@ -22,6 +22,8 @@ import {
   createInvoice,
   getEmployeeInvoices,
   createEmployeeInvoice,
+  getBillableAppointments,
+  getEmployeeBillableAppointments,
 } from "../../services/invoiceService";
 
 const money = (n) => new Intl.NumberFormat("en-IN", {
@@ -43,6 +45,34 @@ const normalizeCustomer = (customer) => ({
   id: customer._id || customer.id,
   name: customer.name || "",
   phone: customer.phone || "",
+});
+
+const normalizeAppointment = (appointment) => ({
+  ...appointment,
+  id: appointment._id || appointment.id,
+  customerName:
+    appointment.customer?.name ||
+    appointment.customerName ||
+    appointment.customer ||
+    "Walk-in Customer",
+  customerPhone:
+    appointment.phone ||
+    appointment.customer?.phone ||
+    appointment.customerPhone ||
+    "",
+  serviceName:
+    appointment.service?.name ||
+    appointment.serviceName ||
+    (typeof appointment.service === "string" ? appointment.service : ""),
+  serviceId:
+    appointment.serviceId ||
+    appointment.service?._id ||
+    appointment.service?._id?.toString?.() ||
+    "",
+  date: appointment.date,
+  time: appointment.time,
+  bookingType: appointment.bookingType || "Appointment",
+  source: appointment.source || "Reception",
 });
 
 const normalizeService = (service) => ({
@@ -89,8 +119,10 @@ export default function Billing({ mode = "owner" }) {
   const [customers, setCustomers] = useState([]);
   const [services, setServices] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [appointments, setAppointments] = useState([]);
 
-  const [customerId, setCustomerId] = useState("");
+  // Values are stored as "customer:<id>" or "appointment:<id>".
+  const [customerSelection, setCustomerSelection] = useState("");
   const [cart, setCart] = useState([]);
   const [serviceId, setServiceId] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -106,8 +138,20 @@ export default function Billing({ mode = "owner" }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const selectedCustomerId = customerSelection.startsWith("customer:")
+    ? customerSelection.slice("customer:".length)
+    : "";
+
+  const selectedAppointmentId = customerSelection.startsWith("appointment:")
+    ? customerSelection.slice("appointment:".length)
+    : "";
+
   const customer = customers.find(
-    (c) => String(c.id) === String(customerId)
+    (c) => String(c.id) === String(selectedCustomerId)
+  );
+
+  const selectedAppointment = appointments.find(
+    (item) => String(item.id) === String(selectedAppointmentId)
   );
 
   const subtotal = cart.reduce(
@@ -134,11 +178,17 @@ export default function Billing({ mode = "owner" }) {
         customerResponse,
         serviceResponse,
         invoiceResponse,
+        appointmentResponse,
       ] = await Promise.all([
         isEmployee ? getEmployeeCustomers() : getCustomers(),
         isEmployee ? getEmployeeServices() : getServices(),
         isEmployee ? getEmployeeInvoices() : getInvoices(),
+        isEmployee
+          ? getEmployeeBillableAppointments()
+          : getBillableAppointments(),
       ]);
+
+      
 
       setCustomers(
         unwrapList(customerResponse, "customers")
@@ -155,6 +205,11 @@ export default function Billing({ mode = "owner" }) {
       setInvoices(
         unwrapList(invoiceResponse, "invoices")
           .map(normalizeInvoice)
+      );
+
+      setAppointments(
+        unwrapList(appointmentResponse, "appointments")
+          .map(normalizeAppointment)
       );
     } catch (err) {
       console.error("Load billing data error:", err);
@@ -244,7 +299,7 @@ export default function Billing({ mode = "owner" }) {
     );
 
   const resetBill = () => {
-    setCustomerId("");
+    setCustomerSelection("");
     setCart([]);
     setDiscount("0");
     setDiscountType("amount");
@@ -254,9 +309,43 @@ export default function Billing({ mode = "owner" }) {
     setError("");
   };
 
+  const handleCustomerSelection = (value) => {
+    setCustomerSelection(value);
+    setError("");
+
+    if (!value.startsWith("appointment:")) return;
+
+    const selected = appointments.find(
+      (item) => String(item.id) === value.slice("appointment:".length)
+    );
+
+    if (!selected) return;
+
+    // Pre-fill the booked service when it can be matched to an active service.
+    const bookedService = services.find((service) =>
+      (selected.serviceId &&
+        String(service.id) === String(selected.serviceId)) ||
+      (selected.serviceName &&
+        service.name.trim().toLowerCase() ===
+          selected.serviceName.trim().toLowerCase())
+    );
+
+    if (bookedService) {
+      setCart([{
+        serviceId: bookedService.id,
+        name: bookedService.name,
+        price: bookedService.price,
+        duration: bookedService.duration,
+        quantity: 1,
+      }]);
+    } else {
+      setCart([]);
+    }
+  };
+
   const saveBill = async () => {
-    if (!customer) {
-      setError("Please select a customer.");
+    if (!customer && !selectedAppointment) {
+      setError("Please select a customer or an appointment.");
       return;
     }
 
@@ -275,7 +364,9 @@ export default function Billing({ mode = "owner" }) {
 
     try {
       const payload = {
-        customerId: customer.id,
+        ...(selectedAppointment
+          ? { appointmentId: selectedAppointment.id }
+          : { customerId: customer.id }),
         items: cart.map((item) => ({
           serviceId: item.serviceId,
           quantity: item.quantity,
@@ -439,7 +530,7 @@ export default function Billing({ mode = "owner" }) {
           <div className="daily-card-heading">
             <div>
               <h3>Create New Bill</h3>
-              <p>Select customer and add services.</p>
+              <p>Select an existing customer, walk-in, or online booking and add services.</p>
             </div>
           </div>
 
@@ -447,16 +538,38 @@ export default function Billing({ mode = "owner" }) {
             <label>Customer *</label>
 
             <select
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              value={customerSelection}
+              onChange={(e) => handleCustomerSelection(e.target.value)}
             >
-              <option value="">Select customer</option>
+              <option value="">Select customer / appointment</option>
 
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} — {c.phone}
-                </option>
-              ))}
+              {appointments.length > 0 && (
+                <optgroup label="Unbilled Walk-ins & Online Bookings">
+                  {appointments.map((appointment) => (
+                    <option
+                      key={`appointment-${appointment.id}`}
+                      value={`appointment:${appointment.id}`}
+                    >
+                      {appointment.customerName}
+                      {appointment.customerPhone
+                        ? ` — ${appointment.customerPhone}`
+                        : ""}
+                      {" · "}
+                      {appointment.bookingType === "Walk-in"
+                        ? "Walk-in"
+                        : appointment.source === "Online"
+                          ? "Online Booking"
+                          : "Appointment"}
+                      {appointment.serviceName
+                        ? ` · ${appointment.serviceName}`
+                        : ""}
+                      {appointment.date
+                        ? ` · ${new Date(appointment.date).toLocaleDateString("en-IN")}`
+                        : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
 
             {customer && (
@@ -464,6 +577,33 @@ export default function Billing({ mode = "owner" }) {
                 <UserRound size={16} />
                 <span>{customer.name} · {customer.phone}</span>
               </div>
+            )}
+
+            {selectedAppointment && (
+              <div className="billing-customer-preview">
+                <UserRound size={16} />
+                <span>
+                  {selectedAppointment.customerName}
+                  {selectedAppointment.customerPhone
+                    ? ` · ${selectedAppointment.customerPhone}`
+                    : ""}
+                  {" · "}
+                  {selectedAppointment.bookingType === "Walk-in"
+                    ? "Walk-in"
+                    : selectedAppointment.source === "Online"
+                      ? "Online booking"
+                      : "Appointment"}
+                  {selectedAppointment.serviceName
+                    ? ` · ${selectedAppointment.serviceName}`
+                    : ""}
+                </span>
+              </div>
+            )}
+
+            {!customers.length && !appointments.length && !loading && (
+              <small className="billing-empty-hint">
+                No customers or billable appointments found.
+              </small>
             )}
           </div>
 

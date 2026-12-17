@@ -313,6 +313,12 @@ export default function Sidebar({
     ? businessLogos[activeBusiness._id]
     : "";
 
+  const employeeBusinessLogo = isEmployee
+    ? activeBusiness?.logo ||
+      (activeBusiness?._id ? businessLogos[activeBusiness._id] : "") ||
+      ""
+    : "";
+
   // ============================================
   // SELECT MENU BASED ON ROLE AND MODE
   // ============================================
@@ -452,20 +458,18 @@ export default function Sidebar({
         {/* ================================== */}
 
         <div className="sidebar-brand">
-          <div className="brand-icon">
-            <Scissors
-              className="brand-icon-fallback"
-              size={23}
-              strokeWidth={2}
-            />
+          
+<div className="brand-icon">
+  <img
+    src="/salonmanagementsystem.png"
+    alt="Salon Management System"
+    className="brand-logo-image"
+    onError={(event) => {
+      event.currentTarget.style.display = "none";
+    }}
+  />
+</div>
 
-            <img
-              src="/salonmanagementsystem.png"
-              alt="Salon Management System"
-              className="brand-logo-image"
-              onError={(event) => event.currentTarget.remove()}
-            />
-          </div>
 
           <div className="brand-name">
             <h2>Salon</h2>
@@ -499,6 +503,31 @@ export default function Sidebar({
             <X size={21} />
           </button>
         </div>
+
+        {isEmployee && (
+  <div className="employee-business-brand">
+    <div className="employee-business-logo">
+      {employeeBusinessLogo ? (
+        <img
+          src={employeeBusinessLogo}
+          alt={`${activeBusiness?.name || "Business"} logo`}
+        />
+      ) : (
+        <span>
+          {activeBusiness?.name?.charAt(0)?.toUpperCase() || "S"}
+        </span>
+      )}
+    </div>
+
+    <div className="employee-business-info">
+      <strong>
+        {activeBusiness?.name || "Loading business..."}
+      </strong>
+
+      <span>YOUR WORKPLACE</span>
+    </div>
+  </div>
+)}
 
         {/* ================================== */}
         {/* OWNER BUSINESS SELECTOR */}

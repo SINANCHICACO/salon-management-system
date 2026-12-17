@@ -56,6 +56,11 @@ const invoiceSchema = new mongoose.Schema(
       ref: "Customer",
       default: null,
     },
+    appointment: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Appointment",
+      default: null,
+    },
     customerName: {
       type: String,
       required: true,
@@ -150,6 +155,16 @@ invoiceSchema.index({
   customer: 1,
   invoiceDate: -1,
 });
+
+invoiceSchema.index(
+  { business: 1, appointment: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      appointment: { $type: "objectId" },
+    },
+  }
+);
 
 const Invoice = mongoose.model("Invoice", invoiceSchema);
 

@@ -5,8 +5,8 @@ import {
   getInvoiceById,
   createInvoice,
   getInvoiceSummary,
+  getBillableAppointments,
 } from "../controllers/invoiceController.js";
-
 import {
   protect,
   authorize,
@@ -44,6 +44,14 @@ router.get(
   getInvoices
 );
 
+router.get(
+  "/employee/billable-appointments",
+  protect,
+  authorize("employee"),
+  requireEmployeePermission("billing.view"),
+  getBillableAppointments
+);
+
 // View single invoice
 router.get(
   "/employee/:id",
@@ -71,7 +79,7 @@ router.post(
 router.use(protect);
 router.use(authorize("salon_owner"));
 router.use(requireActiveBusiness);
-
+router.get("/billable-appointments", getBillableAppointments);
 // Invoice routes
 router.get("/summary", getInvoiceSummary);
 router.get("/", getInvoices);
